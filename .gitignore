@@ -1,0 +1,7 @@
+build/
+app/build.log
+app/web/words/
+__pycache__/
+.DS_Store
+/_backup_*/
+/_to_delete/
