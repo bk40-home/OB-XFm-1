@@ -4,13 +4,18 @@
 # The host tests: the firmware in fm1-base's simulator, played by app/tests/*.txt. Needs a C compiler and Pillow.
 #   sh tests/run_tests.sh          only when something changed since the last pass
 #   sh tests/run_tests.sh --all    always
-# The DSP against OB-Xf's own code is apart (it needs OB-Xf's checkout): sh tools/compare/run.sh
+# The DSP and the parameter table against OB-Xf's own code are apart (they need OB-Xf's checkout): sh tools/compare/run.sh;
+# the patches against OB-Xf's files: sh tools/patch/check.sh
 set -e
 cd "$(dirname "$0")/.."
 SUM=app/build/tests.ok
-NOW=$(cat app/*.c app/*.h app/*.toml app/words.tsv app/dsp/*.[ch] app/dsp/gen/*.h app/tests/*.txt tests/*.sh | cksum)
+NOW=$(cat app/*.c app/*.h app/*.toml app/words.tsv app/dsp/*.[ch] app/dsp/gen/*.h app/patch/*.[ch] app/patch/gen/*.[ch] app/tests/*.txt tests/*.sh tests/*.c | cksum)
 [ "$1" != --all ] && [ -f "$SUM" ] && [ "$(cat "$SUM")" = "$NOW" ] && { echo "tests: nothing changed since they last passed"; exit 0; }
 python3 base/tools/build.py app --host > app/build.log 2>&1 || { cat app/build.log; exit 1; }
+mkdir -p build/patch     # the record and the factory banks (OB-Xf's own files: sh tools/patch/check.sh)
+cc -std=c99 -O2 -Wall -Wextra -Werror -Wdouble-promotion -Wconversion -pedantic -Iapp/patch -Iapp/patch/gen \
+   tests/patch_test.c app/patch/ox_patch.c app/patch/gen/ox_params.c app/patch/gen/ox_factory.c -o build/patch/patch_test
+build/patch/patch_test
 for t in app/tests/*.txt; do
     echo "== $t"
     app/build/host/obxfm1_host "$t" app/build/host

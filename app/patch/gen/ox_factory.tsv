@@ -1,0 +1,621 @@
+bank	slot	name	category	author	licence	file
+1	1	'32 Rez Bass	Basses	Vincent Zauhar	CC0	Basses/'32 Rez Bass.fxp
+1	2	A Modern Day Warrior	Basses	EvilDragon	CC0 / Public Domain	Basses/A Modern Day Warrior.fxp
+1	3	Acoustic Bass	Basses	Aleksey Zhehanov	CC0	Basses/Acoustic Bass.fxp
+1	4	Back To The Future	Basses	Artur Rembe	CC0 / Public Domain	Basses/Back To The Future.fxp
+1	5	Below	Basses	Black Sided Sun	CC0 / Public Domain	Basses/Below.fxp
+1	6	Blastine	Basses	Saif Sameer	CC0	Basses/Blastine.fxp
+1	7	Definitely Below	Basses	Artur Rembe	CC0 / Public Domain	Basses/Definitely Below.fxp
+1	8	Didger Saw	Basses	Ocean Swift	CC0 / Public Domain	Basses/Didger Saw.fxp
+1	9	Diver	Basses	Saif Sameer	CC0	Basses/Diver.fxp
+1	10	Dubber Bass	Basses	Ocean Swift	CC0 / Public Domain	Basses/Dubber Bass.fxp
+1	11	Electric Bass 1	Basses	Saif Sameer	CC0	Basses/Electric Bass 1.fxp
+1	12	Electric Bass 2	Basses	Aleksey Zhehanov	CC0	Basses/Electric Bass 2.fxp
+1	13	Electric Bass 3 Muted	Basses	Aleksey Zhehanov	CC0	Basses/Electric Bass 3 Muted.fxp
+1	14	Electric Bass 3	Basses	Aleksey Zhehanov	CC0	Basses/Electric Bass 3.fxp
+1	15	Expanded	Basses	Jacky Ligon	CC0 / Public Domain	Basses/Expanded.fxp
+1	16	Faxi Slap	Basses	Ocean Swift	CC0 / Public Domain	Basses/Faxi Slap.fxp
+1	17	Fretless Bass	Basses	Aleksey Zhehanov	CC0	Basses/Fretless Bass.fxp
+1	18	Hit It	Basses	Vincent Zauhar	CC0	Basses/Hit It.fxp
+1	19	Ignitor	Basses	Saif Sameer	CC0 / Public Domain	Basses/Ignitor.fxp
+1	20	Meltomedia	Basses	Saif Sameer	CC0	Basses/Meltomedia.fxp
+1	21	Muffler	Basses	Saif Sameer	CC0	Basses/Muffler.fxp
+1	22	Nadir	Basses	Black Sided Sun	CC0 / Public Domain	Basses/Nadir.fxp
+1	23	Ninja Turtle	Basses	Ocean Swift	CC0 / Public Domain	Basses/Ninja Turtle.fxp
+1	24	Notchsense	Basses	Jacky Ligon	CC0 / Public Domain	Basses/Notchsense.fxp
+1	25	OBX Bass 1	Basses	Saif Sameer	CC0	Basses/OBX Bass 1.fxp
+1	26	OBX Bass 2	Basses	Saif Sameer	CC0	Basses/OBX Bass 2.fxp
+1	27	Outer Bass	Basses	Jacky Ligon	CC0 / Public Domain	Basses/Outer Bass.fxp
+1	28	Picked Bass	Basses	Aleksey Zhehanov	CC0	Basses/Picked Bass.fxp
+1	29	Possible Funk	Basses	Jacky Ligon	CC0 / Public Domain	Basses/Possible Funk.fxp
+1	30	Rapider	Basses	Saif Sameer	CC0	Basses/Rapider.fxp
+1	31	Retrowaver	Basses	Saif Sameer	CC0 / Public Domain	Basses/Retrowaver.fxp
+1	32	Rolling Bass	Basses	John Valentine	CC0 / Public Domain	Basses/Rolling Bass.fxp
+1	33	Running Bass	Basses	Pebblestream	CC0 / Public Domain	Basses/Running Bass.fxp
+1	34	Sawdust	Basses	Vincent Zauhar	CC0	Basses/Sawdust.fxp
+1	35	Slap Bass	Basses	Aleksey Zhehanov	CC0	Basses/Slap Bass.fxp
+1	36	Slim Jim	Basses	Saif Sameer	CC0	Basses/Slim Jim.fxp
+1	37	Stealth Bass	Basses	Pebblestream	CC0 / Public Domain	Basses/Stealth Bass.fxp
+1	38	Thick Unison	Basses	Pebblestream	CC0 / Public Domain	Basses/Thick Unison.fxp
+1	39	Uni Frog	Basses	Ocean Swift	CC0 / Public Domain	Basses/Uni Frog.fxp
+1	40	Veberly Hills	Basses	Saif Sameer	CC0 / Public Domain	Basses/Veberly Hills.fxp
+1	41	Velux	Basses	Saif Sameer	CC0	Basses/Velux.fxp
+1	42	Watery Filter	Basses	Vincent Zauhar	CC0	Basses/Watery Filter.fxp
+1	43	Whoa Bace	Basses	Pebblestream	CC0 / Public Domain	Basses/Whoa Bace.fxp
+1	44	Xmod Stack	Basses	Saif Sameer	CC0	Basses/Xmod Stack.fxp
+1	45	Xmodec	Basses	Saif Sameer	CC0	Basses/Xmodec.fxp
+1	46	2077 Lead	Leads	Black Sided Sun	CC0 / Public Domain	Leads/2077 Lead.fxp
+1	47	8VM Lead	Leads	EvilDragon	CC0 / Public Domain	Leads/8VM Lead.fxp
+1	48	Abyss Lead	Leads	Black Sided Sun	CC0 / Public Domain	Leads/Abyss Lead.fxp
+1	49	Dimmerton	Leads	Saif Sameer	CC0	Leads/Dimmerton.fxp
+1	50	Drunk Glider	Leads	0.5°	CC0	Leads/Drunk Glider.fxp
+1	51	Fire Dragon	Leads	Ocean Swift	CC0 / Public Domain	Leads/Fire Dragon.fxp
+1	52	Five Double	Leads	Black Sided Sun	CC0 / Public Domain	Leads/Five Double.fxp
+1	53	Five Eight Toy	Leads	Black Sided Sun	CC0 / Public Domain	Leads/Five Eight Toy.fxp
+1	54	Formant Lead	Leads	Jacky Ligon	CC0 / Public Domain	Leads/Formant Lead.fxp
+1	55	Freak Mod	Leads	Saif Sameer	CC0	Leads/Freak Mod.fxp
+1	56	Funk Lead	Leads	Jacky Ligon	CC0 / Public Domain	Leads/Funk Lead.fxp
+1	57	FunKey	Leads	Jacky Ligon	CC0 / Public Domain	Leads/FunKey.fxp
+1	58	Funky Cat	Leads	0.5°	CC0	Leads/Funky Cat.fxp
+1	59	Funky Munky	Leads	Pebblestream	CC0 / Public Domain	Leads/Funky Munky.fxp
+1	60	Gasp Lead	Leads	Black Sided Sun	CC0 / Public Domain	Leads/Gasp Lead.fxp
+1	61	Halogenic	Leads	Saif Sameer	CC0	Leads/Halogenic.fxp
+1	62	Heverly Bills	Leads	Saif Sameer	CC0 / Public Domain	Leads/Heverly Bills.fxp
+1	63	Mean Lead	Leads	Black Sided Sun	CC0 / Public Domain	Leads/Mean Lead.fxp
+1	64	Miwara	Leads	Saif Sameer	CC0	Leads/Miwara.fxp
+1	65	Mono Monsta	Leads	Ocean Swift	CC0 / Public Domain	Leads/Mono Monsta.fxp
+1	66	Monoplane Glide	Leads	Ocean Swift	CC0 / Public Domain	Leads/Monoplane Glide.fxp
+1	67	Muuger	Leads	Artur Rembe	CC0 / Public Domain	Leads/Muuger.fxp
+1	68	Plasticon	Leads	Saif Sameer	CC0	Leads/Plasticon.fxp
+1	69	Pulsapart	Leads	Saif Sameer	CC0	Leads/Pulsapart.fxp
+1	70	Pulsrage	Leads	Saif Sameer	CC0	Leads/Pulsrage.fxp
+1	71	Recorders	Leads	Saif Sameer	CC0	Leads/Recorders.fxp
+1	72	Resweeper	Leads	Saif Sameer	CC0	Leads/Resweeper.fxp
+1	73	Rock Unison	Leads	Saif Sameer	CC0	Leads/Rock Unison.fxp
+1	74	Saucer	Leads	Saif Sameer	CC0	Leads/Saucer.fxp
+1	75	Scanners	Leads	Black Sided Sun	CC0 / Public Domain	Leads/Scanners.fxp
+1	76	Shadow Sync	Leads	Saif Sameer	CC0	Leads/Shadow Sync.fxp
+1	77	SIDicious	Leads	Black Sided Sun	CC0 / Public Domain	Leads/SIDicious.fxp
+1	78	Skreecher	Leads	Saif Sameer	CC0	Leads/Skreecher.fxp
+1	79	Smother Lead	Leads	Black Sided Sun	CC0 / Public Domain	Leads/Smother Lead.fxp
+1	80	Strained Filtah	Leads	Black Sided Sun	CC0 / Public Domain	Leads/Strained Filtah.fxp
+1	81	Street Hawk	Leads	Saif Sameer	CC0 / Public Domain	Leads/Street Hawk.fxp
+1	82	Super-Saw	Leads	Vincent Zauhar	CC0	Leads/Super-Saw.fxp
+1	83	Thruster	Leads	Saif Sameer	CC0	Leads/Thruster.fxp
+1	84	Tri-Things	Leads	Jacky Ligon	CC0 / Public Domain	Leads/Tri-Things.fxp
+1	85	Tungsten Sync	Leads	Saif Sameer	CC0	Leads/Tungsten Sync.fxp
+1	86	Unison Fear	Leads	Saif Sameer	CC0	Leads/Unison Fear.fxp
+1	87	Unison SIDicious	Leads	Black Sided Sun	CC0 / Public Domain	Leads/Unison SIDicious.fxp
+1	88	Xcentor	Leads	Saif Sameer	CC0	Leads/Xcentor.fxp
+1	89	Acidisillification	Plucks	0.5°	CC0	Plucks/Acidisillification.fxp
+1	90	Bright Side	Plucks	Fedir Tkachov	CC0 / Public Domain	Plucks/Bright Side.fxp
+1	91	Firefly Embers	Plucks	0.5°	CC0	Plucks/Firefly Embers.fxp
+1	92	J60 PWM Pluck	Plucks	Saif Sameer	CC0	Plucks/J60 PWM Pluck.fxp
+1	93	J60 Saw Pluck	Plucks	Saif Sameer	CC0	Plucks/J60 Saw Pluck.fxp
+1	94	On Bent Key	Plucks	Ocean Swift	CC0 / Public Domain	Plucks/On Bent Key.fxp
+1	95	Pacer	Plucks	Saif Sameer	CC0 / Public Domain	Plucks/Pacer.fxp
+1	96	Pizzi	Plucks	Saif Sameer	CC0	Plucks/Pizzi.fxp
+1	97	Riff Structure	Plucks	Saif Sameer	CC0	Plucks/Riff Structure.fxp
+1	98	Simple Saw Pluck	Plucks	Saif Sameer	CC0	Plucks/Simple Saw Pluck.fxp
+1	99	Small Steps	Plucks	Fedir Tkachov	CC0 / Public Domain	Plucks/Small Steps.fxp
+1	100	Voyet Sqrx	Plucks	Saif Sameer	CC0 / Public Domain	Plucks/Voyet Sqrx.fxp
+1	101	Banjo	Guitars	Aleksey Zhehanov	CC0	Guitars/Banjo.fxp
+1	102	Clean Guitar Chorus	Guitars	Aleksey Zhehanov	CC0	Guitars/Clean Guitar Chorus.fxp
+1	103	Clean Guitar Muted	Guitars	Aleksey Zhehanov	CC0	Guitars/Clean Guitar Muted.fxp
+1	104	Clean Guitar	Guitars	Aleksey Zhehanov	CC0	Guitars/Clean Guitar.fxp
+1	105	Distorted Guitar 1	Guitars	Aleksey Zhehanov	CC0	Guitars/Distorted Guitar 1.fxp
+1	106	Distorted Guitar 2	Guitars	Aleksey Zhehanov	CC0	Guitars/Distorted Guitar 2.fxp
+1	107	Distorted Guitar Muted	Guitars	Aleksey Zhehanov	CC0	Guitars/Distorted Guitar Muted.fxp
+1	108	Flageolet	Guitars	Aleksey Zhehanov	CC0	Guitars/Flageolet.fxp
+1	109	Fret Noise	Guitars	Aleksey Zhehanov	CC0	Guitars/Fret Noise.fxp
+1	110	Funk Guitar	Guitars	Aleksey Zhehanov	CC0	Guitars/Funk Guitar.fxp
+1	111	Jazz Guitar	Guitars	Aleksey Zhehanov	CC0	Guitars/Jazz Guitar.fxp
+1	112	Nylon String Guitar	Guitars	Aleksey Zhehanov	CC0	Guitars/Nylon String Guitar.fxp
+1	113	Overdrive Guitar	Guitars	Aleksey Zhehanov	CC0	Guitars/Overdrive Guitar.fxp
+1	114	Power Chord	Guitars	Aleksey Zhehanov	CC0	Guitars/Power Chord 1.fxp
+1	115	Power Chord 2	Guitars	Aleksey Zhehanov	CC0	Guitars/Power Chord 2.fxp
+1	116	Power Chord Muted	Guitars	Aleksey Zhehanov	CC0	Guitars/Power Chord Muted 1.fxp
+1	117	Power Chord Muted 2	Guitars	Aleksey Zhehanov	CC0	Guitars/Power Chord Muted 2.fxp
+1	118	Steel String Guitar	Guitars	Aleksey Zhehanov	CC0	Guitars/Steel String Guitar 1.fxp
+1	119	Steel String Guitar 2	Guitars	Aleksey Zhehanov	CC0	Guitars/Steel String Guitar 2.fxp
+1	120	Steel String Guitar DT	Guitars	Aleksey Zhehanov	CC0	Guitars/Steel String Guitar DT.fxp
+2	1	Accordion 1	Keys	John Valentine	CC0 / Public Domain	Keys/Accordion 1.fxp
+2	2	Accordion 1	Keys	Aleksey Zhehanov	CC0	Keys/Accordion 2.fxp
+2	3	Accordion 2	Keys	Aleksey Zhehanov	CC0	Keys/Accordion 3.fxp
+2	4	Accordion 3	Keys	Aleksey Zhehanov	CC0	Keys/Accordion 4.fxp
+2	5	Accordion 4	Keys	Aleksey Zhehanov	CC0	Keys/Accordion 5.fxp
+2	6	Accordion 5	Keys	Aleksey Zhehanov	CC0	Keys/Accordion 6.fxp
+2	7	Acoustic Piano 1	Keys	Aleksey Zhehanov	CC0	Keys/Acoustic Piano 1.fxp
+2	8	Acoustic Piano 2	Keys	Aleksey Zhehanov	CC0	Keys/Acoustic Piano 2.fxp
+2	9	Acoustic Piano 3	Keys	Aleksey Zhehanov	CC0	Keys/Acoustic Piano 3.fxp
+2	10	Almondo	Keys	Saif Sameer	CC0	Keys/Almondo.fxp
+2	11	An Ocean Song	Keys	Ocean Swift	CC0 / Public Domain	Keys/An Ocean Song.fxp
+2	12	An Ocean Swift	Keys	Ocean Swift	CC0 / Public Domain	Keys/An Ocean Swift.fxp
+2	13	Anastasia	Keys	Ocean Swift	CC0 / Public Domain	Keys/Anastasia.fxp
+2	14	Arpsichord	Keys	Jacky Ligon	CC0 / Public Domain	Keys/Arpsichord.fxp
+2	15	Blown Bottle	Keys	Black Sided Sun	CC0 / Public Domain	Keys/Blown Bottle.fxp
+2	16	Brokeneon	Keys	Saif Sameer	CC0	Keys/Brokeneon.fxp
+2	17	Celesta	Keys	Aleksey Zhehanov	CC0	Keys/Celesta.fxp
+2	18	Clavinet	Keys	Aleksey Zhehanov	CC0	Keys/Clavinet.fxp
+2	19	CP Seventy	Keys	Aleksey Zhehanov	CC0	Keys/CP Seventy.fxp
+2	20	E. Piano 1	Keys	John Valentine	CC0 / Public Domain	Keys/E. Piano 1.fxp
+2	21	E. Piano 2	Keys	John Valentine	CC0 / Public Domain	Keys/E. Piano 2.fxp
+2	22	E. Piano 3	Keys	Aleksey Zhehanov	CC0	Keys/E. Piano 3.fxp
+2	23	E. Piano 4 Chorus	Keys	Aleksey Zhehanov	CC0	Keys/E. Piano 4 Chorus.fxp
+2	24	E. Piano 4 Tremolo	Keys	Aleksey Zhehanov	CC0	Keys/E. Piano 4 Tremolo.fxp
+2	25	E. Piano 4	Keys	Aleksey Zhehanov	CC0	Keys/E. Piano 4.fxp
+2	26	Electric Piano 3	Keys	Aleksey Zhehanov	CC0	Keys/E. Piano 5.fxp
+2	27	Early Piano	Keys	Fedir Tkachov	CC0 / Public Domain	Keys/Early Piano.fxp
+2	28	Elarisin	Keys	Saif Sameer	CC0	Keys/Elarisin.fxp
+2	29	Elegant EP	Keys	Saif Sameer	CC0	Keys/Elegant EP.fxp
+2	30	Everything	Keys	Vincent Zauhar	CC0	Keys/Everything.fxp
+2	31	Evolution Arp	Keys	Pebblestream	CC0 / Public Domain	Keys/Evolution Arp.fxp
+2	32	Formant Reeds	Keys	Jacky Ligon	CC0 / Public Domain	Keys/Formant Reeds.fxp
+2	33	Galactikey	Keys	Saif Sameer	CC0	Keys/Galactikey.fxp
+2	34	Good Ending	Keys	Fedir Tkachov	CC0 / Public Domain	Keys/Good Ending.fxp
+2	35	Gritty	Keys	0.5°	CC0	Keys/Gritty.fxp
+2	36	Guitary	Keys	Fedir Tkachov	CC0 / Public Domain	Keys/Guitary.fxp
+2	37	Harmonica	Keys	Aleksey Zhehanov	CC0	Keys/Harmonica.fxp
+2	38	Harpkies	Keys	Saif Sameer	CC0	Keys/Harpkies.fxp
+2	39	Harpsi	Keys	John Valentine	CC0 / Public Domain	Keys/Harpsi.fxp
+2	40	Harpsichord	Keys	0.5°	CC0	Keys/Harpsichord.fxp
+2	41	Honky Tonk	Keys	Aleksey Zhehanov	CC0	Keys/Honky Tonk.fxp
+2	42	Icy Kalimba	Keys	Pebblestream	CC0 / Public Domain	Keys/Icy Kalimba.fxp
+2	43	Interstellar Dark	Keys	Black Sided Sun	CC0 / Public Domain	Keys/Interstellar Dark.fxp
+2	44	It's an OB-X!	Keys	Saif Sameer	CC0	Keys/It's an OB-X!.fxp
+2	45	J60 Neon Main	Keys	Saif Sameer	CC0	Keys/J60 Neon Main.fxp
+2	46	J60 Neon PW 1	Keys	Saif Sameer	CC0	Keys/J60 Neon PW 1.fxp
+2	47	J60 Neon PW 2	Keys	Saif Sameer	CC0	Keys/J60 Neon PW 2.fxp
+2	48	JX E. Piano 1	Keys	Saif Sameer	CC0 / Public Domain	Keys/JX E. Piano 1.fxp
+2	49	JX E. Piano 2	Keys	Saif Sameer	CC0 / Public Domain	Keys/JX E. Piano 2.fxp
+2	50	JX E. Piano 3	Keys	Saif Sameer	CC0	Keys/JX E. Piano 3.fxp
+2	51	Kawari	Keys	Saif Sameer	CC0	Keys/Kawari.fxp
+2	52	Leakeys	Keys	Saif Sameer	CC0 / Public Domain	Keys/Leakeys.fxp
+2	53	Lighthearted	Keys	Fedir Tkachov	CC0 / Public Domain	Keys/Lighthearted.fxp
+2	54	Lo-Fi Piano	Keys	0.5°	CC0	Keys/Lo-Fi Piano.fxp
+2	55	MelloWow	Keys	Saif Sameer	CC0	Keys/MelloWow.fxp
+2	56	Moon Piano 1	Keys	Black Sided Sun	CC0 / Public Domain	Keys/Moon Piano 1.fxp
+2	57	Moon Piano 2	Keys	Black Sided Sun	CC0 / Public Domain	Keys/Moon Piano 2.fxp
+2	58	Moon Piano 3	Keys	Black Sided Sun	CC0 / Public Domain	Keys/Moon Piano 3.fxp
+2	59	Mouth Keys	Keys	Ocean Swift	CC0 / Public Domain	Keys/Mouth Keys.fxp
+2	60	No Fate	Keys	Artur Rembe	CC0 / Public Domain	Keys/No Fate.fxp
+2	61	No Longer Do I Tread The Sand Ba	Keys	Artur Rembe	CC0 / Public Domain	Keys/No Longer Do I Tread The Sand Barefoot.fxp
+2	62	Noireon	Keys	Saif Sameer	CC0	Keys/Noireon.fxp
+2	63	OB Piano	Keys	Saif Sameer	CC0	Keys/OB Piano.fxp
+2	64	Obiekies	Keys	Saif Sameer	CC0	Keys/Obiekies.fxp
+2	65	OBX Clavinet	Keys	Saif Sameer	CC0	Keys/OBX Clavinet.fxp
+2	66	Old Timer Piano	Keys	Black Sided Sun	CC0 / Public Domain	Keys/Old Timer Piano.fxp
+2	67	PleasanTri	Keys	Jacky Ligon	CC0 / Public Domain	Keys/PleasanTri.fxp
+2	68	Polee Quaire	Keys	Black Sided Sun	CC0 / Public Domain	Keys/Polee Quaire.fxp
+2	69	Porta-Keys	Keys	Jacky Ligon	CC0 / Public Domain	Keys/Porta-Keys.fxp
+2	70	Pulled PWM	Keys	Saif Sameer	CC0	Keys/Pulled PWM.fxp
+2	71	Reed Organ	Keys	Jacky Ligon	CC0 / Public Domain	Keys/Reed Organ.fxp
+2	72	Return Youngman	Keys	Saif Sameer	CC0	Keys/Return Youngman.fxp
+2	73	Rondo	Keys	Fedir Tkachov	CC0 / Public Domain	Keys/Rondo.fxp
+2	74	Santori Time	Keys	Fedir Tkachov	CC0 / Public Domain	Keys/Santori Time.fxp
+2	75	SEM Piano	Keys	Saif Sameer	CC0 / Public Domain	Keys/SEM Piano.fxp
+2	76	Separate Journey	Keys	Saif Sameer	CC0 / Public Domain	Keys/Separate Journey.fxp
+2	77	Siner	Keys	Artur Rembe	CC0 / Public Domain	Keys/Siner.fxp
+2	78	Smoothful	Keys	Saif Sameer	CC0 / Public Domain	Keys/Smoothful.fxp
+2	79	Space Bells	Keys	Saif Sameer	CC0	Keys/Space Bells.fxp
+2	80	Spacekies	Keys	Saif Sameer	CC0	Keys/Spacekies.fxp
+2	81	Subtle	Keys	Saif Sameer	CC0	Keys/Subtle.fxp
+2	82	Subtler	Keys	Saif Sameer	CC0	Keys/Subtler.fxp
+2	83	Sweet Spot	Keys	Vincent Zauhar	CC0	Keys/Sweet Spot.fxp
+2	84	The Cold Seventh	Keys	Artur Rembe	CC0 / Public Domain	Keys/The Cold Seventh.fxp
+2	85	Thin Plinky	Keys	Black Sided Sun	CC0 / Public Domain	Keys/Thin Plinky.fxp
+2	86	Twindlin'	Keys	Saif Sameer	CC0 / Public Domain	Keys/Twindlin'.fxp
+2	87	Zen Garden	Keys	Fedir Tkachov	CC0 / Public Domain	Keys/Zen Garden.fxp
+2	88	Carborgen	Organs	Saif Sameer	CC0	Organs/Carborgen.fxp
+2	89	Church Organ	Organs	Aleksey Zhehanov	CC0	Organs/Church Organ.fxp
+2	90	Continental	Organs	Aleksey Zhehanov	CC0	Organs/Continental.fxp
+2	91	Haunted Reeds	Organs	0.5°	CC0	Organs/Haunted Reeds.fxp
+2	92	Klassika	Organs	Saif Sameer	CC0	Organs/Klassika.fxp
+2	93	Laurens Organ	Organs	Aleksey Zhehanov	CC0	Organs/Laurens Organ.fxp
+2	94	Oberphisa	Organs	Saif Sameer	CC0 / Public Domain	Organs/Oberphisa.fxp
+2	95	Old Timer	Organs	Black Sided Sun	CC0 / Public Domain	Organs/Old Timer.fxp
+2	96	Organ Flutes	Organs	Black Sided Sun	CC0 / Public Domain	Organs/Organ Flutes.fxp
+2	97	Percussive Organ 1	Organs	Aleksey Zhehanov	CC0	Organs/Percussive Organ 1.fxp
+2	98	Percussive Organ 2	Organs	Aleksey Zhehanov	CC0	Organs/Percussive Organ 2.fxp
+2	99	Rocker	Organs	Saif Sameer	CC0	Organs/Rocker.fxp
+2	100	Rotary Organ 1	Organs	Saif Sameer	CC0	Organs/Rotary Organ 1.fxp
+2	101	Rotary Organ 2	Organs	Aleksey Zhehanov	CC0	Organs/Rotary Organ 2.fxp
+2	102	Rotary Organ 2	Organs	Aleksey Zhehanov	CC0	Organs/Rotary Organ 3.fxp
+2	103	Rotary Organ	Organs	Saif Sameer	CC0	Organs/Rotary Organ.fxp
+2	104	Tonewheels	Organs	Vincent Zauhar	CC0	Organs/Tonewheels.fxp
+2	105	Transistorg	Organs	Saif Sameer	CC0	Organs/Transistorg.fxp
+2	106	Wrong Organ	Organs	Ocean Swift	CC0 / Public Domain	Organs/Wrong Organ.fxp
+2	107	Glockenspiel	Mallets	Aleksey Zhehanov	CC0	Mallets/Glockenspiel.fxp
+2	108	Mallet Release	Mallets	Black Sided Sun	CC0 / Public Domain	Mallets/Mallet Release.fxp
+2	109	Mallet Synth	Mallets	Black Sided Sun	CC0 / Public Domain	Mallets/Mallet Synth.fxp
+2	110	Marimba	Mallets	Aleksey Zhehanov	CC0	Mallets/Marimba.fxp
+2	111	Simple Mallet	Mallets	Black Sided Sun	CC0 / Public Domain	Mallets/Simple Mallet.fxp
+2	112	Steel Drums	Mallets	Aleksey Zhehanov	CC0	Mallets/Steel Drums.fxp
+2	113	Tubular Bells	Mallets	Aleksey Zhehanov	CC0	Mallets/Tubular Bells.fxp
+2	114	Vibraphone	Mallets	Aleksey Zhehanov	CC0	Mallets/Vibraphone.fxp
+2	115	Xylophone	Mallets	Aleksey Zhehanov	CC0	Mallets/Xylophone.fxp
+2	116	Bongo	Percussion	Aleksey Zhehanov	CC0	Percussion/Bongo.fxp
+2	117	Conga Muted	Percussion	Aleksey Zhehanov	CC0	Percussion/Conga Muted.fxp
+2	118	Conga	Percussion	Aleksey Zhehanov	CC0	Percussion/Conga.fxp
+2	119	Cowbell	Percussion	Aleksey Zhehanov	CC0	Percussion/Cowbell.fxp
+2	120	Heart Kick	Percussion	Black Sided Sun	CC0 / Public Domain	Percussion/Heart Kick.fxp
+2	121	Pan Drum	Percussion	Black Sided Sun	CC0 / Public Domain	Percussion/Pan Drum.fxp
+2	122	Robo Percer	Percussion	Ocean Swift	CC0 / Public Domain	Percussion/Robo Percer.fxp
+2	123	Shaker	Percussion	Aleksey Zhehanov	CC0	Percussion/Shaker.fxp
+2	124	Taiko	Percussion	Aleksey Zhehanov	CC0	Percussion/Taiko.fxp
+2	125	Tambourine	Percussion	Aleksey Zhehanov	CC0	Percussion/Tambourine.fxp
+3	1	5 AM Pad	Pads	Artur Rembe	CC0 / Public Domain	Pads/5 AM Pad.fxp
+3	2	Astheas	Pads	Jacky Ligon	CC0 / Public Domain	Pads/Astheas.fxp
+3	3	Aziteta	Pads	Jacky Ligon	CC0 / Public Domain	Pads/Aziteta.fxp
+3	4	Breathe	Pads	Fedir Tkachov	CC0 / Public Domain	Pads/Breathe.fxp
+3	5	Canada	Pads	0.5°	CC0	Pads/Canada.fxp
+3	6	Carbonized	Pads	Black Sided Sun	CC0 / Public Domain	Pads/Carbonized.fxp
+3	7	Childhood	Pads	Black Sided Sun	CC0 / Public Domain	Pads/Childhood.fxp
+3	8	Cry In The Sky	Pads	Ocean Swift	CC0 / Public Domain	Pads/Cry In The Sky.fxp
+3	9	Cythrata	Pads	Saif Sameer	CC0	Pads/Cythrata.fxp
+3	10	Dark Future	Pads	Black Sided Sun	CC0 / Public Domain	Pads/Dark Future.fxp
+3	11	Dhyana	Pads	Black Sided Sun	CC0 / Public Domain	Pads/Dhyana.fxp
+3	12	Die Alone	Pads	Artur Rembe	CC0 / Public Domain	Pads/Die Alone.fxp
+3	13	Discovery	Pads	0.5°	CC0	Pads/Discovery.fxp
+3	14	Dramady More	Pads	Ocean Swift	CC0 / Public Domain	Pads/Dramady More.fxp
+3	15	Dreaming Anew	Pads	Jacky Ligon	CC0 / Public Domain	Pads/Dreaming Anew.fxp
+3	16	Emoshi	Pads	Saif Sameer	CC0 / Public Domain	Pads/Emoshi.fxp
+3	17	Ephur	Pads	Jacky Ligon	CC0 / Public Domain	Pads/Ephur.fxp
+3	18	Eternal Departure	Pads	Black Sided Sun	CC0 / Public Domain	Pads/Eternal Departure.fxp
+3	19	Fading Memory	Pads	Den Rize	CC0	Pads/Fading Memory.fxp
+3	20	Fissures	Pads	Jacky Ligon	CC0 / Public Domain	Pads/Fissures.fxp
+3	21	Fizzy	Pads	John Valentine	CC0 / Public Domain	Pads/Fizzy.fxp
+3	22	Flowcasionally	Pads	Jacky Ligon	CC0 / Public Domain	Pads/Flowcasionally.fxp
+3	23	Give It Time	Pads	Fedir Tkachov	CC0 / Public Domain	Pads/Give It Time.fxp
+3	24	Glitchorin	Pads	Saif Sameer	CC0	Pads/Glitchorin.fxp
+3	25	In Sweep	Pads	Black Sided Sun	CC0 / Public Domain	Pads/In Sweep.fxp
+3	26	It's Complicated	Pads	Fedir Tkachov	CC0 / Public Domain	Pads/It's Complicated.fxp
+3	27	Just A Pad	Pads	Black Sided Sun	CC0 / Public Domain	Pads/Just A Pad.fxp
+3	28	Minor 6	Pads	Pebblestream	CC0 / Public Domain	Pads/Minor 6.fxp
+3	29	Minthus	Pads	Jacky Ligon	CC0 / Public Domain	Pads/Minthus.fxp
+3	30	Mission To Mars	Pads	Artur Rembe	CC0 / Public Domain	Pads/Mission To Mars.fxp
+3	31	Morning Glow	Pads	Artur Rembe	CC0 / Public Domain	Pads/Morning Glow.fxp
+3	32	My Maya	Pads	Ocean Swift	CC0 / Public Domain	Pads/My Maya.fxp
+3	33	Nanotube	Pads	Jacky Ligon	CC0 / Public Domain	Pads/Nanotube.fxp
+3	34	New Day	Pads	Fedir Tkachov	CC0 / Public Domain	Pads/New Day.fxp
+3	35	OB One	Pads	Black Sided Sun	CC0 / Public Domain	Pads/OB One.fxp
+3	36	OBelisk	Pads	Jacky Ligon	CC0 / Public Domain	Pads/OBelisk.fxp
+3	37	Ocean Pits	Pads	Ocean Swift	CC0 / Public Domain	Pads/Ocean Pits.fxp
+3	38	Optyd	Pads	Jacky Ligon	CC0 / Public Domain	Pads/Optyd.fxp
+3	39	Other Dream	Pads	Jacky Ligon	CC0 / Public Domain	Pads/Other Dream.fxp
+3	40	Othirs	Pads	Jacky Ligon	CC0 / Public Domain	Pads/Othirs.fxp
+3	41	Ounor	Pads	Jacky Ligon	CC0 / Public Domain	Pads/Ounor.fxp
+3	42	Quozosm	Pads	Jacky Ligon	CC0 / Public Domain	Pads/Quozosm.fxp
+3	43	Remembrance	Pads	Black Sided Sun	CC0 / Public Domain	Pads/Remembrance.fxp
+3	44	Rich	Pads	Den Rize	CC0	Pads/Rich.fxp
+3	45	Ripley	Pads	Saif Sameer	CC0	Pads/Ripley.fxp
+3	46	Sadness Radio	Pads	Den Rize	CC0	Pads/Sadness Radio.fxp
+3	47	Seocang	Pads	Jacky Ligon	CC0 / Public Domain	Pads/Seocang.fxp
+3	48	Settling	Pads	Vincent Zauhar	CC0	Pads/Settling.fxp
+3	49	Soriniscape	Pads	Jacky Ligon	CC0 / Public Domain	Pads/Soriniscape.fxp
+3	50	Sun Ray	Pads	Pebblestream	CC0 / Public Domain	Pads/Sun Ray.fxp
+3	51	Super Drama	Pads	Ocean Swift	CC0 / Public Domain	Pads/Super Drama.fxp
+3	52	Sweeprise	Pads	Black Sided Sun	CC0 / Public Domain	Pads/Sweeprise.fxp
+3	53	Tremolo Choir	Pads	0.5°	CC0	Pads/Tremolo Choir.fxp
+3	54	Tremolo	Pads	Black Sided Sun	CC0 / Public Domain	Pads/Tremolo.fxp
+3	55	Unfolding	Pads	Black Sided Sun	CC0 / Public Domain	Pads/Unfolding.fxp
+3	56	Usthavur	Pads	Jacky Ligon	CC0 / Public Domain	Pads/Usthavur.fxp
+3	57	Vintage Swell	Pads	Saif Sameer	CC0 / Public Domain	Pads/Vintage Swell.fxp
+3	58	Violord	Pads	Jacky Ligon	CC0 / Public Domain	Pads/Violord.fxp
+3	59	Walking On Shells	Pads	John Valentine	CC0 / Public Domain	Pads/Walking On Shells.fxp
+3	60	Warmth	Pads	Saif Sameer	CC0 / Public Domain	Pads/Warmth.fxp
+3	61	Wasteland One	Pads	Black Sided Sun	CC0 / Public Domain	Pads/Wasteland One.fxp
+3	62	Wasteland Two	Pads	Black Sided Sun	CC0 / Public Domain	Pads/Wasteland Two.fxp
+3	63	Waveling	Pads	Saif Sameer	CC0 / Public Domain	Pads/Waveling.fxp
+3	64	Xatal	Pads	Jacky Ligon	CC0 / Public Domain	Pads/Xatal.fxp
+3	65	Attack Strings	Strings	Saif Sameer	CC0	Strings/Attack Strings.fxp
+3	66	Cello	Strings	Aleksey Zhehanov	CC0	Strings/Cello.fxp
+3	67	Double Bass	Strings	Aleksey Zhehanov	CC0	Strings/Double Bass.fxp
+3	68	Fast Strings	Strings	Saif Sameer	CC0	Strings/Fast Strings.fxp
+3	69	Gentle Synthy Ensemble	Strings	0.5°	CC0	Strings/Gentle Synthy Ensemble.fxp
+3	70	Harmonic Sweep Strings	Strings	0.5°	CC0	Strings/Harmonic Sweep Strings.fxp
+3	71	Harp	Strings	Aleksey Zhehanov	CC0	Strings/Harp.fxp
+3	72	High Strings	Strings	Saif Sameer	CC0	Strings/High Strings.fxp
+3	73	Low Strings	Strings	Saif Sameer	CC0 / Public Domain	Strings/Low Strings.fxp
+3	74	Marcato Strings	Strings	Aleksey Zhehanov	CC0	Strings/Marcato Strings.fxp
+3	75	Pizzicato Strings	Strings	Aleksey Zhehanov	CC0	Strings/Pizzicato Strings.fxp
+3	76	Soft Strings	Strings	Saif Sameer	CC0 / Public Domain	Strings/Soft Strings.fxp
+3	77	Sombre Dance	Strings	Fedir Tkachov	CC0 / Public Domain	Strings/Sombre Dance.fxp
+3	78	String Machine	Strings	Black Sided Sun	CC0 / Public Domain	Strings/String Machine.fxp
+3	79	String Section Large	Strings	Aleksey Zhehanov	CC0	Strings/String Section Large.fxp
+3	80	String Section Small	Strings	Aleksey Zhehanov	CC0	Strings/String Section Small.fxp
+3	81	Stringesque	Strings	Vincent Zauhar	CC0	Strings/Stringesque.fxp
+3	82	Swept Tremolo Strings	Strings	Black Sided Sun	CC0 / Public Domain	Strings/Swept Tremolo Strings.fxp
+3	83	Tremolo Strings	Strings	Aleksey Zhehanov	CC0	Strings/Tremolo Strings.fxp
+3	84	Uneasy Strings	Strings	0.5°	CC0	Strings/Uneasy Strings.fxp
+3	85	Unison Strings	Strings	Aleksey Zhehanov	CC0	Strings/Unison Strings.fxp
+3	86	Viola	Strings	Aleksey Zhehanov	CC0	Strings/Viola.fxp
+3	87	Violin	Strings	Aleksey Zhehanov	CC0	Strings/Violin.fxp
+3	88	Aboard The Arp Train	Atmospheres	0.5°	CC0	Atmospheres/Aboard The Arp Train.fxp
+3	89	Bouncing Phaser	Atmospheres	Vincent Zauhar	CC0	Atmospheres/Bouncing Phaser.fxp
+3	90	Gated Unstable Plucks	Atmospheres	0.5°	CC0	Atmospheres/Gated Unstable Plucks.fxp
+3	91	S&H Drone	Atmospheres	Saif Sameer	CC0	Atmospheres/S&H Drone.fxp
+3	92	Vibrores	Atmospheres	Saif Sameer	CC0	Atmospheres/Vibrores.fxp
+3	93	Clicky	Soundscapes	Fedir Tkachov	CC0 / Public Domain	Soundscapes/Clicky.fxp
+3	94	Dark Wave	Soundscapes	Black Sided Sun	CC0 / Public Domain	Soundscapes/Dark Wave.fxp
+3	95	Green Fury	Soundscapes	Black Sided Sun	CC0 / Public Domain	Soundscapes/Green Fury.fxp
+3	96	Hold One Back	Soundscapes	Ocean Swift	CC0 / Public Domain	Soundscapes/Hold One Back.fxp
+3	97	In The Sky	Soundscapes	Black Sided Sun	CC0 / Public Domain	Soundscapes/In The Sky.fxp
+3	98	Incenses	Soundscapes	Black Sided Sun	CC0 / Public Domain	Soundscapes/Incenses.fxp
+3	99	Into Cinemas	Soundscapes	Ocean Swift	CC0 / Public Domain	Soundscapes/Into Cinemas.fxp
+3	100	It Is Alive	Soundscapes	Black Sided Sun	CC0 / Public Domain	Soundscapes/It Is Alive.fxp
+3	101	Noiser	Soundscapes	Black Sided Sun	CC0 / Public Domain	Soundscapes/Noiser.fxp
+3	102	Oleinized	Soundscapes	Black Sided Sun	CC0 / Public Domain	Soundscapes/Oleinized.fxp
+3	103	Overvolt	Soundscapes	Black Sided Sun	CC0 / Public Domain	Soundscapes/Overvolt.fxp
+3	104	Radio Sizzle	Soundscapes	Black Sided Sun	CC0 / Public Domain	Soundscapes/Radio Sizzle.fxp
+3	105	Rain On The Roof	Soundscapes	Vincent Zauhar	CC0	Soundscapes/Rain On The Roof.fxp
+3	106	Sand For Breakfast	Soundscapes	0.5°	CC0	Soundscapes/Sand For Breakfast.fxp
+3	107	Saucer	Soundscapes	Saif Sameer	CC0 / Public Domain	Soundscapes/Saucer.fxp
+3	108	Scratch Beat	Soundscapes	0.5°	CC0	Soundscapes/Scratch Beat.fxp
+3	109	Serious Intentions	Soundscapes	Fedir Tkachov	CC0 / Public Domain	Soundscapes/Serious Intentions.fxp
+3	110	Taj Syncer	Soundscapes	Ocean Swift	CC0 / Public Domain	Soundscapes/Taj Syncer.fxp
+3	111	VHS Gallop	Soundscapes	0.5°	CC0	Soundscapes/VHS Gallop.fxp
+3	112	Choir Aah 1	Voices	Aleksey Zhehanov	CC0	Voices/Choir Aah 1.fxp
+3	113	Choir Aah 2	Voices	Aleksey Zhehanov	CC0	Voices/Choir Aah 2.fxp
+3	114	Choir Ooh 1	Voices	Aleksey Zhehanov	CC0	Voices/Choir Ooh 1.fxp
+3	115	Choir Ooh 2	Voices	Aleksey Zhehanov	CC0	Voices/Choir Ooh 2.fxp
+3	116	Choirah	Voices	Saif Sameer	CC0 / Public Domain	Voices/Choirah.fxp
+3	117	Fuath	Voices	Black Sided Sun	CC0 / Public Domain	Voices/Fuath.fxp
+3	118	Heli	Voices	Black Sided Sun	CC0 / Public Domain	Voices/Heli.fxp
+3	119	Missa Pro	Voices	Black Sided Sun	CC0 / Public Domain	Voices/Missa Pro.fxp
+3	120	Whoa, Easier!	Voices	Black Sided Sun	CC0 / Public Domain	Voices/Whoa, Easier!.fxp
+3	121	Woe Woe	Voices	Black Sided Sun	CC0 / Public Domain	Voices/Woe Woe.fxp
+3	122	Woo-Aah	Voices	Black Sided Sun	CC0 / Public Domain	Voices/Woo-Aah.fxp
+3	123	Bells	Bells	Saif Sameer	CC0 / Public Domain	Bells/Bells.fxp
+3	124	Clicky Nostalgia	Bells	Vincent Zauhar	CC0	Bells/Clicky Nostalgia.fxp
+3	125	Inharm Bella	Bells	Ocean Swift	CC0 / Public Domain	Bells/Inharm Bella.fxp
+3	126	Stabbed Hand Pan	Bells	0.5°	CC0	Bells/Stabbed Hand Pan.fxp
+4	1	Accented	Brass	Saif Sameer	CC0	Brass/Accented.fxp
+4	2	Brass Section Chords	Brass	0.5°	CC0	Brass/Brass Section Chords.fxp
+4	3	Brass Stabs	Brass	Vincent Zauhar	CC0	Brass/Brass Stabs.fxp
+4	4	Bright Mono Brass	Brass	Saif Sameer	CC0	Brass/Bright Mono Brass.fxp
+4	5	Bright Trombone	Brass	Aleksey Zhehanov	CC0	Brass/Bright Trombone.fxp
+4	6	Euphonium Ensemble	Brass	Aleksey Zhehanov	CC0	Brass/Euphonium Ensemble.fxp
+4	7	Euphonium	Brass	Aleksey Zhehanov	CC0	Brass/Euphonium.fxp
+4	8	French Horn Ensemble	Brass	Aleksey Zhehanov	CC0	Brass/French Horn Ensemble.fxp
+4	9	French Horn	Brass	Aleksey Zhehanov	CC0	Brass/French Horn.fxp
+4	10	Horn Section	Brass	Saif Sameer	CC0	Brass/Horn Section.fxp
+4	11	J106 Brass	Brass	Saif Sameer	CC0	Brass/J106 Brass.fxp
+4	12	J60 Brass	Brass	Saif Sameer	CC0	Brass/J60 Brass.fxp
+4	13	J60 Sub PWM	Brass	Saif Sameer	CC0	Brass/J60 Sub PWM.fxp
+4	14	Might As Well...	Brass	EvilDragon	CC0 / Public Domain	Brass/Might As Well....fxp
+4	15	Obright Original	Brass	Saif Sameer	CC0	Brass/Obright Original.fxp
+4	16	Obright Stereo	Brass	Saif Sameer	CC0	Brass/Obright Stereo.fxp
+4	17	Prophet	Brass	Saif Sameer	CC0 / Public Domain	Brass/Prophet.fxp
+4	18	ProphOBe	Brass	Saif Sameer	CC0	Brass/ProphOBe.fxp
+4	19	Pursuit Bright	Brass	Saif Sameer	CC0	Brass/Pursuit Bright.fxp
+4	20	Pursuit Mono	Brass	Saif Sameer	CC0 / Public Domain	Brass/Pursuit Mono.fxp
+4	21	Reed Horns	Brass	Saif Sameer	CC0	Brass/Reed Horns.fxp
+4	22	Silky Polybrass	Brass	Saif Sameer	CC0	Brass/Silky Polybrass.fxp
+4	23	Triumpher	Brass	Saif Sameer	CC0 / Public Domain	Brass/Triumpher.fxp
+4	24	Trombone Ensemble	Brass	Aleksey Zhehanov	CC0	Brass/Trombone Ensemble.fxp
+4	25	Trombone	Brass	Aleksey Zhehanov	CC0	Brass/Trombone.fxp
+4	26	Truimpher	Brass	Saif Sameer	CC0 / Public Domain	Brass/Truimpher.fxp
+4	27	Trumpet Ensemble	Brass	Aleksey Zhehanov	CC0	Brass/Trumpet Ensemble.fxp
+4	28	Trumpet Muted	Brass	Aleksey Zhehanov	CC0	Brass/Trumpet Muted.fxp
+4	29	Trumpet Soft	Brass	Aleksey Zhehanov	CC0	Brass/Trumpet Soft.fxp
+4	30	Trumpet	Brass	Aleksey Zhehanov	CC0	Brass/Trumpet.fxp
+4	31	Tuba	Brass	Aleksey Zhehanov	CC0	Brass/Tuba.fxp
+4	32	Alto Sax Ensemble	Winds	Aleksey Zhehanov	CC0	Winds/Alto Sax Ensemble.fxp
+4	33	Alto Sax Growl	Winds	Aleksey Zhehanov	CC0	Winds/Alto Sax Growl.fxp
+4	34	Alto Sax	Winds	Aleksey Zhehanov	CC0	Winds/Alto Sax.fxp
+4	35	Baritone Sax	Winds	Aleksey Zhehanov	CC0	Winds/Baritone Sax.fxp
+4	36	Bassoon	Winds	Aleksey Zhehanov	CC0	Winds/Bassoon.fxp
+4	37	Clarinet Ensemble	Winds	Aleksey Zhehanov	CC0	Winds/Clarinet Ensemble.fxp
+4	38	Clarinet	Winds	Aleksey Zhehanov	CC0	Winds/Clarinet.fxp
+4	39	English Horn	Winds	Aleksey Zhehanov	CC0	Winds/English Horn.fxp
+4	40	Flute	Winds	John Valentine	CC0 / Public Domain	Winds/Flute.fxp
+4	41	Oboe	Winds	Aleksey Zhehanov	CC0	Winds/Oboe.fxp
+4	42	Piccolo	Winds	Aleksey Zhehanov	CC0	Winds/Piccolo.fxp
+4	43	Reeder	Winds	Saif Sameer	CC0	Winds/Reeder.fxp
+4	44	Soprano Sax	Winds	Aleksey Zhehanov	CC0	Winds/Soprano Sax.fxp
+4	45	Tenor Sax Ensemble	Winds	Aleksey Zhehanov	CC0	Winds/Tenor Sax Ensemble.fxp
+4	46	Tenor Sax Soft	Winds	Aleksey Zhehanov	CC0	Winds/Tenor Sax Soft.fxp
+4	47	Tenor Sax	Winds	Aleksey Zhehanov	CC0	Winds/Tenor Sax.fxp
+4	48	Vuvuzela Jam	Winds	0.5°	CC0	Winds/Vuvuzela Jam.fxp
+4	49	Bathtub Ducks	FX	Ocean Swift	CC0 / Public Domain	FX/Bathtub Ducks.fxp
+4	50	Borked Radio	FX	0.5°	CC0	FX/Borked Radio.fxp
+4	51	BP Stacker	FX	Saif Sameer	CC0 / Public Domain	FX/BP Stacker.fxp
+4	52	Bubbler	FX	0.5°	CC0	FX/Bubbler.fxp
+4	53	Downer Regular	FX	Saif Sameer	CC0	FX/Downer Regular.fxp
+4	54	Downer Resonant	FX	Saif Sameer	CC0	FX/Downer Resonant.fxp
+4	55	Downer Swoosh	FX	Saif Sameer	CC0	FX/Downer Swoosh.fxp
+4	56	Electrons	FX	Saif Sameer	CC0 / Public Domain	FX/Electrons.fxp
+4	57	Fast Forward	FX	0.5°	CC0	FX/Fast Forward.fxp
+4	58	Filter Tone Drone	FX	John Valentine	CC0 / Public Domain	FX/Filter Tone Drone.fxp
+4	59	Flight Control	FX	Black Sided Sun	CC0 / Public Domain	FX/Flight Control.fxp
+4	60	FMer Runner	FX	Ocean Swift	CC0 / Public Domain	FX/FMer Runner.fxp
+4	61	Frozen Radiation	FX	Den Rize	CC0	FX/Frozen Radiation.fxp
+4	62	Glitch Heart	FX	0.5°	CC0	FX/Glitch Heart.fxp
+4	63	Grey Colony	FX	Black Sided Sun	CC0 / Public Domain	FX/Grey Colony.fxp
+4	64	I Broke It	FX	Pebblestream	CC0 / Public Domain	FX/I Broke It.fxp
+4	65	Lab Clock	FX	0.5°	CC0	FX/Lab Clock.fxp
+4	66	Laser Gun	FX	Black Sided Sun	CC0 / Public Domain	FX/Laser Gun.fxp
+4	67	Magnetic Storm	FX	Saif Sameer	CC0	FX/Magnetic Storm.fxp
+4	68	Metal Cross	FX	Ocean Swift	CC0 / Public Domain	FX/Metal Cross.fxp
+4	69	Moaning Wind	FX	Saif Sameer	CC0 / Public Domain	FX/Moaning Wind.fxp
+4	70	Mosquito	FX	Pebblestream	CC0 / Public Domain	FX/Mosquito.fxp
+4	71	Nine Ten Done	FX	Ocean Swift	CC0 / Public Domain	FX/Nine Ten Done.fxp
+4	72	OBX Jet	FX	Saif Sameer	CC0	FX/OBX Jet.fxp
+4	73	Psy Pow 1	FX	Ocean Swift	CC0 / Public Domain	FX/Psy Pow 1.fxp
+4	74	Psy Pow 2	FX	Ocean Swift	CC0 / Public Domain	FX/Psy Pow 2.fxp
+4	75	Pulsing Alarm	FX	Pebblestream	CC0 / Public Domain	FX/Pulsing Alarm.fxp
+4	76	Race Condition	FX	0.5°	CC0	FX/Race Condition.fxp
+4	77	Robo Whisp	FX	Ocean Swift	CC0 / Public Domain	FX/Robo Whisp.fxp
+4	78	Sharp Blast	FX	Saif Sameer	CC0	FX/Sharp Blast.fxp
+4	79	Strong Gusts Of Wind	FX	Artur Rembe	CC0 / Public Domain	FX/Strong Gusts Of Wind.fxp
+4	80	Thunder Malfunction	FX	0.5°	CC0	FX/Thunder Malfunction.fxp
+4	81	Uplift Regular	FX	Saif Sameer	CC0	FX/Uplift Regular.fxp
+4	82	Uplift Resonant	FX	Saif Sameer	CC0	FX/Uplift Resonant.fxp
+4	83	Uplift Swoosh	FX	Saif Sameer	CC0	FX/Uplift Swoosh.fxp
+4	84	Use Delay	FX	Black Sided Sun	CC0 / Public Domain	FX/Use Delay.fxp
+4	85	Void Blizzard	FX	Black Sided Sun	CC0 / Public Domain	FX/Void Blizzard.fxp
+4	86	Wide Winds	FX	Ocean Swift	CC0 / Public Domain	FX/Wide Winds.fxp
+4	87	Broken Shakers	Drums	Artur Rembe	CC0 / Public Domain	Drums/Broken Shakers.fxp
+4	88	Brush Snare 1	Drums	Aleksey Zhehanov	CC0	Drums/Brush Snare 1.fxp
+4	89	Brush Snare 2	Drums	Aleksey Zhehanov	CC0	Drums/Brush Snare 2.fxp
+4	90	Brush Snare 3	Drums	Aleksey Zhehanov	CC0	Drums/Brush Snare 3.fxp
+4	91	Crash Cymbal	Drums	Aleksey Zhehanov	CC0	Drums/Crash Cymbal.fxp
+4	92	Deep Kick	Drums	Saif Sameer	CC0	Drums/Deep Kick.fxp
+4	93	Electric Tom	Drums	Saif Sameer	CC0	Drums/Electric Tom.fxp
+4	94	Gran Cassa	Drums	Aleksey Zhehanov	CC0	Drums/Gran Cassa.fxp
+4	95	Hand Cymbal	Drums	Aleksey Zhehanov	CC0	Drums/Hand Cymbal.fxp
+4	96	Hi-Hat Closed	Drums	Aleksey Zhehanov	CC0	Drums/Hi-Hat Closed.fxp
+4	97	Hi-Hat Open	Drums	Aleksey Zhehanov	CC0	Drums/Hi-Hat Open.fxp
+4	98	Kick 1	Drums	Aleksey Zhehanov	CC0	Drums/Kick 1.fxp
+4	99	Kick 2	Drums	Aleksey Zhehanov	CC0	Drums/Kick 2.fxp
+4	100	Kick 3	Drums	Aleksey Zhehanov	CC0	Drums/Kick 3.fxp
+4	101	Kick 4	Drums	Aleksey Zhehanov	CC0	Drums/Kick 4.fxp
+4	102	Kick 5	Drums	Aleksey Zhehanov	CC0	Drums/Kick 5.fxp
+4	103	Kick Harder	Drums	Artur Rembe	CC0 / Public Domain	Drums/Kick Harder.fxp
+4	104	Kick Pitcher	Drums	Artur Rembe	CC0 / Public Domain	Drums/Kick Pitcher.fxp
+4	105	Kick Softer	Drums	Artur Rembe	CC0 / Public Domain	Drums/Kick Softer.fxp
+4	106	Marching Snare	Drums	Aleksey Zhehanov	CC0	Drums/Marching Snare.fxp
+4	107	Ride Cymbal Bell	Drums	Aleksey Zhehanov	CC0	Drums/Ride Cymbal Bell.fxp
+4	108	Ride Cymbal	Drums	Aleksey Zhehanov	CC0	Drums/Ride Cymbal.fxp
+4	109	Sim Kick	Drums	Saif Sameer	CC0	Drums/Sim Kick.fxp
+4	110	Sim Snare	Drums	Saif Sameer	CC0	Drums/Sim Snare.fxp
+4	111	Sim Tom	Drums	Saif Sameer	CC0	Drums/Sim Tom.fxp
+4	112	Snare 1	Drums	Aleksey Zhehanov	CC0	Drums/Snare 1.fxp
+4	113	Snare 2	Drums	Aleksey Zhehanov	CC0	Drums/Snare 2.fxp
+4	114	Snare 3	Drums	Aleksey Zhehanov	CC0	Drums/Snare 3.fxp
+4	115	Snare 4	Drums	Aleksey Zhehanov	CC0	Drums/Snare 4.fxp
+4	116	Snare 5	Drums	Aleksey Zhehanov	CC0	Drums/Snare 5.fxp
+4	117	Snare Roll	Drums	Aleksey Zhehanov	CC0	Drums/Snare Roll.fxp
+4	118	Timpani	Drums	Aleksey Zhehanov	CC0	Drums/Timpani.fxp
+4	119	Tom 1	Drums	Aleksey Zhehanov	CC0	Drums/Tom 1.fxp
+4	120	Tom 2	Drums	Aleksey Zhehanov	CC0	Drums/Tom 2.fxp
+4	121	Tom 3	Drums	Aleksey Zhehanov	CC0	Drums/Tom 3.fxp
+5	1	Acoustic Grand Piano	General MIDI	Aleksey Zhehanov	CC0	General MIDI/001 Acoustic Grand Piano.fxp
+5	2	Bright Acoustic Piano	General MIDI	Aleksey Zhehanov	CC0	General MIDI/002 Bright Acoustic Piano.fxp
+5	3	Electric Grand Piano	General MIDI	Aleksey Zhehanov	CC0	General MIDI/003 Electric Grand Piano.fxp
+5	4	Honky Tonk	General MIDI	Aleksey Zhehanov	CC0	General MIDI/004 Honky Tonk.fxp
+5	5	Electric Piano 1	General MIDI	Aleksey Zhehanov	CC0	General MIDI/005 Electric Piano 1.fxp
+5	6	Electric Piano 2	General MIDI	Aleksey Zhehanov	CC0	General MIDI/006 Electric Piano 2.fxp
+5	7	Harpsichord	General MIDI	Aleksey Zhehanov	CC0	General MIDI/007 Harpsichord.fxp
+5	8	Clavinet	General MIDI	Aleksey Zhehanov	CC0	General MIDI/008 Clavinet.fxp
+5	9	Celesta	General MIDI	Aleksey Zhehanov	CC0	General MIDI/009 Celesta.fxp
+5	10	Glockenspiel	General MIDI	Aleksey Zhehanov	CC0	General MIDI/010 Glockenspiel.fxp
+5	11	Music Box	General MIDI	Aleksey Zhehanov	CC0	General MIDI/011 Music Box.fxp
+5	12	Vibraphone	General MIDI	Aleksey Zhehanov	CC0	General MIDI/012 Vibraphone.fxp
+5	13	Marimba	General MIDI	Aleksey Zhehanov	CC0	General MIDI/013 Marimba.fxp
+5	14	Xylophone	General MIDI	Aleksey Zhehanov	CC0	General MIDI/014 Xylophone.fxp
+5	15	Tubular Bells	General MIDI	Aleksey Zhehanov	CC0	General MIDI/015 Tubular Bells.fxp
+5	16	Dulcimer	General MIDI	Aleksey Zhehanov	CC0	General MIDI/016 Dulcimer.fxp
+5	17	Drawbar Organ	General MIDI	Aleksey Zhehanov	CC0	General MIDI/017 Drawbar Organ.fxp
+5	18	Percussive Organ	General MIDI	Aleksey Zhehanov	CC0	General MIDI/018 Percussive Organ.fxp
+5	19	Rock Organ	General MIDI	Aleksey Zhehanov	CC0	General MIDI/019 Rock Organ.fxp
+5	20	Church Organ	General MIDI	Aleksey Zhehanov	CC0	General MIDI/020 Church Organ.fxp
+5	21	Reed Organ	General MIDI	Aleksey Zhehanov	CC0	General MIDI/021 Reed Organ.fxp
+5	22	Accordion	General MIDI	Aleksey Zhehanov	CC0	General MIDI/022 Accordion.fxp
+5	23	Harmonica	General MIDI	Aleksey Zhehanov	CC0	General MIDI/023 Harmonica.fxp
+5	24	Tango Accordion	General MIDI	Aleksey Zhehanov	CC0	General MIDI/024 Tango Accordion.fxp
+5	25	Acoustic Guitar (Nylon)	General MIDI	Aleksey Zhehanov	CC0	General MIDI/025 Acoustic Guitar (Nylon).fxp
+5	26	Acoustic Guitar (Steel)	General MIDI	Aleksey Zhehanov	CC0	General MIDI/026 Acoustic Guitar (Steel).fxp
+5	27	Electric Guitar (Jazz)	General MIDI	Aleksey Zhehanov	CC0	General MIDI/027 Electric Guitar (Jazz).fxp
+5	28	Electric Guitar (Clean)	General MIDI	Aleksey Zhehanov	CC0	General MIDI/028 Electric Guitar (Clean).fxp
+5	29	Electric Guitar (Muted)	General MIDI	Aleksey Zhehanov	CC0	General MIDI/029 Electric Guitar (Muted).fxp
+5	30	Overdriven Guitar	General MIDI	Aleksey Zhehanov	CC0	General MIDI/030 Overdriven Guitar.fxp
+5	31	Distortion Guitar	General MIDI	Aleksey Zhehanov	CC0	General MIDI/031 Distortion Guitar.fxp
+5	32	Guitar Harmonics	General MIDI	Aleksey Zhehanov	CC0	General MIDI/032 Guitar Harmonics.fxp
+5	33	Acoustic Bass	General MIDI	Aleksey Zhehanov	CC0	General MIDI/033 Acoustic Bass.fxp
+5	34	Electric Bass (Finger)	General MIDI	Aleksey Zhehanov	CC0	General MIDI/034 Electric Bass (Finger).fxp
+5	35	Electric Bass (Pick)	General MIDI	Aleksey Zhehanov	CC0	General MIDI/035 Electric Bass (Pick).fxp
+5	36	Fretless Bass	General MIDI	Aleksey Zhehanov	CC0	General MIDI/036 Fretless Bass.fxp
+5	37	Slap Bass 1	General MIDI	Aleksey Zhehanov	CC0	General MIDI/037 Slap Bass 1.fxp
+5	38	Slap Bass 2	General MIDI	Aleksey Zhehanov	CC0	General MIDI/038 Slap Bass 2.fxp
+5	39	Synth Bass 1	General MIDI	Aleksey Zhehanov	CC0	General MIDI/039 Synth Bass 1.fxp
+5	40	Synth Bass 2	General MIDI	Aleksey Zhehanov	CC0	General MIDI/040 Synth Bass 2.fxp
+5	41	Violin	General MIDI	Aleksey Zhehanov	CC0	General MIDI/041 Violin.fxp
+5	42	Viola	General MIDI	Aleksey Zhehanov	CC0	General MIDI/042 Viola.fxp
+5	43	Cello	General MIDI	Aleksey Zhehanov	CC0	General MIDI/043 Cello.fxp
+5	44	Contrabass	General MIDI	Aleksey Zhehanov	CC0	General MIDI/044 Contrabass.fxp
+5	45	Tremolo Strings	General MIDI	Aleksey Zhehanov	CC0	General MIDI/045 Tremolo Strings.fxp
+5	46	Pizzicato Strings	General MIDI	Aleksey Zhehanov	CC0	General MIDI/046 Pizzicato Strings.fxp
+5	47	Orchestral Harp	General MIDI	Aleksey Zhehanov	CC0	General MIDI/047 Orchestral Harp.fxp
+5	48	Timpani	General MIDI	Aleksey Zhehanov	CC0	General MIDI/048 Timpani.fxp
+5	49	String Ensemble 1	General MIDI	Aleksey Zhehanov	CC0	General MIDI/049 String Ensemble 1.fxp
+5	50	String Ensemble 2	General MIDI	Aleksey Zhehanov	CC0	General MIDI/050 String Ensemble 2.fxp
+5	51	Synth Strings 1	General MIDI	Aleksey Zhehanov	CC0	General MIDI/051 Synth Strings 1.fxp
+5	52	Synth Strings 2	General MIDI	Aleksey Zhehanov	CC0	General MIDI/052 Synth Strings 2.fxp
+5	53	Choir Aahs	General MIDI	Aleksey Zhehanov	CC0	General MIDI/053 Choir Aahs.fxp
+5	54	Choir Oohs	General MIDI	Aleksey Zhehanov	CC0	General MIDI/054 Choir Oohs.fxp
+5	55	Synth Voice	General MIDI	Aleksey Zhehanov	CC0	General MIDI/055 Synth Voice.fxp
+5	56	Orchestra Hit	General MIDI	Aleksey Zhehanov	CC0	General MIDI/056 Orchestra Hit.fxp
+5	57	Trumpet	General MIDI	Aleksey Zhehanov	CC0	General MIDI/057 Trumpet.fxp
+5	58	Trombone	General MIDI	Aleksey Zhehanov	CC0	General MIDI/058 Trombone.fxp
+5	59	Tuba	General MIDI	Aleksey Zhehanov	CC0	General MIDI/059 Tuba.fxp
+5	60	Muted Trumpet	General MIDI	Aleksey Zhehanov	CC0	General MIDI/060 Muted Trumpet.fxp
+5	61	French Horn	General MIDI	Aleksey Zhehanov	CC0	General MIDI/061 French Horn.fxp
+5	62	Brass Section	General MIDI	Aleksey Zhehanov	CC0	General MIDI/062 Brass Section.fxp
+5	63	Synth Brass 1	General MIDI	Aleksey Zhehanov	CC0	General MIDI/063 Synth Brass 1.fxp
+5	64	Synth Brass 2	General MIDI	Aleksey Zhehanov	CC0	General MIDI/064 Synth Brass 2.fxp
+5	65	Soprano Sax	General MIDI	Aleksey Zhehanov	CC0	General MIDI/065 Soprano Sax.fxp
+5	66	Alto Sax	General MIDI	Aleksey Zhehanov	CC0	General MIDI/066 Alto Sax.fxp
+5	67	Tenor Sax	General MIDI	Aleksey Zhehanov	CC0	General MIDI/067 Tenor Sax.fxp
+5	68	Baritone Sax	General MIDI	Aleksey Zhehanov	CC0	General MIDI/068 Baritone Sax.fxp
+5	69	Oboe	General MIDI	Aleksey Zhehanov	CC0	General MIDI/069 Oboe.fxp
+5	70	English Horh	General MIDI	Aleksey Zhehanov	CC0	General MIDI/070 English Horh.fxp
+5	71	Bassoon	General MIDI	Aleksey Zhehanov	CC0	General MIDI/071 Bassoon.fxp
+5	72	Clarinet	General MIDI	Aleksey Zhehanov	CC0	General MIDI/072 Clarinet.fxp
+5	73	Piccolo	General MIDI	Aleksey Zhehanov	CC0	General MIDI/073 Piccolo.fxp
+5	74	Flute	General MIDI	Aleksey Zhehanov	CC0	General MIDI/074 Flute.fxp
+5	75	Recorder	General MIDI	Aleksey Zhehanov	CC0	General MIDI/075 Recorder.fxp
+5	76	Pan Flute	General MIDI	Aleksey Zhehanov	CC0	General MIDI/076 Pan Flute.fxp
+5	77	Bottle Blow	General MIDI	Aleksey Zhehanov	CC0	General MIDI/077 Bottle Blow.fxp
+5	78	Shakuhachi	General MIDI	Aleksey Zhehanov	CC0	General MIDI/078 Shakuhachi.fxp
+5	79	Whistle	General MIDI	Aleksey Zhehanov	CC0	General MIDI/079 Whistle.fxp
+5	80	Ocarina	General MIDI	Aleksey Zhehanov	CC0	General MIDI/080 Ocarina.fxp
+5	81	Lead 1 (Square)	General MIDI	Aleksey Zhehanov	CC0	General MIDI/081 Lead 1 (Square).fxp
+5	82	Lead 2 (Sawtooth)	General MIDI	Aleksey Zhehanov	CC0	General MIDI/082 Lead 2 (Sawtooth).fxp
+5	83	Lead 3 (Calliope)	General MIDI	Aleksey Zhehanov	CC0	General MIDI/083 Lead 3 (Calliope).fxp
+5	84	Lead 4 (Chiff)	General MIDI	Aleksey Zhehanov	CC0	General MIDI/084 Lead 4 (Chiff).fxp
+5	85	Lead 5 (Charang)	General MIDI	Aleksey Zhehanov	CC0	General MIDI/085 Lead 5 (Charang).fxp
+5	86	Lead 6 (Voice)	General MIDI	Aleksey Zhehanov	CC0	General MIDI/086 Lead 6 (Voice).fxp
+5	87	Lead 7 (Fifths)	General MIDI	Aleksey Zhehanov	CC0	General MIDI/087 Lead 7 (Fifths).fxp
+5	88	Lead 8 (Bass & Lead)	General MIDI	Aleksey Zhehanov	CC0	General MIDI/088 Lead 8 (Bass & Lead).fxp
+5	89	Pad 1 (New Age)	General MIDI	Aleksey Zhehanov	CC0	General MIDI/089 Pad 1 (New Age).fxp
+5	90	Pad 2 (Warm)	General MIDI	Aleksey Zhehanov	CC0	General MIDI/090 Pad 2 (Warm).fxp
+5	91	Pad 3 (Polysynth)	General MIDI	Aleksey Zhehanov	CC0	General MIDI/091 Pad 3 (Polysynth).fxp
+5	92	Pad 4 (Choir)	General MIDI	Aleksey Zhehanov	CC0	General MIDI/092 Pad 4 (Choir).fxp
+5	93	Pad 5 (Bowed)	General MIDI	Aleksey Zhehanov	CC0	General MIDI/093 Pad 5 (Bowed).fxp
+5	94	Pad 6 (Metallic)	General MIDI	Aleksey Zhehanov	CC0	General MIDI/094 Pad 6 (Metallic).fxp
+5	95	Pad 7 (Halo)	General MIDI	Aleksey Zhehanov	CC0	General MIDI/095 Pad 7 (Halo).fxp
+5	96	Pad 8 (Sweep)	General MIDI	Aleksey Zhehanov	CC0	General MIDI/096 Pad 8 (Sweep).fxp
+5	97	FX 1 (Rain)	General MIDI	Aleksey Zhehanov	CC0	General MIDI/097 FX 1 (Rain).fxp
+5	98	FX 2 (Soundtrack)	General MIDI	Aleksey Zhehanov	CC0	General MIDI/098 FX 2 (Soundtrack).fxp
+5	99	FX 3 (Crystal)	General MIDI	Aleksey Zhehanov	CC0	General MIDI/099 FX 3 (Crystal).fxp
+5	100	FX 4 (Atmosphere)	General MIDI	Aleksey Zhehanov	CC0	General MIDI/100 FX 4 (Atmosphere).fxp
+5	101	FX 5 (Brightness)	General MIDI	Aleksey Zhehanov	CC0	General MIDI/101 FX 5 (Brightness).fxp
+5	102	FX 6 (Goblins)	General MIDI	Aleksey Zhehanov	CC0	General MIDI/102 FX 6 (Goblins).fxp
+5	103	FX 7 (Echoes)	General MIDI	Aleksey Zhehanov	CC0	General MIDI/103 FX 7 (Echoes).fxp
+5	104	FX 8 (Sci-Fi)	General MIDI	Aleksey Zhehanov	CC0	General MIDI/104 FX 8 (Sci-Fi).fxp
+5	105	Sitar	General MIDI	Aleksey Zhehanov	CC0	General MIDI/105 Sitar.fxp
+5	106	Banjo	General MIDI	Aleksey Zhehanov	CC0	General MIDI/106 Banjo.fxp
+5	107	Shamisen	General MIDI	Aleksey Zhehanov	CC0	General MIDI/107 Shamisen.fxp
+5	108	Koto	General MIDI	Aleksey Zhehanov	CC0	General MIDI/108 Koto.fxp
+5	109	Kalimba	General MIDI	Aleksey Zhehanov	CC0	General MIDI/109 Kalimba.fxp
+5	110	Bagpipe	General MIDI	Aleksey Zhehanov	CC0	General MIDI/110 Bagpipe.fxp
+5	111	Fiddle	General MIDI	Aleksey Zhehanov	CC0	General MIDI/111 Fiddle.fxp
+5	112	Shanai	General MIDI	Aleksey Zhehanov	CC0	General MIDI/112 Shanai.fxp
+5	113	Tinkle Bell	General MIDI	Aleksey Zhehanov	CC0	General MIDI/113 Tinkle Bell.fxp
+5	114	Agogo	General MIDI	Aleksey Zhehanov	CC0	General MIDI/114 Agogo.fxp
+5	115	Steel Drums	General MIDI	Aleksey Zhehanov	CC0	General MIDI/115 Steel Drums.fxp
+5	116	Woodblock	General MIDI	Aleksey Zhehanov	CC0	General MIDI/116 Woodblock.fxp
+5	117	Taiko Drum	General MIDI	Aleksey Zhehanov	CC0	General MIDI/117 Taiko Drum.fxp
+5	118	Melodic Tom	General MIDI	Aleksey Zhehanov	CC0	General MIDI/118 Melodic Tom.fxp
+5	119	Synth Drum	General MIDI	Aleksey Zhehanov	CC0	General MIDI/119 Synth Drum.fxp
+5	120	Reverse Cymbal	General MIDI	Aleksey Zhehanov	CC0	General MIDI/120 Reverse Cymbal.fxp
+5	121	Guitar Fret Noise	General MIDI	Aleksey Zhehanov	CC0	General MIDI/121 Guitar Fret Noise.fxp
+5	122	Breath Noise	General MIDI	Aleksey Zhehanov	CC0	General MIDI/122 Breath Noise.fxp
+5	123	Seashore	General MIDI	Aleksey Zhehanov	CC0	General MIDI/123 Seashore.fxp
+5	124	Bird Tweet	General MIDI	Aleksey Zhehanov	CC0	General MIDI/124 Bird Tweet.fxp
+5	125	Telephone Ring	General MIDI	Aleksey Zhehanov	CC0	General MIDI/125 Telephone Ring.fxp
+5	126	Helicopter	General MIDI	Aleksey Zhehanov	CC0	General MIDI/126 Helicopter.fxp
+5	127	Applause	General MIDI	Aleksey Zhehanov	CC0	General MIDI/127 Applause.fxp
+5	128	Gunshot	General MIDI	Aleksey Zhehanov	CC0	General MIDI/128 Gunshot.fxp

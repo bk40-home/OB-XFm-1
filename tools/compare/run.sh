@@ -3,7 +3,7 @@
 # Copyright (C) 2026 Kris Bishop (bk40-home)
 # The firmware's DSP against OB-Xf's own code, on this computer (no FM-1, no JieLi toolchain).
 #   sh tools/compare/run.sh [OB-Xf checkout, with its submodules]     (default: ../OB-Xf; pinned: d7b28e5)
-# Needs g++ 11 or later. JUCE is compiled once, into build/compare.
+# Then the patch parameter table against OB-Xf's own list. Needs g++ 11 or later. JUCE is compiled once, into build/compare.
 set -e
 cd "$(dirname "$0")/../.."
 O=$(cd "${1:-../OB-Xf}" && pwd)
@@ -23,3 +23,8 @@ done
 g++ $D $I -c tools/compare/cmp_dsp.cpp -o "$OUT/cmp_dsp.o"
 g++ "$OUT"/*.o -lpthread -ldl -lrt -o "$OUT/cmp_dsp"
 "$OUT/cmp_dsp"
+# the parameter table (tools/patch/ox_params.py) against OB-Xf's own list
+mkdir -p "$OUT/params"
+g++ $D $I -c tools/compare/dump_params.cpp -o "$OUT/params/dump_params.o"
+g++ "$OUT/params/dump_params.o" "$OUT/juce_core.o" "$OUT/juce_core_CompilationTime.o" -lpthread -ldl -lrt -o "$OUT/params/dump_params"
+"$OUT/params/dump_params" | python3 tools/patch/check_params.py
