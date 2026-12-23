@@ -1,8 +1,9 @@
 <!doctype html>
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <!-- Copyright (C) 2026 Kris Bishop (bk40-home) -->
-<!-- OB-X FM-1's panel in the browser (claude/obxfm1-stage6-panel-proposal, P1): OB-Xf's panel, every control moving, no sound
-     yet. Serve it: .\flash.ps1 -Serve, or python3 tools/serve.py (a page opened from disk can't load its parts). -->
+<!-- OB-X FM-1 in the browser (claude/obxfm1-stage6-panel-proposal, P2): OB-Xf's panel (panel.js) playing the firmware itself
+     (sim.js) over the firmware's own live link (link.js), with a small FM-1 under it (fm1.js). Serve it: .\flash.ps1 -Serve, or
+     python3 tools/serve.py (a page opened from disk can't load its parts). -->
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -12,42 +13,114 @@
 <style>
   body { margin: 0; background: #0c0c0d; color: #d6d9de; font: 14px/1.5 system-ui, sans-serif; }
   main { max-width: 1725px; margin: 0 auto; }
-  footer { display: flex; flex-wrap: wrap; gap: 4px 24px; padding: 10px 16px; color: #a4a9b2; }
-  footer output { color: #fff; min-width: 22em; font-variant-numeric: tabular-nums; }
+  .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 20px; padding: 10px 16px; color: #a4a9b2; }
+  .bar output { color: #fff; min-width: 18em; font-variant-numeric: tabular-nums; }
+  .bar button { font: inherit; color: #eee; background: #24262a; border: 1px solid #6b717b; border-radius: 4px; padding: 4px 12px; cursor: pointer; }
+  .bar select { font: inherit; color: #eee; background: #24262a; border: 1px solid #6b717b; border-radius: 4px; max-width: 12em; }
+  #start { background: #7fc4ff; color: #061523; border-color: #7fc4ff; font-weight: 600; }
+  button:focus-visible, select:focus-visible, summary:focus-visible { outline: 2px solid #7fc4ff; outline-offset: 2px; }
   a { color: #7fc4ff; }
+  details { padding: 0 16px 16px; }
+  summary { cursor: pointer; color: #a4a9b2; padding: 4px 0 8px; }
+  [hidden] { display: none !important; }
 </style>
 <main>
   <h1 hidden>OB-X FM-1 panel</h1>
   <div id="panel"></div>
-  <footer>
-    <output id="last">Turn something. Sound comes with the next phase.</output>
+  <div class="bar">
+    <button id="start" type="button">Start sound</button>
+    <output id="place" aria-live="off"></output>
+    <output id="last" role="status">Click or press a key to start the sound.</output>
+    <span class="cpu" id="cpu"></span>
+    <button id="reset" type="button" title="Forget the banks and settings kept in this browser">Factory reset</button>
+  </div>
+  <details id="fm1view" open>
+    <summary>The FM-1: screen, knobs, keys. The computer's keys play too (Z to M and Q to O)</summary>
+    <div id="fm1"></div>
+  </details>
+  <div class="bar">
     <span>Shift: fine · Ctrl: whole steps · double-click: default</span>
+    <a href="../library.html">Patch library</a>
     <span>Panel art: <a href="https://github.com/surge-synthesizer/OB-Xf">OB-Xf</a>, Surge Synth Team, GPL-3.0</span>
-  </footer>
+  </div>
 </main>
 <script type="module">
-  import { createPanel } from "./panel.js";
-  const last = document.getElementById("last");
+  const $ = (id) => document.getElementById(id), say = (t) => { $("last").textContent = t; };
   try {
-    const layout = await (await fetch("layout.json")).json();
-    let loaded = layout.params.map((p) => p.init);
-    const at = { bank: "U1", slot: 0, slots: 128, name: "Init" };
-    const go = (slot) => { at.slot = (slot + 128) % 128; panel.setPatch(at); last.textContent = `slot ${at.slot + 1}`; };
-    const panel = createPanel(document.getElementById("panel"), layout, {
-      onChange: (id, q) => { last.textContent = `${layout.params[id].name} ${panel.text(id, q)}  (${q} of ${layout.params[id].steps})`; },
-      onButton: (what) => {
-        if (what === "init") panel.setAll(loaded = layout.params.map((p) => p.init));
-        else if (what === "undo") panel.setAll(loaded);
-        else if (what === "prev") return go(at.slot - 1);
-        else if (what === "next") return go(at.slot + 1);
-        last.textContent = what;
-      },
-      onSelect: go,
+    const [{ createPanel }, { Link, ID, bankName }, { loadWords, startSim }, { createFm1 }, layout] = await Promise.all([
+      import("./panel.js"), import("./link.js"), import("./sim.js"), import("./fm1.js"), fetch("layout.json").then((r) => r.json())]);
+    const P = layout.params, at = Object.fromEntries(P.map((p, i) => [p.key, i]));
+    const syncOf = { [at.LFO1Rate]: at.LFO1TempoSync, [at.LFO2Rate]: at.LFO2TempoSync };
+    let words = null, sim = null, starting = null;
+
+    // ---- the link: what plays, both ways
+    const link = new Link(P, {
+      send: (b) => sim?.sysex(b),
+      onWhole: show,
+      onOne: () => { panel.setAll(link.values.slice(0, P.length), true); place(); },
+      onRefused: (cmd, id, why) => say(why),
     });
-    panel.setPatch(at);
+    function show(s) {
+      panel.setAll(s.q, true);
+      panel.setPatch({ bank: bankName(s.bank), slot: s.slot, slots: s.slots, name: s.name });
+      place();
+    }
+    function place() {
+      const s = link.state;
+      $("place").textContent = `${bankName(s.bank)} ${String(s.slot + 1).padStart(3, "0")}${s.star ? " ★" : ""}${s.edited ? " edited" : ""} · ${s.tempo} BPM`;
+    }
+    setInterval(() => link.tick(), 16);
+    // a report that came while its control was in the hand is shown once the hand is off
+    setInterval(() => { if (link.values) panel.setAll(link.values.slice(0, P.length), true); }, 500);
+
+    // ---- the panel
+    const fm1 = createFm1($("fm1"), { onInput: (m) => sim?.input(m) });
+    const tap = (b) => { $("fm1view").open = true; fm1.press(b); };
+    const panel = createPanel($("panel"), layout, {
+      text: (id, q) => words?.(id, q, syncOf[id] !== undefined ? panel.values[syncOf[id]] : 0),
+      onChange(id, q) { link.set(id, q); say(`${P[id].name} ${panel.text(id, q)}`); },
+      onButton(what) {
+        const s = link.state;
+        if (what === "menu") { $("fm1view").open = !$("fm1view").open; return; }
+        if (!s) return;
+        if (what === "prev") link.step(-1);
+        else if (what === "next") link.step(1);
+        else if (what === "undo") { link.go(s.bank, s.slot); say("Back to the patch as it is in its slot"); }
+        else if (what === "init") { link.play({ name: "Init", q: P.map((p) => p.init) }); say("Init"); }
+        else if (what === "save") { tap("SAVE"); say("SAVE is on the FM-1's screen below: KNOB 1 to 4, then SAVE again"); }
+      },
+      onSelect: (slot) => { if (link.state) link.go(link.state.bank, slot); },
+      onNumber: () => { tap("SEQ"); say("The bank browser is on the FM-1's screen below: KNOB 1 the bank, PRESETS the patch"); },
+    });
+    loadWords().then((w) => { words = w; panel.refresh(); }, (e) => say(e.message));
+
+    // ---- the sound: a browser lets it start only from a click or a key, so the first one anywhere does
+    function start() {
+      if (sim) { if (sim.ac.state !== "running") sim.ac.resume(); return; }
+      starting ??= (async () => {
+        say("Starting…");
+        sim = await startSim({ master: 2800, status: say, onSysex: (b) => link.heard(b), onVoices: panel.setVoices,
+          onFrame(m) { fm1.frame(m); if (m.load !== undefined) $("cpu").textContent = `${m.load} % of this computer's time`; } });
+        fm1.held().forEach(sim.input);
+        const state = () => {
+          const on = sim.ac.state === "running";
+          $("start").hidden = on;
+          say(on ? "On" + (sim.ac.sampleRate === 44100 ? "" : `, at ${sim.ac.sampleRate} Hz`) : "Click to start the sound");
+        };
+        sim.ac.onstatechange = state;
+        state();
+        link.start();
+      })().catch((e) => { starting = sim = null; say("Could not start: " + e.message); });
+    }
+    for (const t of ["pointerdown", "pointerup", "keydown"]) addEventListener(t, start, { capture: true });
+
+    // (the second press is sim/parts/data.js's: it forgets the banks and settings and loads the page again)
+    $("reset").addEventListener("click", () => { $("reset").dataset.armed = "1"; $("reset").textContent = "Press again to forget everything"; });
+
     globalThis.obxPanel = panel;            // (for the tests)
+    globalThis.obxLink = link;
   } catch (e) {
-    last.textContent = "The panel did not load: " + e.message + ". Is it served? .\\flash.ps1 -Serve";
+    say("The panel did not load: " + e.message + ". Is it served? .\\flash.ps1 -Serve");
     throw e;
   }
 </script>

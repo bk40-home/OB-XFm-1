@@ -6,7 +6,8 @@
  *   ui/ox_draw.c    the screen's parts      ui/ox_state.c    settings, program, banks, views
  *   ui/ox_graph.c   the pages' pictures     ui/ox_screens.c  the views drawn
  *   ui/ox_library.c the library page's transfers  ui/ox_input.c  keys, buttons, knobs
- *   ui/ox_remote.c  the CPU's figures by USB
+ *   ui/ox_link.c    the live link with the web panel      ui/ox_remote.c   the CPU's figures by USB
+ * web.c: the browser's simulator only.
  * What plays what: README.md. */
 #include "ox_clock.h"
 #include "ox_factory.h"
@@ -24,8 +25,8 @@
 /* ------------------------------------------------------------------ sound --- */
 /* the main loop to the render: notes in a ring, a patch whole */
 enum { NOTE_START = 1, NOTE_END, NOTES_END };
-#define RING 64u
-static uint32_t ring[RING];
+#define NOTE_RING 64u
+static uint32_t note_ring[NOTE_RING];
 static volatile uint32_t ring_in, ring_out;
 static ox_patch_t patch;                /* the main loop's */
 static ox_patch_t patch_new;            /* handed over while patch_go is 1 */
@@ -61,8 +62,8 @@ static void peak_reset(void) { peak_wait = METER_BLOCKS / 2u; peak_held = 0; }
 static void send(uint32_t kind, uint32_t note, uint32_t vel)
 {
     const uint32_t i = ring_in;
-    if (i - ring_out >= RING) return;
-    ring[i % RING] = kind << 16 | note << 8 | vel;
+    if (i - ring_out >= NOTE_RING) return;
+    note_ring[i % NOTE_RING] = kind << 16 | note << 8 | vel;
     ring_in = i + 1u;                   /* (one core: the render sees the entry before the count) */
 }
 static void patch_send_as(const ox_patch_t *p)
@@ -127,7 +128,7 @@ static void main_in(void)
     }
     if (synth.uni_max != uni_max) ox_synth_uni_max(&synth, uni_max);
     while (ring_out != ring_in) {
-        const uint32_t e = ring[ring_out % RING], note = e >> 8 & 0x7Fu;
+        const uint32_t e = note_ring[ring_out % NOTE_RING], note = e >> 8 & 0x7Fu;
         ring_out++;
         if (e >> 16 == NOTE_START) ox_synth_on(&synth, note, (float)(e & 0x7Fu) * (1.0f / 127.0f));
         else if (e >> 16 == NOTE_END) ox_synth_off(&synth, note);
@@ -215,6 +216,7 @@ static int hot_in(uint32_t a, uint32_t b);
 #include "ui/ox_screens.c"
 #include "ui/ox_input.c"
 #include "ui/ox_library.c"
+#include "ui/ox_link.c"
 #include "ui/ox_remote.c"
 
 void app_init(void)
@@ -251,6 +253,7 @@ void app_frame(void)
     ann_tick(now);
     set_service(now);
     lib_service(now);
+    link_service(now);
     draw();
 }
 

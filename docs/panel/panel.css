@@ -28,3 +28,12 @@
 .obx-bubble { position: absolute; z-index: 9; padding: 4px 8px; background: #111; color: #fff; border: 1px solid #8a919c; border-radius: 3px;
   font: 600 12px/1.2 system-ui, sans-serif; white-space: pre; pointer-events: none; opacity: 0; transition: opacity .12s; }
 .obx-bubble.on { opacity: 1; }
+/* the small FM-1 (fm1.js) */
+.fm1 { position: relative; width: min(100%, 760px); aspect-ratio: 1000 / 640; margin: 0 auto; user-select: none; -webkit-user-select: none; }
+.fm1 svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.fm1 canvas { position: absolute; left: 31.8%; top: 9.6875%; width: 20%; height: 31.25%; background: #000; }
+.fm1 .ctl { cursor: pointer; touch-action: none; }
+.fm1 .ctl.knob { cursor: ns-resize; }
+.fm1 .ctl:focus { outline: none; }
+.fm1 .ctl:focus-visible .btnface, .fm1 .ctl:focus-visible .knobface { stroke: #7fc4ff; stroke-width: 3; }
+.fm1 .held .btnface, .fm1 .held .keyface { stroke: #7fc4ff; stroke-width: 3; }

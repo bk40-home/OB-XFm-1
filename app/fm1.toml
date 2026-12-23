@@ -7,6 +7,7 @@ o2 = ["dsp/*.c", "patch/*.c", "patch/gen/*.c", "ui/ox_pages.c"]   # the DSP, at 
 os = ["patch/*.c", "patch/gen/*.c", "ui/ox_pages.c"]   # the patches and the page table: off the audio path, at -Os
 o2_include = ["ox_port.h"]     # where the DSP's tables go on the FM-1 (the pool)
 include = ["dsp", "patch", "patch/gen", "ui"]
+emu = ["midi", "data"]         # the simulator in the browser: SysEx both ways, and its user banks kept by the page
 cpu2 = true                    # half the voices on the second core
 cpu2_fallback = true           # one core after a failure, until power-off, instead of a restart
 ble = true                     # Bluetooth MIDI, from a computer or a phone (tools/build.py --no-ble leaves it out)

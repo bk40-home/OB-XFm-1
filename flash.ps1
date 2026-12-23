@@ -10,9 +10,10 @@
   .\flash.ps1 -InstallOnly   install the package already built
   .\flash.ps1 -Port "FM-1"   a MIDI port by (part of) its name
   .\flash.ps1 -Serve         only the web pages: the panel and the library on http://localhost:8002 (Ctrl+C stops)
+  .\flash.ps1 -Sim           the panel's simulator built again from app/ (WSL, Emscripten), then -Serve
   Once, on Windows:  py -m pip install mido python-rtmidi
 #>
-param([switch]$SkipTests, [switch]$NoInstall, [switch]$InstallOnly, [switch]$Serve, [string]$Port = "", [switch]$NoPause)
+param([switch]$SkipTests, [switch]$NoInstall, [switch]$InstallOnly, [switch]$Serve, [switch]$Sim, [string]$Port = "", [switch]$NoPause)
 $ErrorActionPreference = "Stop"
 $root = $PSScriptRoot
 $pkg = Join-Path $root "app\build\obxfm1.fwsc"
@@ -28,6 +29,11 @@ function Invoke-Wsl([string]$what, [string]$cmd) {
     return $LASTEXITCODE
 }
 
+if ($Sim) {
+    $rc = Invoke-Wsl "simulator" "sh tools/build_sim.sh"
+    if ($rc -ne 0) { Finish $rc "The simulator did not build (exit $rc): docs\panel\sim is as it was." }
+    $Serve = $true
+}
 if ($Serve) {
     $py = Get-Command py.exe -ErrorAction SilentlyContinue
     if (-not $py) { $py = Get-Command python.exe -ErrorAction SilentlyContinue }

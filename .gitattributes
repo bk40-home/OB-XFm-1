@@ -3,3 +3,4 @@
 *.fxp binary
 *.fxb binary
 *.png binary
+*.wasm binary

@@ -26,7 +26,7 @@ static struct {
 
 static void lib_send(uint32_t cmd, const uint8_t *d, uint32_t n)
 {
-    static uint8_t f[LIB_REC7 + 10u];
+    static uint8_t f[LIB_REC7 + 14u];      /* (the longest: ox_link.c's 82) */
     uint32_t i, sum = cmd;
     f[0] = 0xF0; f[1] = 0x7D; f[2] = 0x4F; f[3] = 0x58; f[4] = (uint8_t)cmd;
     for (i = 0; i < n; i++) { f[5u + i] = d[i]; sum += d[i]; }
@@ -53,6 +53,23 @@ static int lib_end(void)
     app_say("FROM THE LIBRARY:", s);
     return 0;
 }
+static uint32_t lib_pack7(uint8_t *d, const uint8_t *r, uint32_t used)     /* a record, `used` bytes of it and the rest 0; LIB_REC7 */
+{
+    uint32_t i, n = 0;
+    for (i = 0; i < OX_REC_SIZE; i++) {
+        const uint32_t b = i < used ? r[i] : 0u;
+        if (i % 7u == 0u) d[n++] = 0;
+        d[n - 1u - i % 7u] = (uint8_t)(d[n - 1u - i % 7u] | (b >> 7) << (i % 7u));
+        d[n++] = (uint8_t)(b & 0x7Fu);
+    }
+    return n;
+}
+static int lib_sum(const uint8_t *d, uint32_t n)            /* 1: cmd, data and sum add up */
+{
+    uint32_t i, sum = 0;
+    for (i = 0; i < n; i++) sum += d[i];
+    return !(sum & 0x7Fu);
+}
 static int lib_record(const uint8_t *d, ox_patch_t *p)      /* 0; -1 not a patch */
 {
     uint8_t rec[OX_REC_SIZE];
@@ -65,10 +82,8 @@ static int lib_sysex(const uint8_t *d, uint32_t n)  /* cmd, data, sum */
 {
     static ox_patch_t p PLAT_POOL;
     const uint32_t cmd = d[0], bank = n > 2u ? d[1] : 0u, slot = n > 3u ? d[2] : 0u;
-    uint32_t i, sum = 0;
     int rc;
-    for (i = 0; i < n; i++) sum += d[i];
-    if (sum & 0x7Fu) { lib_ack(cmd, 0, 0, LIB_BAD); return 1; }
+    if (!lib_sum(d, n)) { lib_ack(cmd, 0, 0, LIB_BAD); return 1; }
     if (cmd == LIB_WHO && n == 2u) {
         char s[48], *q = put(s, APP_NAME) + 1;      /* (put ends it with a 0) */
 #ifdef FM1B_BUILD
@@ -120,17 +135,9 @@ static void lib_service(uint32_t now)       /* each pass: a read's next slots, a
     static uint8_t d[2u + LIB_REC7];
     while (lib.left && plat_sysex_room() >= sizeof d + 10u) {
         const uint8_t *r = ox_prog_rec(&prog, lib.bank, lib.slot);
-        const uint32_t used = lib.bank < OX_FACTORY_BANKS ? OX_REC_USED : OX_REC_SIZE;     /* (a factory record is the shorter) */
-        uint32_t i, n = 2;
         d[0] = (uint8_t)lib.bank;
         d[1] = (uint8_t)lib.slot;
-        for (i = 0; r && i < OX_REC_SIZE; i++) {
-            const uint32_t b = i < used ? r[i] : 0u;
-            if (i % 7u == 0u) d[n++] = 0;
-            d[n - 1u - i % 7u] = (uint8_t)(d[n - 1u - i % 7u] | (b >> 7) << (i % 7u));
-            d[n++] = (uint8_t)(b & 0x7Fu);
-        }
-        lib_send(LIB_SLOT, d, n);
+        lib_send(LIB_SLOT, d, 2u + (r ? lib_pack7(d + 2, r, lib.bank < OX_FACTORY_BANKS ? OX_REC_USED : OX_REC_SIZE) : 0u));     /* (a factory record is the shorter) */
         lib.slot++;
         lib.left--;
     }

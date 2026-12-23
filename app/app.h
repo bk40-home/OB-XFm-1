@@ -25,8 +25,9 @@ void app_frame(void);
 void app_input_only(void);
 void app_say(const char *a, const char *b);
 
-#define APP_SYSEX                       /* the CPU's figures (ui/ox_remote.c), the library page's transfers (ui/ox_library.c) */
+#define APP_SYSEX                       /* the CPU's figures (ui/ox_remote.c), the library page's transfers (ui/ox_library.c), the web panel's link (ui/ox_link.c) */
 int app_sysex(const uint8_t *p, uint32_t n);
+#define APP_WEB                         /* the simulator in the browser has web.c's exports too */
 
 #define APP_HOST_EXPECT
 int app_expect(const char *what, int *got);
