@@ -9,7 +9,7 @@
 set -e
 cd "$(dirname "$0")/.."
 SUM=app/build/tests.ok
-NOW=$(cat app/*.c app/*.h app/*.toml app/words.tsv app/dsp/*.[ch] app/dsp/gen/*.h app/patch/*.[ch] app/patch/gen/*.[ch] app/tests/*.txt tests/*.sh tests/*.c | cksum)
+NOW=$(cat app/*.c app/*.h app/*.toml app/words.tsv app/dsp/*.[ch] app/dsp/gen/*.h app/patch/*.[ch] app/patch/gen/*.[ch] app/ui/*.[ch] app/ui/gen/*.h app/tests/*.txt tests/*.sh tests/*.c | cksum)
 [ "$1" != --all ] && [ -f "$SUM" ] && [ "$(cat "$SUM")" = "$NOW" ] && { echo "tests: nothing changed since they last passed"; exit 0; }
 python3 base/tools/build.py app --host > app/build.log 2>&1 || { cat app/build.log; exit 1; }
 mkdir -p build/patch     # the record and the factory banks (OB-Xf's own files: sh tools/patch/check.sh)
@@ -19,6 +19,12 @@ build/patch/patch_test
 cc -std=c99 -O2 -Wall -Wextra -Werror -Wdouble-promotion -Wconversion -pedantic -Iapp/dsp -Iapp/patch -Iapp/patch/gen \
    tests/synth_test.c app/dsp/*.c app/patch/*.c app/patch/gen/*.c -lm -o build/patch/synth_test
 build/patch/synth_test
+cc -std=c99 -O2 -Wall -Wextra -Werror -Wdouble-promotion -Wconversion -pedantic -Iapp/patch -Iapp/patch/gen \
+   tests/prog_test.c app/patch/*.c app/patch/gen/*.c -o build/patch/prog_test
+build/patch/prog_test
+cc -std=c99 -O2 -Wall -Wextra -Werror -Wdouble-promotion -Wconversion -pedantic -Iapp/ui -Iapp/dsp -Iapp/patch -Iapp/patch/gen \
+   tests/pages_test.c app/ui/ox_pages.c app/dsp/ox_clock.c app/patch/*.c app/patch/gen/*.c -o build/patch/pages_test
+build/patch/pages_test
 for t in app/tests/*.txt; do
     echo "== $t"
     app/build/host/obxfm1_host "$t" app/build/host

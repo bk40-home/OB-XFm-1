@@ -27,13 +27,33 @@ g++ $D $I -c tools/compare/cmp_dsp.cpp -o "$OUT/our/cmp_dsp.obj"
 g++ "$OUT/our/cmp_dsp.obj" "$OUT"/our/*.o $JUCE -lpthread -ldl -lrt -o "$OUT/cmp_dsp"
 "$OUT/cmp_dsp" > "$OUT/dsp.txt" || { cat "$OUT/dsp.txt"; exit 1; }
 tail -n 4 "$OUT/dsp.txt"
-# the whole synth against OB-Xf's whole engine, on the factory patches (about two minutes)
+# the voice allocation: random keys in every setting
+g++ $D $I -c tools/compare/cmp_alloc.cpp -o "$OUT/our/cmp_alloc.obj"
+g++ "$OUT/our/cmp_alloc.obj" "$OUT"/our/*.o $JUCE -lpthread -ldl -lrt -o "$OUT/cmp_alloc"
+"$OUT/cmp_alloc"
+# the whole synth against OB-Xf's whole engine, on INIT and the 620 factory patches, in four parts at once
 sed -n '/handlers = {/,/^    };/p' "$O/src/parameter/ParameterCoordinator.h" | grep 'SynthEngine &s' > "$OUT/handlers.inc"
 g++ $D $I -c tools/compare/cmp_voice.cpp -o "$OUT/our/cmp_voice.obj"
 g++ "$OUT/our/cmp_voice.obj" "$OUT"/our/*.o $JUCE -lpthread -ldl -lrt -o "$OUT/cmp_voice"
-"$OUT/cmp_voice"
+PIDS=
+for part in -1:155 155:310 310:465 465:620; do
+    "$OUT/cmp_voice" ${part%:*} ${part#*:} "$OUT/voice${part%:*}.part" & PIDS="$PIDS $!"
+done
+BAD=0
+for p in $PIDS; do wait "$p" || BAD=1; done
+cat "$OUT/voice-1.part" "$OUT/voice155.part" "$OUT/voice310.part" "$OUT/voice465.part" > "$OUT/voice.tsv"
+python3 tools/compare/report.py "$OUT/voice.tsv" || BAD=1
+[ $BAD = 0 ] || exit 1
 # the parameter table (tools/patch/ox_params.py) against OB-Xf's own list
 mkdir -p "$OUT/params"
 g++ $D $I -c tools/compare/dump_params.cpp -o "$OUT/params/dump_params.o"
 g++ "$OUT/params/dump_params.o" "$OUT/juce_core.o" "$OUT/juce_core_CompilationTime.o" -lpthread -ldl -lrt -o "$OUT/params/dump_params"
 "$OUT/params/dump_params" | python3 tools/patch/check_params.py
+# the values as the screen says them (app/ui/ox_pages.c) against OB-Xf's own words
+cc -std=c99 -O2 -Iapp/ui -Iapp/dsp -Iapp/patch -Iapp/patch/gen tests/pages_test.c app/ui/ox_pages.c app/dsp/ox_clock.c app/patch/*.c \
+   app/patch/gen/*.c -o "$OUT/params/pages_test"
+"$OUT/params/pages_test" --dump > "$OUT/params/ours.txt"
+g++ $D $I -c tools/compare/dump_text.cpp -o "$OUT/params/dump_text.o"
+g++ "$OUT/params/dump_text.o" "$OUT/juce_core.o" "$OUT/juce_core_CompilationTime.o" -lpthread -ldl -lrt -o "$OUT/params/dump_text"
+"$OUT/params/dump_text" < "$OUT/params/ours.txt" > "$OUT/params/theirs.txt"
+python3 tools/compare/check_text.py "$OUT/params/ours.txt" "$OUT/params/theirs.txt"

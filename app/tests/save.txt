@@ -1,0 +1,132 @@
+# The player's own patches: HOME's knobs, SAVE, the favourites, what a power cycle keeps (sh tests/run_tests.sh)
+wait 1200
+expect store_writes 0
+spin PRESET 20
+wait 50
+expect slot 20
+expect edited 0
+spin K1 25
+wait 50
+expect edited 1
+expect cutoff 1000
+shot edited.png
+# SELECT: the knob touched last, by its smallest step
+turn SELECT 1
+wait 50
+expect cutoff 1001
+shot hot.png
+# HOME KNOBS: knob 1 becomes the first parameter there is (LFO 1's rate)
+spin ALGO 31
+wait 50
+expect view 31
+turn K1 1
+wait 50
+shot knobs.png
+# SAVE: offers the first empty slot. A character, then write
+tap SAVE
+wait 50
+spin K4 3
+spin K3 4
+turn SELECT 2
+wait 50
+shot save.png
+tap SAVE
+wait 100
+expect view 0
+expect bank 5
+expect slot 0
+expect edited 0
+shot saved.png
+# again: on itself (it replaces), then to U2 005
+turn K1 -3
+tap SAVE
+wait 50
+shot replace.png
+tap SAVE
+wait 50
+expect slot 0
+tap SAVE
+wait 50
+spin K1 1
+spin K2 4
+tap SAVE
+wait 50
+expect bank 6
+expect slot 4
+# left without writing
+turn K1 -1
+tap SAVE
+wait 50
+tap HOME
+wait 50
+expect edited 1
+# the browser: a star on a user patch and on a factory one, the list of them
+tap SEQ
+wait 50
+turn K2 1
+wait 50
+expect favs 1
+spin K1 -6
+wait 50
+spin PRESET 9
+wait 50
+expect bank 0
+turn K2 1
+wait 50
+expect favs 2
+spin PRESET 1
+wait 50
+shot bank.png
+spin K1 20
+wait 50
+shot favs.png
+turn PRESET 1
+wait 50
+expect bank 6
+expect slot 4
+# a second star removed, a star that a new save does not copy
+turn K2 -1
+wait 50
+expect favs 1
+turn K2 1
+wait 50
+tap SAVE
+wait 50
+spin K2 1
+tap SAVE
+wait 50
+expect slot 5
+expect favs 2
+# themes and the rest keep themselves once nothing has sounded for 4 s; a power cycle
+spin ALGO 32
+wait 50
+turn K1 -30
+turn K4 2
+turn ALGO 1
+wait 50
+turn K1 1
+wait 50
+shot global2.png
+wait 4500
+expect unsaved 0
+reboot
+wait 1500
+expect bank 6
+expect slot 5
+expect bpm 90
+expect unimax 3
+expect favs 2
+expect home1 52
+shot reboot.png
+# a flash that fails is said, and loses nothing
+flash_fail 1
+tap SAVE
+wait 50
+tap SAVE
+wait 50
+shot failed.png
+expect view 36
+flash_fail 0
+tap SAVE
+wait 50
+tap HOME

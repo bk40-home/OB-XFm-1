@@ -33,6 +33,8 @@ void ox_voice_init(ox_voice_t *v, uint32_t k, uint32_t seed)
     v->drift2 = draw(&r);
     v->osc.w1.ph = draw(&r);
     v->osc.w2.ph = draw(&r);
+    ox_lfo_reset(&v->lfo, r);
+    v->lfo1 = v->lfo2 = 0.0f;
     v->amp1 = v->amp2 = v->fil1 = v->fil2 = v->level = v->glide = v->vel = 0.0f;
     v->k0 = v->g1 = v->g8 = v->g9 = v->g15 = v->g16 = v->mid2 = v->start2 = 0.0f;
     v->inc2 = A4;
@@ -69,12 +71,13 @@ void ox_voice_on(ox_voice_t *v, const ox_sound_t *s, uint32_t note, float vel)
         v->fresh = 2;
     }
     v->sounding = 1;
-    v->vel = vel;
+    if (vel >= 0.0f) v->vel = vel;
     v->note = (uint8_t)note;
     if (!v->gated || (s->legato & 1u))
         ox_env_attack(&v->amp, &v->amp_p);
     if (!v->gated || (s->legato & 2u))
         ox_env_attack(&v->fil, &v->fil_p);
+    ox_lfo_restart(&v->lfo);
     v->gated = 1;
 }
 
@@ -86,14 +89,14 @@ static void let_go(ox_voice_t *v)
 
 void ox_voice_off(ox_voice_t *v)
 {
-    if (!v->pedal)
+    if (!v->pedal && v->sounding)
         let_go(v);
     v->gated = 0;
 }
 
 void ox_voice_pedal(ox_voice_t *v, int down)
 {
-    if (!down && v->pedal && !v->gated)
+    if (!down && v->pedal && !v->gated && v->sounding)
         let_go(v);
     v->pedal = down != 0;
 }
@@ -104,6 +107,8 @@ OX_INLINE float step(float pitch)
     const float x = A4 * ox_exp2f(pitch * (1.0f / 12.0f));
     return x > 0.45f ? 0.45f : x;
 }
+
+OX_INLINE float width(float pw) { return ox_clampf(pw * 0.5f + 0.5f, 0.1f, 1.0f); }
 
 /* a block's first step, middle and last: how far the curve's mean is off the straight ramp's (Simpson) */
 OX_INLINE float bow(float from, float mid, float to) { return (2.0f * mid - from - to) * (1.0f / 3.0f); }
@@ -119,6 +124,7 @@ OX_HOT void ox_voice_render(ox_voice_t *v, const ox_sound_t *s, const ox_ctl_t *
     const float base1 = s->osc1 + s->detune * v->drift1, base2 = s->osc2 + s->detune * v->drift2;
     const float cut0 = v->slop_cut * s->slop_cut - 45.0f, cut_max = s->push ? CUT_PUSH : CUT_MAX;
     const float pr = s->pan[v->pan], pl = 1.0f - pr;
+    const ox_lfo_to_t *t1 = &s->to1, *t2 = &s->to2;
     float level = v->level;
     uint32_t b;
     int32_t i;
@@ -134,33 +140,53 @@ OX_HOT void ox_voice_render(ox_voice_t *v, const ox_sound_t *s, const ox_ctl_t *
 
     for (b = 0; b < n; b++, c++, lr += 2 * OX_CTL) {
         const float a0 = ox_env_step(&v->amp, &v->amp_p) * amp_v, e0 = ox_env_step(&v->fil, &v->fil_p) * fil_v;
-        const float a = v->amp2 + (v->amp1 - v->amp2) * LATE, e = v->fil2 + (v->fil1 - v->fil2) * LATE;
+        const float e = v->fil2 + (v->fil1 - v->fil2) * LATE;
         const float glide = v->glide, go = to - glide, note = glide + go * v->g15, mid = glide + go * v->g8;
         const float bend = c->bend * (c->bend < 0.0f ? s->bend_down : s->bend_up), bend1 = s->bend1 ? bend : 0.0f;
-        const float da = (a - level) * (1.0f / OX_CTL);
         const float em = v->fil.mid * fil_v;
-        const int curved = ox_absf(note - glide) > 0.02f || ox_absf(e0 - v->fil1) > 0.001f;
         const uint32_t fresh = v->fresh;
-        float x;
+        float w1 = 0.0f, wm = 0.0f, w2 = 0.0f, late = 0.0f;     /* LFO 2: at the block's start, half way, its end; 31 before */
+        float s1, m1, q1, s2, m2, q2;                           /* the LFOs and the vibrato in each pitch: the same places */
+        int curved;
+        float x, a, da;
+        if (t2->on) {
+            w1 = v->lfo.end;
+            ox_lfo_step(&v->lfo, &s->lfo2);
+            wm = v->lfo.mid;
+            w2 = v->lfo.end;
+            late = v->lfo2 + (v->lfo1 - v->lfo2) * LATE;
+            v->lfo2 = v->lfo1;
+            v->lfo1 = w2;
+        }
+        s1 = c->vib_was + c->lfo1_was * t1->pitch1 + w1 * t2->pitch1;
+        m1 = c->vib_mid + c->lfo1_mid * t1->pitch1 + wm * t2->pitch1;
+        q1 = c->vib + c->lfo1 * t1->pitch1 + w2 * t2->pitch1;
+        s2 = c->vib_was + c->lfo1_was * t1->pitch2 + w1 * t2->pitch2;
+        m2 = c->vib_mid + c->lfo1_mid * t1->pitch2 + wm * t2->pitch2;
+        q2 = c->vib + c->lfo1 * t1->pitch2 + w2 * t2->pitch2;
+        curved = ox_absf(note - glide) > 0.02f || ox_absf(e0 - v->fil1) > 0.001f || ox_absf(q1 - s1) + ox_absf(q2 - s2) > 0.02f ||
+                 ox_absf(m1 - s1) + ox_absf(m2 - s2) > 0.02f;
         if (fresh == 2u) {              /* from silence: from the glide's place, not from the last note's end */
             const float at = glide + go * v->k0;
-            v->osc.w1.inc = step(at + base1 + bend1);
+            v->osc.w1.inc = step(at + base1 + bend1 + s1);
             v->osc.w2.inc = v->inc2;    /* (oscillator 2 has its old pitch for 15 frames more, then the first new one) */
-            v->start2 = step((s->key2 ? glide + go * v->g1 : -33.0f) + base2 + bend);
-            v->osc.w1.pw = ox_clampf(s->pw * 0.5f + 0.5f, 0.1f, 1.0f);
-            v->osc.w2.pw = ox_clampf((s->pw + s->pw2) * 0.5f + 0.5f, 0.1f, 1.0f);
+            v->start2 = step((s->key2 ? glide + go * v->g1 : -33.0f) + base2 + bend + s2);
+            v->osc.w1.pw = width(s->pw + c->lfo1_was * t1->pw1 + w1 * t2->pw1);
+            v->osc.w2.pw = width(s->pw + s->pw2 + c->lfo1_was * t1->pw2 + w1 * t2->pw2);
             v->flt.g = -1.0f;
         } else if (fresh)
             v->osc.w2.inc = v->start2;
         if (fresh) v->fresh--;
+        a = (v->amp2 + (v->amp1 - v->amp2) * LATE) * (1.0f - c->lfo1 * t1->vol - t1->dip) * (1.0f - w2 * t2->vol - t2->dip);
+        da = (a - level) * (1.0f / OX_CTL);
         p.bow1 = v->osc.w1.inc;
         v->amp2 = v->amp1; v->amp1 = a0;
         v->fil2 = v->fil1; v->fil1 = e0;
         v->glide = glide + go * v->g16;
 
-        p.inc1 = step(note + base1 + bend1 + s->env_pitch1 * e0);
-        p.bow1 = curved ? bow(p.bow1, step(mid + base1 + bend1 + s->env_pitch1 * em), p.inc1) : 0.0f;
-        x = step((s->key2 ? note : -33.0f) + base2 + bend + s->env_pitch2 * e0);
+        p.inc1 = step(note + base1 + bend1 + s->env_pitch1 * e0 + q1);
+        p.bow1 = curved ? bow(p.bow1, step(mid + base1 + bend1 + s->env_pitch1 * em + m1), p.inc1) : 0.0f;
+        x = step((s->key2 ? note : -33.0f) + base2 + bend + s->env_pitch2 * e0 + q2);
         if (fresh == 2u) {
             p.inc2 = v->inc2;
             p.bow2 = (v->start2 - v->inc2) * LATE;
@@ -168,13 +194,14 @@ OX_HOT void ox_voice_render(ox_voice_t *v, const ox_sound_t *s, const ox_ctl_t *
             p.inc2 = v->inc2 + (x - v->inc2) * LATE;
             p.bow2 = v->mid2 != 0.0f ? bow(v->osc.w2.inc, v->mid2, p.inc2) : 0.0f;
         }
-        v->mid2 = curved ? step((s->key2 ? glide + go * v->g9 : -33.0f) + base2 + bend + s->env_pitch2 * em) : 0.0f;
+        v->mid2 = curved ? step((s->key2 ? glide + go * v->g9 : -33.0f) + base2 + bend + s->env_pitch2 * em + m2) : 0.0f;
         v->inc2 = x;
-        p.pw1 = ox_clampf((s->pw + s->env_pw1 * e0) * 0.5f + 0.5f, 0.1f, 1.0f);
-        p.pw2 = ox_clampf((s->pw + s->pw2 + s->env_pw2 * e0) * 0.5f + 0.5f, 0.1f, 1.0f);
+        p.pw1 = width(s->pw + s->env_pw1 * e0 + c->lfo1 * t1->pw1 + w2 * t2->pw1);
+        p.pw2 = width(s->pw + s->pw2 + s->env_pw2 * e0 + c->lfo1 * t1->pw2 + w2 * t2->pw2);
         ox_osc_render(&v->osc, &p, buf);
 
-        x = 440.0f * ox_exp2f((c->cutoff + cut0 + s->env_cut * e + s->key * (bend + note + 40.0f)) * (1.0f / 12.0f));
+        x = c->cutoff + cut0 + s->env_cut * e + c->lfo1_late * t1->cutoff + late * t2->cutoff + s->key * (bend + note + 40.0f);
+        x = 440.0f * ox_exp2f(x * (1.0f / 12.0f));
         f.cut_hz = x > cut_max ? cut_max : x;
         f.reso = c->reso;
         f.mode = c->mode;

@@ -9,9 +9,13 @@
 #define APP_TOUCH                        /* velocity from the keys (lib/touch.h) */
 #define APP_BLOCK 256u                  /* frames per audio block: 5.8 ms at 44.1 kHz */
 
-/* the store: the panel's calibration only (the platform's). This build saves nothing */
-enum { OBJ_PANEL, OBJ_NOBJ };
-#define APP_STORE_MAP {0xDC000u}
+#define APP_BLE_AT_BOOT app_bt_on()     /* Bluetooth at power-on: as GLOBAL 2 has it */
+int app_bt_on(void);
+
+/* the store: the panel's calibration (the platform's), Bluetooth's address, the settings, which place holds which user bank
+ * (ui/ox_state.c, patch/ox_prog.h). The banks themselves are below, from 0x97000 */
+enum { OBJ_PANEL, OBJ_BLE, OBJ_SET, OBJ_BANKS, OBJ_NOBJ };
+#define APP_STORE_MAP {0xDC000u, 0xDE000u, 0xDA000u, 0xD8000u}
 
 void app_init(void);
 void app_render(int32_t *lr, uint32_t n, uint32_t master_q12);

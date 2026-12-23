@@ -1,0 +1,153 @@
+# Every view once, by ALGORITHM, with a picture of each (sh tests/run_tests.sh; app/build/host/v*.png)
+wait 1500
+expect view 0
+key 7 down 100
+wait 400
+shot v00.png
+turn ALGO 1
+wait 120
+expect view 1
+shot v01.png
+turn ALGO 1
+wait 120
+expect view 2
+shot v02.png
+turn ALGO 1
+wait 120
+expect view 3
+shot v03.png
+turn ALGO 1
+wait 120
+expect view 4
+shot v04.png
+turn ALGO 1
+wait 120
+expect view 5
+shot v05.png
+turn ALGO 1
+wait 120
+expect view 6
+shot v06.png
+turn ALGO 1
+wait 120
+expect view 7
+shot v07.png
+turn ALGO 1
+wait 120
+expect view 8
+shot v08.png
+turn ALGO 1
+wait 120
+expect view 9
+shot v09.png
+turn ALGO 1
+wait 120
+expect view 10
+shot v10.png
+turn ALGO 1
+wait 120
+expect view 11
+shot v11.png
+turn ALGO 1
+wait 120
+expect view 12
+shot v12.png
+turn ALGO 1
+wait 120
+expect view 13
+shot v13.png
+turn ALGO 1
+wait 120
+expect view 14
+shot v14.png
+turn ALGO 1
+wait 120
+expect view 15
+shot v15.png
+turn ALGO 1
+wait 120
+expect view 16
+shot v16.png
+turn ALGO 1
+wait 120
+expect view 17
+shot v17.png
+turn ALGO 1
+wait 120
+expect view 18
+shot v18.png
+turn ALGO 1
+wait 120
+expect view 19
+shot v19.png
+turn ALGO 1
+wait 120
+expect view 20
+shot v20.png
+turn ALGO 1
+wait 120
+expect view 21
+shot v21.png
+turn ALGO 1
+wait 120
+expect view 22
+shot v22.png
+turn ALGO 1
+wait 120
+expect view 23
+shot v23.png
+turn ALGO 1
+wait 120
+expect view 24
+shot v24.png
+turn ALGO 1
+wait 120
+expect view 25
+shot v25.png
+turn ALGO 1
+wait 120
+expect view 26
+shot v26.png
+turn ALGO 1
+wait 120
+expect view 27
+shot v27.png
+turn ALGO 1
+wait 120
+expect view 28
+shot v28.png
+turn ALGO 1
+wait 120
+expect view 29
+shot v29.png
+turn ALGO 1
+wait 120
+expect view 30
+shot v30.png
+turn ALGO 1
+wait 120
+expect view 31
+shot v31.png
+turn ALGO 1
+wait 120
+expect view 32
+shot v32.png
+turn ALGO 1
+wait 120
+expect view 33
+shot v33.png
+turn ALGO 1
+wait 120
+expect view 34
+shot v34.png
+key 7 up
+wait 200
+turn ALGO 1
+wait 50
+expect view 0
+turn ALGO -1
+wait 50
+expect view 34
+tap HOME
+wait 50
+expect view 0

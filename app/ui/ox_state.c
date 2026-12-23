@@ -1,0 +1,275 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
+/* Copyright (C) 2026 Kris Bishop (bk40-home) */
+/* What the player has: the settings, the program and its patch, the banks in flash, the view. Part of the unity build; the main
+ * loop's own (what the render needs of it goes through app.c's send, patch_send, tempo_set, uni_max, midi_ch). */
+
+/* ---- the flash (docs/PATCHES.md): the banks' nine places, then the store's objects (app.h) */
+#define BANKS_AT PLAT_DATA_LO
+_Static_assert(BANKS_AT + OX_PROG_BYTES <= 0xD8000u, "the banks run into the store");
+static const uint8_t *io_at(uint32_t off) { return plat_data(BANKS_AT + off); }
+static int io_erase(uint32_t off) { return plat_data_erase(BANKS_AT + off); }
+static int io_write(uint32_t off, const uint8_t *s, uint32_t n) { return plat_data_write(BANKS_AT + off, s, n); }
+static int io_map_load(ox_prog_map_t *m) { return plat_store_load(OBJ_BANKS, m, sizeof *m) == (int)sizeof *m ? 0 : -1; }
+static int io_map_save(const ox_prog_map_t *m) { return plat_store_save(OBJ_BANKS, m, sizeof *m); }
+static const ox_prog_io_t PROG_IO = {io_at, io_erase, io_write, io_map_load, io_map_save};
+static ox_prog_t prog;
+
+/* ---- the settings: saved by themselves, once nothing sounds */
+#define SET_MAGIC 0x3153584Fu               /* "OXS1": another layout, another number */
+#define TEMPO_LO 30u
+#define TEMPO_HI 300u
+static const uint8_t UNI_MAX[] = {0, 2, 3, 4, 6};   /* 0: OFF */
+typedef struct {
+    uint32_t magic;
+    uint16_t tempo;
+    uint8_t clock_int;                      /* 1: a MIDI clock does not count */
+    uint8_t midi_ch;                        /* 0: all, else 1 .. 16 */
+    uint8_t uni;                            /* a place in UNI_MAX */
+    uint8_t bt_off, theme;
+    int8_t vel_curve;                       /* touch_curve's -5 .. 5 */
+    uint8_t bank, slot;                     /* the program at power-on */
+    uint8_t rsv[2];
+    uint8_t fav[(OX_FACTORY_N + 7) / 8];    /* the factory's favourites (a user patch keeps its own star) */
+} set_t;
+static set_t set;
+static uint32_t set_t0;                     /* when a setting changed last; 0: all saved */
+
+int app_bt_on(void) { return !set.bt_off; }
+static void set_touch(void) { set_t0 = plat_ms() | 1u; }
+static void set_load(void)
+{
+    static const set_t DEF = {.magic = SET_MAGIC, .tempo = 120};
+    if (plat_store_load(OBJ_SET, &set, sizeof set) != (int)sizeof set || set.magic != SET_MAGIC || set.tempo < TEMPO_LO ||
+        set.tempo > TEMPO_HI || set.clock_int > 1u || set.midi_ch > 16u || set.uni >= sizeof UNI_MAX || set.bt_off > 1u ||
+        set.theme >= NTHEMES || set.vel_curve < -5 || set.vel_curve > 5 || set.slot >= ox_prog_slots(set.bank))
+        set = DEF;
+}
+static void set_service(uint32_t now)
+{
+    if (!set_t0 || now - set_t0 < 4000u || now_voices) return;
+    set_t0 = plat_store_save(OBJ_SET, &set, sizeof set) == 0 ? 0u : now | 1u;      /* (else again in 4 s) */
+}
+
+/* ---- the views, in ALGORITHM's order: HOME, the patch's pages, GLO's own; then the two that are not in the walk */
+enum { V_HOME, V_PAGE, V_KNOBS = V_PAGE + OX_NPAGES, V_GLOBAL1, V_GLOBAL2, V_CPU, V_WALK, V_BANK = V_WALK, V_SAVE };
+static struct {
+    uint32_t view;
+    uint32_t last[OX_NSECTIONS];            /* the view a section showed last */
+    uint32_t col, col_t;                    /* the knob in hand, and when it moved */
+    uint8_t fresh;                          /* draw everything */
+    uint8_t edited;                         /* the patch is not the program's any more */
+    uint8_t test;                           /* the CPU test: 0, 1 the voice, 2 and the LFOs */
+    uint32_t br_bank, br_slot;              /* the browser; br_bank OX_BANKS: the favourites, br_slot in their list */
+    uint32_t sv_bank, sv_slot, sv_pos;
+    char sv_name[OX_NAME_LEN + 1];
+    char msg[40];                           /* at the foot for a while */
+    uint32_t msg_t;
+} ui;
+
+static uint32_t section_of(uint32_t view)
+{
+    return view >= V_PAGE && view < V_KNOBS ? ox_page[view - V_PAGE].section : view >= V_KNOBS && view < V_WALK ? OX_S_GLO : OX_NSECTIONS;
+}
+static uint32_t knob_id(uint32_t k)         /* the parameter under knob k, OX_NONE none */
+{
+    static const uint8_t DEF[4] = {OX_P_FILTER_CUTOFF, OX_P_FILTER_RESONANCE, OX_P_FILTER_ENV_AMOUNT, OX_P_AMP_ENV_RELEASE};
+    if (ui.view >= V_PAGE && ui.view < V_KNOBS) return ox_page[ui.view - V_PAGE].id[k];
+    if (ui.view != V_HOME && ui.view != V_KNOBS) return OX_NONE;
+    return ox_place(patch.home[k]) >= 0 ? patch.home[k] : DEF[k];
+}
+static int hot(uint32_t k) { return k == ui.col && ui.col_t && plat_ms() - ui.col_t < 1500u; }
+static int hot_in(uint32_t a, uint32_t b)
+{
+    const uint32_t id = ui.col < 4u && hot(ui.col) ? knob_id(ui.col) : OX_NONE;
+    return id != OX_NONE && id >= a && id <= b;
+}
+
+/* ---- words: at the foot, and to the screen reader */
+static void message(const char *a, const char *b)
+{
+    char *p = ui.msg;
+    while (*a && p < ui.msg + sizeof ui.msg - 2) *p++ = *a++;
+    if (b && *b) { *p++ = ' '; while (*b && p < ui.msg + sizeof ui.msg - 1) *p++ = *b++; }
+    *p = 0;
+    ui.msg_t = plat_ms() | 1u;
+}
+void app_say(const char *a, const char *b)  /* (the platform's too) */
+{
+    message(a, b);
+    ann_say(ui.msg, 0, ANN_NOW);
+}
+static void say_knob(const char *name, const char *val)     /* a knob turning: said when it rests */
+{
+    char t[64], *p = t;
+    if (!ann_on()) return;
+    p = put(p, name); *p++ = ' '; put(p, val);
+    ann_later(t, ANN_NOW, 250u, plat_ms());
+}
+
+static char *bank_short(char *b, uint32_t bank)             /* "F1", "U3" */
+{
+    *b++ = bank < OX_FACTORY_BANKS ? 'F' : 'U';
+    return num(b, bank < OX_FACTORY_BANKS ? bank + 1u : bank - OX_FACTORY_BANKS + 1u);
+}
+static char *bank_long(char *b, uint32_t bank)              /* "F1 BASS LEAD", "USER 3" */
+{
+    const char *s;
+    if (bank >= OX_FACTORY_BANKS) return num(put(b, "USER "), bank - OX_FACTORY_BANKS + 1u);
+    b = put(bank_short(b, bank), " ");
+    for (s = ox_factory_bank_name[bank]; *s; s++) *b++ = *s >= 'a' && *s <= 'z' ? (char)(*s - 32) : *s;
+    *b = 0;
+    return b;
+}
+static char *num3(char *b, uint32_t v) { *b++ = (char)('0' + v / 100u % 10u); *b++ = (char)('0' + v / 10u % 10u); *b++ = (char)('0' + v % 10u); *b = 0; return b; }
+static char *place(char *b, uint32_t bank, uint32_t slot) { b = bank_short(b, bank); *b++ = ' '; return num3(b, slot + 1u); }
+
+/* ---- the program */
+static void test_set(uint32_t t);
+static void load(uint32_t bank, uint32_t slot)
+{
+    char t[8];
+    test_set(0);
+    ox_prog_get(&prog, bank, slot, &patch);
+    set.bank = (uint8_t)bank;
+    set.slot = (uint8_t)slot;
+    set_touch();
+    ui.edited = 0;
+    patch_send();
+    place(t, bank, slot);
+    say_knob(patch.name, t);
+}
+static void edit(void) { ui.edited = 1; patch_send(); }
+
+static int starred(uint32_t bank, uint32_t slot)
+{
+    const uint8_t *r = ox_prog_rec(&prog, bank, slot);
+    if (bank >= OX_FACTORY_BANKS) return r && (r[OX_OFF_FLAGS] & OX_FLAG_FAVOURITE);
+    slot += ox_factory_bank_first[bank];
+    return set.fav[slot >> 3] >> (slot & 7u) & 1u;
+}
+static void failed(int rc) { char t[8]; num(put(t, "-"), (uint32_t)-rc); app_say("NOT SAVED: FLASH ERROR", t); }
+static void star_set(uint32_t bank, uint32_t slot, int on)
+{
+    if (!ox_prog_rec(&prog, bank, slot) || starred(bank, slot) == on) return;
+    if (bank >= OX_FACTORY_BANKS) {         /* (the slot's own patch, not the one being edited) */
+        static ox_patch_t p PLAT_POOL;
+        int rc;
+        ox_prog_get(&prog, bank, slot, &p);
+        p.flags = (uint8_t)((p.flags & ~OX_FLAG_FAVOURITE) | (on ? OX_FLAG_FAVOURITE : 0u));
+        rc = ox_prog_save(&prog, bank, slot, &p);
+        if (rc) { failed(rc); return; }
+        if (bank == set.bank && slot == set.slot) patch.flags = p.flags;
+    } else {
+        const uint32_t k = ox_factory_bank_first[bank] + slot;
+        set.fav[k >> 3] = (uint8_t)((set.fav[k >> 3] & ~(1u << (k & 7u))) | (uint32_t)on << (k & 7u));
+        set_touch();
+    }
+    app_say(on ? "STARRED" : "STAR REMOVED", 0);
+}
+#define FAVS 256u
+static uint16_t fav_list[FAVS] PLAT_POOL;   /* bank << 8 | slot */
+static uint32_t fav_n;
+static void fav_scan(void)
+{
+    uint32_t b, s;
+    for (b = 0, fav_n = 0; b < OX_BANKS; b++)
+        for (s = 0; s < ox_prog_slots(b) && fav_n < FAVS; s++)
+            if (starred(b, s)) fav_list[fav_n++] = (uint16_t)(b << 8 | s);
+}
+
+/* ---- SAVE */
+static const char CHARS[] = " ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-+.,&'()#!/:";
+#define NCHARS (sizeof CHARS - 1u)
+static void save_open(void)
+{
+    uint32_t i, end = 0;
+    if (set.bank >= OX_FACTORY_BANKS) { ui.sv_bank = set.bank; ui.sv_slot = set.slot; }
+    else if (ox_prog_free(&prog, &ui.sv_bank, &ui.sv_slot)) { ui.sv_bank = OX_FACTORY_BANKS; ui.sv_slot = 0; }
+    ui.sv_pos = 0;
+    for (i = 0; i < OX_NAME_LEN; i++) {     /* spaces to its end, for the cursor */
+        if (!patch.name[i]) end = 1;
+        ui.sv_name[i] = end ? ' ' : patch.name[i];
+    }
+    ui.sv_name[OX_NAME_LEN] = 0;
+}
+static int save_write(void)
+{
+    char was[OX_NAME_LEN + 1], t[8];
+    const uint8_t flags = patch.flags;
+    uint32_t i, n = OX_NAME_LEN;
+    int rc;
+    while (n && ui.sv_name[n - 1u] == ' ') n--;
+    for (i = 0; i <= OX_NAME_LEN; i++) { was[i] = patch.name[i]; patch.name[i] = i < n ? ui.sv_name[i] : 0; }
+    if (!n) put(patch.name, "Untitled");
+    if (ui.sv_bank != set.bank || ui.sv_slot != set.slot) patch.flags = 0;      /* (a copy is not a favourite yet) */
+    rc = ox_prog_save(&prog, ui.sv_bank, ui.sv_slot, &patch);
+    if (rc) {
+        for (i = 0; i <= OX_NAME_LEN; i++) patch.name[i] = was[i];
+        patch.flags = flags;
+        failed(rc);
+        return rc;
+    }
+    set.bank = (uint8_t)ui.sv_bank;
+    set.slot = (uint8_t)ui.sv_slot;
+    set_touch();
+    ui.edited = 0;
+    place(t, set.bank, set.slot);
+    app_say("SAVED TO", t);
+    return 0;
+}
+
+/* ---- the CPU test: the dearest voice as a patch (every wave, sync, cross-mod, ring, noise, the 4-pole, 12 voices), lfos: and
+ * both LFOs, every wave of theirs that sounds together, on pitch, cutoff, width and level; a chord of 12 notes, held. The
+ * player's own patch stays in `patch` */
+static void test_patch(ox_patch_t *p, int lfos)
+{
+    static const struct { uint8_t i; uint16_t q; } SET_[] = {
+        {OX_P_POLYPHONY, 11}, {OX_P_OSC1_PULSE_WAVE, 1}, {OX_P_OSC2_PULSE_WAVE, 1}, {OX_P_OSC2_PITCH, 3107}, {OX_P_OSC_PW, 1600},
+        {OX_P_OSC_CROSSMOD, 500}, {OX_P_OSC_SYNC, 1}, {OX_P_OSC1_MIX, 3200}, {OX_P_OSC2_MIX, 3200}, {OX_P_RING_MOD_MIX, 1600},
+        {OX_P_NOISE_MIX, 400}, {OX_P_FILTER_CUTOFF, 2000}, {OX_P_FILTER_RESONANCE, 2000}, {OX_P_FILTER_MODE, 1200},
+        {OX_P_FILTER4_POLE_MODE, 1}, {OX_P_FILTER_ENV_AMOUNT, 1200}, {OX_P_FILTER_ENV_ATTACK, 2400}, {OX_P_FILTER_ENV_DECAY, 2800},
+        {OX_P_FILTER_ENV_SUSTAIN, 2000}, {OX_P_ENV_TO_PITCH_AMOUNT, 300}, {OX_P_ENV_TO_PW_AMOUNT, 1000}, {OX_P_VOLUME, 400}};
+    uint32_t i;
+    ox_patch_init(p);
+    for (i = 0; i < sizeof SET_ / sizeof SET_[0]; i++) p->q[SET_[i].i] = SET_[i].q;
+    if (!lfos) return;
+    for (i = 0; i < 2u; i++) {              /* the LFOs' parameters are in the same order */
+        uint16_t *q = p->q + (i ? OX_P_LFO2_TEMPO_SYNC - OX_P_LFO1_TEMPO_SYNC : 0);
+        uint32_t k;
+        q[OX_P_LFO1_RATE] = (uint16_t)(i ? 2200 : 2000);
+        q[OX_P_LFO1_MOD_AMOUNT1] = 600;
+        q[OX_P_LFO1_MOD_AMOUNT2] = 1000;
+        q[OX_P_LFO1_WAVE1] = 800;           /* sine, saw and glide */
+        q[OX_P_LFO1_WAVE2] = q[OX_P_LFO1_WAVE3] = 2800;
+        q[OX_P_LFO1_PW] = 1000;
+        for (k = OX_P_LFO1_TO_OSC1_PITCH; k <= OX_P_LFO1_TO_VOLUME; k++) q[k] = 1;
+    }
+}
+static void test_set(uint32_t t)
+{
+    static ox_patch_t p PLAT_POOL;
+    uint32_t i;
+    if (t == ui.test) return;
+    send(NOTES_END, 0, 0);
+    ui.test = (uint8_t)t;
+    peak_reset();
+    if (!t) { patch_send(); return; }
+    test_patch(&p, t == 2u);
+    patch_send_as(&p);
+    for (i = 0; i < 12u; i++)               /* 60, 65 .. 85, then 67 .. 92 between them */
+        send(NOTE_START, 60u + 5u * i - (i >= 6u ? 23u : 0u), 100u);
+}
+
+static void view_say(void);
+static void view_set(uint32_t v)
+{
+    if (ui.view == V_CPU && v != V_CPU) test_set(0);
+    if (v == V_SAVE) save_open();
+    if (v == V_BANK) { ui.br_bank = set.bank; ui.br_slot = set.slot; }
+    if (v == V_CPU) peak_reset();
+    ui.view = v;
+    ui.col_t = 0;
+    ui.fresh = 1;
+    if (section_of(v) < OX_NSECTIONS) ui.last[section_of(v)] = v;
+    view_say();
+}

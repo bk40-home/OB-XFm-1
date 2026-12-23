@@ -1,22 +1,23 @@
 /* SPDX-License-Identifier: GPL-3.0-or-later */
 /* Copyright (C) 2026 Kris Bishop (bk40-home). From OB-Xf's src/engine/{Voice,VoiceControlQuad}.h (OB-Xd by Vadim
  * Filatov; Copyright 2013-2025 by its authors and the Surge Synth Team's contributors). */
-/* One OB-Xf voice: glide, two envelopes, the oscillators, the filter, the pan.
+/* One OB-Xf voice: glide, two envelopes, LFO 2, the oscillators, the filter, the pan.
  *
  *   ox_voice_init(&v, k, seed)       voice k: its own fixed offsets from the seed (OB-Xf's "slop"), its pan place
  *   ox_voice_sound(&v, &s)           after the patch or a knob changed
- *   ox_voice_on(&v, &s, note, vel)   vel 0..1
+ *   ox_voice_on(&v, &s, note, vel)   vel 0..1; under 0: the velocity it had
  *   ox_voice_off(&v)                 the key is up; with the pedal down it sounds on
  *   ox_voice_pedal(&v, down)
  *   ox_voice_render(&v, &s, c, n, lr)   n control blocks of OX_CTL frames, added to lr (stereo); c: n of them
  *
- * As OB-Xf: the amplitude and the cutoff's envelope come 31 frames late, oscillator 2's pitch 15 (to meet the
+ * As OB-Xf: the amplitude and the cutoff's envelope and LFOs come 31 frames late, oscillator 2's pitch 15 (to meet the
  * oscillators' own delay). Not as OB-Xf: everything is worked out once in OX_CTL frames and ramped between; the
  * +-1.7 Hz of noise on the cutoff is left out. */
 #pragma once
 #include <stdint.h>
 #include "ox_env.h"
 #include "ox_filter.h"
+#include "ox_lfo.h"
 #include "ox_osc.h"
 #include "ox_sound.h"
 
@@ -25,6 +26,9 @@ typedef struct {                        /* what all voices share, at the end of 
     float reso;                         /* the filter's, after its curve */
     float mode;
     float bend;                         /* the wheel, -1 .. 1 */
+    float lfo1_was, lfo1_mid, lfo1;     /* LFO 1 where the block begins, half way, at its end */
+    float lfo1_late;                    /* 31 frames before its end */
+    float vib_was, vib_mid, vib;        /* the vibrato, semitones */
 } ox_ctl_t;
 
 typedef struct {
@@ -33,6 +37,8 @@ typedef struct {
     ox_env_t amp, fil;
     ox_env_par_t amp_p, fil_p;
     float amp1, amp2, fil1, fil2;       /* the envelopes a block and two blocks ago, scaled by the velocity */
+    ox_lfo_t lfo;
+    float lfo1, lfo2;                   /* LFO 2 a block and two blocks ago */
     float level;                        /* the amplitude the last block ended at */
     float inc2, mid2;                   /* oscillator 2's step a block ago; half way in that block (0: a straight ramp) */
     float start2;                       /* where its step begins, a block after a start from silence */

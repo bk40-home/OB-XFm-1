@@ -1,51 +1,62 @@
-# The playable build in the host simulator (sh tests/run_tests.sh)
-wait 600
-expect patch -1
+# Playing it in the host simulator (sh tests/run_tests.sh): keys, MIDI, programs, the tempo, the CPU test
+wait 1200
+expect view 0
+expect bank 0
+expect slot 0
 expect voices 0
-shot init.png
 wav play.wav
 key 7 down 100
 wait 300
-expect voices 1
+# (its unison: every voice)
+expect voices 12
 expect peak_db_min -40
+shot init.png
 key 7 up
-wait 400
-expect voices 0
-# a chord of the first bank's first patch, then the rest of a bank's walk
 turn PRESET 1
 wait 50
-expect patch 0
-turn PRESET 1
-wait 50
-expect patch 1
+expect slot 1
+wait 1500
 key 0 down 90
 key 4 down 90
 key 7 down 90
 wait 300
-expect voices 3
-shot chord.png
+# (8 voices of its own for three keys)
+expect voices 8
 key 0 up
 key 4 up
 key 7 up
-spin SELECT 1
+# PRESET goes on into the next bank, and back past the first (no user patch yet: the last of General MIDI)
+spin PRESET 119
 wait 50
-expect patch 120
+expect bank 1
+expect slot 0
 spin PRESET -121
 wait 50
-expect patch 619
-spin K1 -5
+expect bank 4
+expect slot 127
+spin PRESET 1
 wait 50
-shot long.png
-# OCT moved while a key is held: its note still ends
-tap HOME
+expect bank 0
+expect slot 0
+# an empty user slot is the Init patch: one voice a key. OCT moved while a key is held: its note still ends
+tap SEQ
 wait 50
+spin K1 5
+wait 50
+turn PRESET 1
+wait 50
+expect bank 5
+expect slot 1
+wait 2500
 key 3 down 100
 wait 50
+expect voices 1
 tap OCT+
 expect octave 1
 key 3 up
-wait 500
+wait 600
 expect voices 0
+tap OCT-
 # MIDI: sustain holds a note after its key, the wheel bends, all notes off ends them
 midi 90 3C 64
 midi B0 40 7F
@@ -56,23 +67,104 @@ midi E0 7F 7F
 wait 100
 midi E0 00 40
 midi B0 40 00
-wait 400
+wait 600
 expect voices 0
-# the dearest patch: 12 voices, all of them in time, and they end
-peakreset
-tap GLO
+# program change with a bank select; one that is not there changes nothing
+midi B0 00 02
+midi C0 04
 wait 50
-tap PLAY
+expect bank 2
+expect slot 4
+midi B0 00 09
+midi C0 04
+wait 50
+expect bank 2
+expect slot 4
+# Bluetooth: a phone's notes play, ours go out to it
+ble connect
+wait 100
+midi BLE 90 40 50
+wait 50
+key 5 down 77
+wait 50
+expect_out BLE 90 3A 4D
+key 5 up
+midi BLE 80 40 00
+# one channel only
+tap HOME
+wait 50
+spin ALGO 32
+wait 50
+expect view 32
+spin K3 3
+wait 200
+midi B2 00 00
+midi C2 01
+wait 1500
+expect slot 1
+expect voices 0
+midi 90 3C 64
+wait 50
+expect voices 0
+midi 92 3C 64
+wait 50
+expect voices 8
+midi 82 3C 00
+# the tempo: the setting, then a MIDI clock (119 bpm; the simulator hands it over a block at a time), kept when it stops, then the setting again
+spin K1 20
+wait 50
+expect bpm 140
+clock 60 21
+wait 50
+expect clock 1
+expect bpm >116
+expect bpm <122
+wait 700
+expect clock 0
+expect bpm >116
+expect bpm <122
+spin K1 -300
+wait 50
+expect bpm 30
+spin K2 1
+clock 60 21
+wait 50
+expect clock 0
+expect bpm 30
+spin K2 -1
+# UNI MAX
+turn K4 1
+wait 50
+expect unimax 2
+spin K4 9
+wait 50
+expect unimax 6
+spin K4 -9
+wait 50
+expect unimax 0
+# the CPU test: the dearest voice, 12 of them, all in time; with both LFOs; off when the page is left
+spin ALGO 2
+wait 50
+expect view 34
+peakreset
+turn K1 1
 wait 2500
+expect test 1
 expect voices 12
 expect left 0
 expect peak_db_max 0
 expect peak_db_min -30
+turn K1 1
+wait 2500
+expect test 2
+expect voices 12
+expect left 0
 shot test.png
-tap PLAY
-wait 500
+tap HOME
+wait 1500
+expect test 0
 expect voices 0
 wavstop
 listen
-wait 100
-said OB-X FM-1
+wait 200
+said HOME

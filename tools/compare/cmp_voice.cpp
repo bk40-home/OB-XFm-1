@@ -4,7 +4,10 @@
 // the same notes, the same random offsets. The computer only. (tools/compare/run.sh)
 //   cmp_voice                 every patch, a line each into build/compare/voice.tsv; exits 1 when one is over its limit
 //   cmp_voice K [OUT]         patch K alone: OUT_obxf.wav and OUT_fm1.wav, to listen to
-// Left out on both sides until stage 4: the LFOs, unison, HQ mode, note priority, voice reassign.
+//   cmp_voice K- K+ OUT.tsv   patches K- .. K+ - 1 into OUT.tsv (run.sh: a part for each processor)
+// The LFOs, vibrato, unison and note priority are in. On both sides: no HQ (2 x) mode, 12 voices at most, 120 bpm.
+// A patch over its limit is played by OB-Xf once more with other noise, and its limit grows by 1.5 x OB-Xf's distance from
+// itself: "loose" in the table, "OVER" where that does not do.
 #include <algorithm>
 #include <array>
 #include <atomic>
@@ -46,17 +49,26 @@ static const std::unordered_map<std::string, Handler> &handlers()
 static constexpr int BLOCK = 256, SETTLE = 16384, N = 98304;
 using Sound = std::vector<float>;       // interleaved
 
-struct Event { int at, note; float vel; };          // note -1: the wheel to vel
-static std::vector<Event> script(bool chord)
+struct Event { int at, note; float vel; };          // note -1: the pitch wheel to vel; -2: the mod wheel
+static std::vector<Event> script()
 {
     std::vector<Event> e = {{0, 48, 0.9f}, {24576, 48, 0}, {40960, 36, 0.4f}, {49152, -1, 0.7f}, {57344, -1, 0},
-                            {65536, 36, 0}, {73728, 72, 0.7f}, {86016, 72, 0}};
-    if (chord) for (Event x : {Event{8192, 55, 0.6f}, Event{12288, 63, 1.f}, Event{28672, 55, 0}, Event{30720, 63, 0}}) e.push_back(x);
+                            {45056, -2, 0.7f}, {61440, -2, 0},
+                            {65536, 36, 0}, {73728, 72, 0.7f}, {86016, 72, 0},
+                            {8192, 55, 0.6f}, {12288, 63, 1.f}, {28672, 55, 0}, {30720, 63, 0}};
     std::stable_sort(e.begin(), e.end(), [](const Event &a, const Event &b) { return a.at < b.at; });
     return e;
 }
 
-static void play(const ox_patch_t &p, bool chord, Sound &ref, Sound &our)
+static void same(ox_lfo_t &b, const LFO &a)         // an LFO of OB-Xf's into ours: its random numbers
+{
+    const uint64_t seed = uint64_t(a.state.rng.getSeed());
+    b.seed_lo = uint32_t(seed); b.seed_hi = uint32_t(seed >> 32) & 0xFFFF;
+    b.held = b.was = a.state.wave.samplehold;
+    b.ph = 0.5f;                                    // (its phase starts at 0 of -pi .. pi)
+}
+// other: OB-Xf alone, its noise from another place
+static void play(const ox_patch_t &p, Sound &ref, Sound &our, bool other = false)
 {
     auto eng = std::make_unique<SynthEngine>();
     auto our_y = std::make_unique<ox_synth_t>();
@@ -80,24 +92,37 @@ static void play(const ox_patch_t &p, bool chord, Sound &ref, Sound &our)
         b.osc.w1.ph = a.oscs.osc1.phase; b.osc.w2.ph = a.oscs.osc2.phase;
         b.osc.rng = uint32_t(a.oscs.gen.noise.white.state);
         a.noiseGen.white.volComp = 0.f;             // its 1.7 Hz of noise on the cutoff
+        same(b.lfo, a.lfo2);
+        if (other) a.oscs.gen.noise.white.state += 12345;
     }
+    mb->globalLFO.seedRandom(77);
+    same(y.lfo1, mb->globalLFO);
+    same(y.vibrato, mb->vibratoLFO);
     ox_synth_patch(&y, &p);
-    y.last = y.total - 1;
     ref.assign(2 * N, 0.f); our.assign(2 * N, 0.f);
-    const auto ev = script(chord);
+    const auto ev = script();
     size_t at = 0;
     std::vector<float> l(BLOCK), r(BLOCK), h1(2 * BLOCK), h2(2 * BLOCK);
     for (int t = -SETTLE; t < N; t += BLOCK) {
         for (; at < ev.size() && ev[at].at <= t; at++) {
             const auto &e = ev[at];
-            if (e.note < 0) { eng->processPitchWheel(e.vel); ox_synth_bend(&y, e.vel); }
+            if (e.note == -2) { eng->processModWheel(e.vel); ox_synth_wheel(&y, e.vel); }
+            else if (e.note < 0) { eng->processPitchWheel(e.vel); ox_synth_bend(&y, e.vel); }
             else if (e.vel > 0) { eng->processNoteOn(e.note, e.vel, 0); ox_synth_on(&y, e.note, e.vel); }
             else { eng->processNoteOff(e.note, 0, 0); ox_synth_off(&y, e.note); }
         }
+        eng->setPlayHead(120.f, 0.f, false);
         eng->processBlock(l.data(), r.data(), BLOCK);
         ox_synth_begin(&y, BLOCK);
         ox_synth_share(&y, 0, 2, h1.data(), nullptr);
         ox_synth_share(&y, 1, 2, h2.data(), nullptr);
+        mb->releaseLanes();                         // (its four-voice groups hand the voices' state back)
+        for (unsigned i = 0; i < OX_VOICES; i++) {  // a voice that has stopped stands still: OB-Xf's at the very sample, ours
+            auto &a = mb->voices[i];                // up to 15 later. In unison the next note's beating hangs on it
+            auto &b = y.voice[i];
+            if (a.sounding || b.sounding) continue;
+            b.osc.w1.ph = a.oscs.osc1.phase; b.osc.w2.ph = a.oscs.osc2.phase;
+        }
         if (t < 0) continue;
         for (int i = 0; i < BLOCK; i++) {
             ref[2 * (t + i)] = l[i]; ref[2 * (t + i) + 1] = r[i];
@@ -184,43 +209,43 @@ static void wav(const std::string &path, const Sound &s)
     std::fwrite("RIFF", 1, 4, f); std::fwrite(v, 4, 1, f); std::fwrite("WAVEfmt ", 1, 8, f); std::fwrite(v + 1, 4, 5, f);
     std::fwrite("data", 1, 4, f); std::fwrite(v + 6, 4, 1, f); std::fwrite(s.data(), 4, s.size(), f); std::fclose(f);
 }
-static void still(ox_patch_t &p)        // what stage 3 leaves out
+static void ours(ox_patch_t &p)         // what the firmware does not have
 {
-    for (int i : {OX_P_HQ_MODE, OX_P_UNISON, OX_P_NOTE_PRIORITY, OX_P_VOICE_REASSIGN, OX_P_LFO1_MOD_AMOUNT1, OX_P_LFO1_MOD_AMOUNT2,
-                  OX_P_LFO2_MOD_AMOUNT1, OX_P_LFO2_MOD_AMOUNT2}) p.q[i] = 0;
+    p.q[OX_P_HQ_MODE] = 0;
     p.q[OX_P_POLYPHONY] = std::min<uint16_t>(p.q[OX_P_POLYPHONY], OX_VOICES - 1);
 }
 int main(int argc, char **argv)
 {
     ox_patch_t p;
-    Sound a, b;
-    if (argc > 1) {
-        ox_factory_get(&p, std::atoi(argv[1])); still(p);
-        play(p, p.q[OX_P_POLYPHONY] >= 3, a, b);
-        const Result r = compare(a, b, p.q[OX_P_NOISE_COLOR] == OX_PINK);
-        std::printf("%s: null %.1f dB, level %+.2f dB, bands mean %.2f, 99 %% under %.2f dB\n", p.name, r.null, r.level, r.mean, r.worst);
+    Sound a, b, c, none;
+    if (argc > 1 && argc < 4) {
+        ox_factory_get(&p, std::atoi(argv[1])); ours(p);
+        play(p, a, b); play(p, c, none, true);
+        for (const auto &r : {compare(a, b, false), compare(a, c, false)})
+            std::printf("%s: null %.1f dB, level %+.2f dB, bands mean %.2f, 99 %% under %.2f dB\n", p.name, r.null, r.level, r.mean, r.worst);
         if (argc > 2) { wav(std::string(argv[2]) + "_obxf.wav", a); wav(std::string(argv[2]) + "_fm1.wav", b); }
         return 0;
     }
-    FILE *f = std::fopen("build/compare/voice.tsv", "w");
-    std::fprintf(f, "k\tnull dB\tlevel dB\tbands mean dB\tbands 99%% dB\tpeak\tname\n");
-    int over = 0, n = 0;
-    std::vector<double> nulls, means, worsts, levels;
-    for (int k = -1; k < OX_FACTORY_N; k++) {
+    const int from = argc > 3 ? std::atoi(argv[1]) : -1, to = argc > 3 ? std::atoi(argv[2]) : OX_FACTORY_N;
+    FILE *f = std::fopen(argc > 3 ? argv[3] : "build/compare/voice.tsv", "w");
+    int over = 0;
+    for (int k = from; k < to; k++) {
         if (k < 0) ox_patch_init(&p); else ox_factory_get(&p, k);
-        still(p);
-        play(p, p.q[OX_P_POLYPHONY] >= 3, a, b);
-        const Result r = compare(a, b, p.q[OX_P_NOISE_COLOR] == OX_PINK);
-        const bool bad = r.mean > (p.q[OX_P_NOISE_COLOR] == OX_PINK ? 1.5 : 1.0) || std::fabs(r.level) > 1.0;
-        std::fprintf(f, "%d\t%.1f\t%.3f\t%.3f\t%.3f\t%.3f\t%s%s\n", k, r.null, r.level, r.mean, r.worst, r.peak, p.name, bad ? "\tOVER" : "");
-        if (bad) std::printf("OVER %3d %-32s null %6.1f level %+.2f bands %.2f / %.2f dB\n", k, p.name, r.null, r.level, r.mean, r.worst);
-        over += bad; n++;
-        nulls.push_back(r.null); means.push_back(r.mean); worsts.push_back(r.worst); levels.push_back(std::fabs(r.level));
+        ours(p);
+        const bool pink = p.q[OX_P_NOISE_COLOR] == OX_PINK;
+        play(p, a, b);
+        const Result r = compare(a, b, pink);
+        const auto far = [](const Result &x, double m, double l) { return x.mean > m || std::fabs(x.level) > l; };
+        Result self{};
+        const char *how = "ok";
+        if (far(r, pink ? 1.5 : 1.0, 1.0)) {
+            play(p, c, none, true);
+            self = compare(a, c, pink);
+            how = far(r, 1.0 + 1.5 * self.mean, 1.0 + 1.5 * std::fabs(self.level)) ? "OVER" : "loose";
+        }
+        std::fprintf(f, "%d\t%.1f\t%.3f\t%.3f\t%.3f\t%.3f\t%.3f\t%s\t%s\n", k, r.null, r.level, r.mean, r.worst, r.peak, self.mean, how, p.name);
+        over += how[0] == 'O';
     }
     std::fclose(f);
-    for (auto *v : {&nulls, &means, &worsts, &levels}) std::sort(v->begin(), v->end());
-    std::printf("the whole voice, INIT and %d factory patches (no LFOs, no unison): %d over\n", n - 1, over);
-    std::printf("  difference: median %.1f dB, best %.1f, worst %.1f\n", nulls[n / 2], nulls[0], nulls[n - 1]);
-    std::printf("  half-octave bands: median of the means %.3f dB, worst %.3f; level: worst %.3f dB\n", means[n / 2], means[n - 1], levels[n - 1]);
     return over != 0;
 }

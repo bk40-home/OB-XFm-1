@@ -13,17 +13,17 @@ void ox_synth_init(ox_synth_t *y, uint32_t seed)
     ox_patch_t p;
     uint32_t i;
     ox_osc_init();
-    y->cutoff = y->reso = y->mode = y->bend = y->bend_to = 0.0f;
-    y->clock = 0;
-    y->total = OX_VOICES;
-    y->last = OX_VOICES - 1u;
+    y->cutoff = y->reso = y->mode = y->bend = y->bend_to = y->wheel = y->wheel_to = 0.0f;
+    y->lfo1_1 = y->lfo1_2 = y->vib = 0.0f;
+    y->bpm = 120.0f;
+    y->uni_max = 0;
     y->frames = y->nplay = 0;
-    y->pedal = 0;
     y->left_out[0] = y->left_out[1] = 0;
-    for (i = 0; i < OX_VOICES; i++) {
+    ox_lfo_reset(&y->lfo1, seed + 1u);
+    ox_lfo_reset(&y->vibrato, seed + 2u);
+    ox_alloc_init(&y->alloc);
+    for (i = 0; i < OX_VOICES; i++)
         ox_voice_init(&y->voice[i], i, seed);
-        y->age[i] = 0;
-    }
     ox_patch_init(&p);
     ox_synth_patch(y, &p);
     y->cutoff = y->sound.cutoff;
@@ -31,63 +31,45 @@ void ox_synth_init(ox_synth_t *y, uint32_t seed)
     y->mode = y->sound.mode;
 }
 
+static void sound(ox_synth_t *y)
+{
+    const ox_sound_t *s = &y->sound;
+    uint32_t i, n;
+    ox_sound_set(&y->sound, &y->patch, y->bpm);
+    n = s->unison;
+    if (y->uni_max && n > y->uni_max) n = y->uni_max;
+    ox_alloc_set(&y->alloc, y->voice, s->voices < OX_VOICES ? s->voices : OX_VOICES, n, s->priority, s->reassign);
+    for (i = 0; i < OX_VOICES; i++)
+        ox_voice_sound(&y->voice[i], s);
+}
+
 void ox_synth_patch(ox_synth_t *y, const ox_patch_t *p)
 {
-    uint32_t i, n;
-    ox_sound_set(&y->sound, p);
-    n = y->sound.voices < OX_VOICES ? y->sound.voices : OX_VOICES;
-    if (n != y->total) {
-        for (i = n; i < y->total; i++)  /* the voices past the new count end their note */
-            ox_voice_off(&y->voice[i]);
-        y->total = n;
-        y->last = n - 1u;
-    }
-    for (i = 0; i < OX_VOICES; i++)
-        ox_voice_sound(&y->voice[i], &y->sound);
+    y->patch = *p;
+    sound(y);
 }
-
-void ox_synth_on(ox_synth_t *y, uint32_t note, float vel)
+void ox_synth_uni_max(ox_synth_t *y, uint32_t n)
 {
-    uint32_t i, k, best = OX_VOICES;
-    note &= 127u;
-    for (i = 0; i < y->total && best == OX_VOICES; i++)         /* the key's own voice, still held */
-        if (y->voice[i].gated && y->voice[i].note == note)
-            best = i;
-    for (i = 1; i <= y->total && best == OX_VOICES; i++) {      /* the next one with no key */
-        k = (y->last + i) % y->total;
-        if (!y->voice[k].gated)
-            best = y->last = k;
-    }
-    if (best == OX_VOICES)                                      /* the oldest note's */
-        for (i = 0, best = 0; i < y->total; i++)
-            if (y->clock - y->age[i] > y->clock - y->age[best])
-                best = i;
-    y->age[best] = ++y->clock;
-    ox_voice_on(&y->voice[best], &y->sound, note, vel);
+    y->uni_max = n;
+    sound(y);
 }
-
-void ox_synth_off(ox_synth_t *y, uint32_t note)
+void ox_synth_tempo(ox_synth_t *y, float bpm)
 {
-    uint32_t i;
-    for (i = 0; i < OX_VOICES; i++)
-        if (y->voice[i].gated && y->voice[i].note == note)
-            ox_voice_off(&y->voice[i]);
+    y->bpm = bpm;
+    sound(y);
 }
 
-void ox_synth_pedal(ox_synth_t *y, int down)
-{
-    uint32_t i;
-    y->pedal = down != 0;
-    for (i = 0; i < OX_VOICES; i++)
-        ox_voice_pedal(&y->voice[i], down);
-}
-
+void ox_synth_on(ox_synth_t *y, uint32_t note, float vel) { ox_alloc_on(&y->alloc, y->voice, &y->sound, note & 127u, vel); }
+void ox_synth_off(ox_synth_t *y, uint32_t note) { ox_alloc_off(&y->alloc, y->voice, &y->sound, note & 127u); }
+void ox_synth_pedal(ox_synth_t *y, int down) { ox_alloc_pedal(&y->alloc, y->voice, OX_VOICES, down); }
 void ox_synth_bend(ox_synth_t *y, float wheel) { y->bend_to = wheel; }
+void ox_synth_wheel(ox_synth_t *y, float wheel) { y->wheel_to = wheel; }
 
 void ox_synth_release(ox_synth_t *y)
 {
     uint32_t i;
     ox_synth_pedal(y, 0);
+    ox_alloc_clear(&y->alloc);
     for (i = 0; i < OX_VOICES; i++)
         if (y->voice[i].gated)
             ox_voice_off(&y->voice[i]);
@@ -109,22 +91,44 @@ void ox_synth_panic(ox_synth_t *y)
 uint32_t ox_synth_begin(ox_synth_t *y, uint32_t frames)
 {
     const ox_sound_t *s = &y->sound;
-    uint32_t i, n = frames / OX_CTL;
+    uint32_t i, n;
     y->frames = frames;
+    for (i = 0, n = 0; i < OX_VOICES; i++)
+        if (y->voice[i].sounding)
+            y->play[n++] = (uint8_t)i;
+    y->nplay = n;
+    n = frames / OX_CTL;
     for (i = 0; i < n; i++) {
+        ox_ctl_t *c = &y->ctl[i];
+        float amount;
+        c->lfo1_was = y->lfo1_1;
+        c->lfo1_late = y->lfo1_2 + (y->lfo1_1 - y->lfo1_2) * (1.0f / 16.0f);
+        c->vib_was = y->vib;
+        if (y->nplay) {
+            ox_lfo_step(&y->lfo1, &s->lfo1);
+            ox_lfo_step(&y->vibrato, &s->vibrato);
+        } else {
+            ox_lfo_idle(&y->lfo1, &s->lfo1);
+            ox_lfo_idle(&y->vibrato, &s->vibrato);
+        }
+        c->lfo1_mid = y->lfo1.mid;
+        c->lfo1 = y->lfo1.end;
+        y->lfo1_2 = y->lfo1_1;
+        y->lfo1_1 = c->lfo1;
+        y->wheel = y->wheel_to + (y->wheel - y->wheel_to) * SMOOTH16;
+        amount = 4.0f * y->wheel * y->wheel;
+        c->vib_mid = y->vibrato.mid * amount;
+        c->vib = y->vib = y->vibrato.end * amount;
         y->cutoff = s->cutoff + (y->cutoff - s->cutoff) * SMOOTH16;
         y->reso = s->reso + (y->reso - s->reso) * SMOOTH16;
         y->mode = s->mode + (y->mode - s->mode) * SMOOTH16;
         y->bend = y->bend_to + (y->bend - y->bend_to) * SMOOTH16;
-        y->ctl[i].cutoff = y->cutoff;
-        y->ctl[i].reso = ox_sound_reso(y->reso);
-        y->ctl[i].mode = y->mode;
-        y->ctl[i].bend = y->bend;
+        c->cutoff = y->cutoff;
+        c->reso = ox_sound_reso(y->reso);
+        c->mode = y->mode;
+        c->bend = y->bend;
     }
-    for (i = 0, n = 0; i < OX_VOICES; i++)
-        if (y->voice[i].sounding)
-            y->play[n++] = (uint8_t)i;
-    return y->nplay = n;
+    return y->nplay;
 }
 
 OX_HOT void ox_synth_share(ox_synth_t *y, uint32_t k, uint32_t of, float *buf, int (*late)(void))

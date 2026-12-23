@@ -65,6 +65,9 @@ int main(void)
     for (unsigned i = 0; i < OX_VOICES; i++) CHECK(y.voice[i].note != 40);
     ox_synth_on(&y, 45, 0.5f);                          /* a key again: its own voice */
     CHECK(gated() == 12);
+    ox_synth_off(&y, 52);                               /* key 40 waits: the last one's voice goes back to it */
+    CHECK(gated() == 12);
+    { unsigned n = 0; for (unsigned i = 0; i < OX_VOICES; i++) n += y.voice[i].note == 40; CHECK(n == 1); }
     y2 = y;                                             /* two shares are the whole */
     ox_synth_begin(&y, 256); ox_synth_begin(&y2, 256);
     ox_synth_share(&y, 0, 1, a, 0);
@@ -81,12 +84,49 @@ int main(void)
     ox_synth_release(&y);
     ox_synth_on(&y, 50, 1.0f); ox_synth_on(&y, 52, 1.0f);
     CHECK(gated() == 1 && y.voice[0].note == 52);
+    ox_synth_off(&y, 52);                               /* the key still down has it back */
+    CHECK(gated() == 1 && y.voice[0].note == 50);
+    ox_synth_on(&y, 52, 1.0f); ox_synth_off(&y, 50);
     ox_synth_pedal(&y, 1); ox_synth_off(&y, 52);        /* the pedal */
     for (int t = 0; t < 40; t++) block(&y);
     CHECK(block(&y) > 0.0f);
     ox_synth_pedal(&y, 0);
     for (int t = 0; t < 40; t++) block(&y);
     CHECK(block(&y) == 0.0f);
+
+    p.q[OX_P_POLYPHONY] = 31; p.q[OX_P_UNISON] = 1; p.q[OX_P_UNISON_VOICES] = 7;       /* unison: 8 a key, 12 voices */
+    ox_synth_patch(&y, &p);
+    ox_synth_panic(&y);
+    ox_synth_on(&y, 60, 1.0f);
+    CHECK(gated() == 8);
+    ox_synth_on(&y, 64, 1.0f);
+    CHECK(gated() == 12);
+    ox_synth_panic(&y);
+    ox_synth_uni_max(&y, 3);                            /* UNI MAX 3: four keys, whole */
+    for (unsigned i = 0; i < 4; i++) ox_synth_on(&y, 60 + i, 1.0f);
+    for (unsigned k = 60; k < 64; k++) {
+        unsigned n = 0;
+        for (unsigned i = 0; i < OX_VOICES; i++) n += y.voice[i].gated && y.voice[i].note == k;
+        CHECK(n == 3);
+    }
+    ox_synth_uni_max(&y, 0);
+    ox_synth_panic(&y);
+    CHECK(gated() == 0);
+
+    ox_lfo_par_t lp;                                    /* the LFO: a sine of 1 at 5 Hz, a second long */
+    ox_lfo_t lf;
+    ox_lfo_set(&lp, 5.0f, -1.0f, 0.0f, 0.0f, 0.0f);
+    ox_lfo_reset(&lf, 3);
+    float lo = 0.0f, hi = 0.0f, was = 0.0f;
+    int ups = 0;
+    for (int t = 0; t < 2756; t++) {
+        ox_lfo_step(&lf, &lp);
+        lo = fminf(lo, lf.end); hi = fmaxf(hi, lf.end);
+        ups += was < 0.0f && lf.end >= 0.0f;
+        was = lf.end;
+    }
+    CHECK(ups >= 4 && ups <= 5 && hi > 0.99f && hi < 1.001f && lo < -0.99f && lo > -1.001f);
+    CHECK(ox_lfo_beat(0.5f) == 1.0f && ox_lfo_beat(1.0f) == 16.0f);
 
     ox_limit_t l;
     ox_limit_init(&l);

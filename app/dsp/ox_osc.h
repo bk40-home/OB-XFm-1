@@ -8,12 +8,16 @@
  *   ox_osc_reset(&o, seed)       a voice's state from silence
  *   ox_osc_render(&o, &p, out)      OX_CTL frames; the increments and widths glide to p's values over the block
  *
- * The same maths as OB-Xf's, arranged for one core without SIMD:
- *   - a band-limited edge is 32 points of a table added to a ring; saw and pulse of one oscillator share one ring, and
- *     their wrap (the same place, the same table) is added once
- *   - an oscillator is a loop of its own, a block at a time, one for each wave; 15 frames' delay is a ring of 16
- *   - the pitch jitter (0.05 semitone at most) as 1 + x ln2 / 12, exact to 5e-6; the cross-mod's 2^x per frame
- * Not as OB-Xf: pitch and width move in OX_CTL ramps (there: every frame); no HQ (2 x) mode. */
+ * The same maths as OB-Xf's, arranged for one core with few registers and no SIMD:
+ *   - between two edges a frame is: step the phase, compare it with the next edge's place, store. The edges are apart, in
+ *     a function of their own, so the loop's state stays in registers
+ *   - one ring for each oscillator holds the plain wave and its corrections, summed; a block's output is a slice of it,
+ *     15 frames late (oscillator 1's, as OB-Xf mixes it, 30), read where it lies
+ *   - a band-limited edge is 31 points of a table added to that ring; saw and pulse of one oscillator wrap at the same
+ *     place with the same table, so they share one
+ *   - the cross-mod's 2^x per frame from a table of 32 steps an octave and a second-order step
+ * Not as OB-Xf: pitch and width move in OX_CTL ramps (there: every frame), the pitch jitter is one draw a block (there: one
+ * a frame) at a quarter of the size, which wanders as far; no HQ (2 x) mode. */
 #pragma once
 #include <stdint.h>
 #include "ox_math.h"
@@ -35,17 +39,26 @@ typedef struct {
     uint8_t sync;
 } ox_osc_par_t;
 
+#define OX_RING 64u                     /* a power of 2, 16 x 4: 31 frames behind the block, the block, 15 ahead */
+
 typedef struct {
-    float fix[32], dl[16];              /* corrections to come (a ring), and the plain wave 15 frames late */
+    float ring[OX_RING + 2u];           /* the wave less its corrections; the last 2 repeat the first, for a slice */
     float ph, inc, pw;
     uint32_t high;                      /* the pulse is past its width */
 } ox_wave_t;
 
+#define OX_NSYNC 9u
+typedef struct {                        /* oscillator 1's wraps in a block: the frame, and how far into it */
+    uint32_t n;
+    float off[OX_NSYNC];
+    uint8_t at[OX_NSYNC];
+} ox_wraps_t;
+
 typedef struct {
     ox_wave_t w1, w2;
-    float x1[16], pm[16], sf[16];       /* oscillator 1's output, the cross-mod and the sync's place (< 0: none), late */
-    uint32_t pos;                       /* the rings' place, all of them */
-    uint32_t rng;                       /* the noise: the jitters' and the mixer's, in OB-Xf's order */
+    ox_wraps_t wraps;                   /* the last block's */
+    uint32_t pos;                       /* where the block begins in both rings */
+    uint32_t rng;                       /* the noise: in OB-Xf's order */
     int32_t row[10], sum;               /* pink: Phil Burk's rows and their sum */
     uint32_t row_at;
     float red;

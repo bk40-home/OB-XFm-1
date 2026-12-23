@@ -1,3 +1,22 @@
 # The screen reader's words (fm1-reader): the text on the screen <TAB> what to say.
 # url: https://bk40-home.github.io/OB-XFm-1/words/
 OB-X FM-1	O B X, F M 1
+SEL	filter
+EDIT	oscillators
+OSC	oscillator
+OSCS	oscillators
+PW	pulse width
+S&H	sample and hold
+S&G	sample and glide
+S&H-S&G	sample and hold to sample and glide
+SIN	sine
+TRI	triangle
+PUL	pulse
+INV	inverted
+-INF	silent
+BT MIDI	bluetooth midi
+VEL CURVE	velocity curve
+UNI MAX	unison maximum
+CROSSMOD	cross modulation
+F#	factory #
+U#	user #

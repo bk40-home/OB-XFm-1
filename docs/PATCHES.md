@@ -64,14 +64,30 @@ Within a category, by file name. The full list with authors: `app/patch/gen/ox_f
 One name is longer than 32 characters: *No Longer Do I Tread The Sand Barefoot* is kept as *No Longer Do I Tread The
 Sand Ba*.
 
-## User banks (stage 5)
+## User banks
 
-Eight banks of 128. A bank is 128 x 160 = 20,480 bytes, exactly five 4 KiB sectors. Planned: nine slots of five
-sectors in the data area (184 KB of its 292 KB), one always free. A save writes the whole bank into the free slot,
-reads it back, then records the change in a small store object (`plat_store_save`: torn-write safe), so a power cut
-leaves the old bank in place. Two copies of each bank (`plat_file_t`) would need 400 KB, which does not fit.
+Eight banks of 128 (`app/patch/ox_prog.c`, no FM-1 code: the flash is reached through five calls). A bank is 128 x 160 = 20,480
+bytes, exactly five 4 KiB sectors. There are nine places for eight banks, 0x97000 .. 0xC3FFF, so one is always free; the **map**, a
+small store object, says which place holds which bank. Without a map (a new FM-1, another firmware's data) every bank is empty, and
+nothing is erased until the first save.
 
-That area is the one M-Vsynth2 and JT-80x0 save into. **Back up their banks before the first build that saves.**
+| A save into | Does | The power cut in it leaves |
+|---|---|---|
+| a slot never used | writes the record where it is, its first byte last. No erase | the slot empty |
+| a slot that holds a patch (a star, too) | writes the whole bank, changed, into the free place, reads it back, then saves the map | the old bank |
+
+`tests/prog_test.c` does 700 saves and cuts the power in 200 of them. A bank's place changes at each such save, which spreads the
+wear over the nine.
+
+| Store object | At | |
+|---|---|---|
+| Map | 0xD8000 | `OBJ_BANKS` |
+| Settings | 0xDA000 | `OBJ_SET`: tempo, clock, channel, UNI MAX, theme, Bluetooth, velocity curve, the program, the factory patches' stars |
+| Panel calibration, Bluetooth's address | 0xDC000, 0xDE000 | fm1-base's |
+
+A user patch's star is flag bit 0 of its record. A copy saved elsewhere starts without one.
+
+That area is the one M-Vsynth2 and JT-80x0 save into. **Back up their banks first.**
 
 ## Tools
 
@@ -81,7 +97,7 @@ That area is the one M-Vsynth2 and JT-80x0 save into. **Back up their banks befo
 | `python3 tools/patch/gen_patches.py [OB-Xf]` | Writes `app/patch/gen/` (the table and the factory banks) |
 | `sh tools/patch/check.sh [OB-Xf]` | All 621 files there and back; the firmware's unpacking against Python's; `app/patch/gen/` current |
 | `sh tools/compare/run.sh [OB-Xf]` | Also: the table against OB-Xf's own parameter list (IDs, order, ranges, defaults) |
-| `sh tests/run_tests.sh` | The record's own checks (`tests/patch_test.c`), no OB-Xf needed |
+| `sh tests/run_tests.sh` | The record's and the banks' own checks (`tests/patch_test.c`, `prog_test.c`), no OB-Xf needed |
 
 `fxp.py` writes `.fxp` files too (`fxp.write`), as OB-Xf's own: what the library page will send back. An OB-Xd file
 (fxID `Obxd`) is refused for now; its import, after OB-Xf's `ObxdImporter.cpp`, comes with the library page (stage 6).

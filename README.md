@@ -3,8 +3,12 @@
 [OB-Xf](https://github.com/surge-synthesizer/OB-Xf), the Surge Synth Team's open-source polysynth, on the M-VAVE FM-1.
 Built on [fm1-base](https://github.com/charlesvestal/fm1-base). GPL-3.0-only (`LICENSING.md`).
 
-**Status: stage 3 of 7.** It plays: OB-Xf's voice, 12 at most on two cores, with the 620 factory patches. Not in it yet: the
-LFOs, vibrato, unison and note priority (stage 4), the pages and SAVE (stage 5). The plan: `docs/design/plan.md`.
+**Status: stage 5 of 7.** The 620 factory patches with all of OB-Xf's voice (12 voices at most, on two cores), every parameter
+on the panel, eight banks of your own, Bluetooth MIDI. Still to come: the patch library page (stage 6). The plan:
+`docs/design/plan.md`.
+
+> **Before the first install of this build:** it keeps its banks and settings in the part of the flash that M-Vsynth2, JT-80x0 and
+> other firmwares use for theirs. Back up their banks first.
 
 ## Build and flash
 
@@ -15,23 +19,43 @@ It needs the JieLi toolchain and AC79 SDK where M-Vsynth2 has them.
 
 | | |
 | --- | --- |
-| Keys | play, with velocity; OCT- / OCT+ the octave. MIDI over USB and TRS: notes, sustain, pitch wheel |
-| PRESET / SELECT | the factory patches / the five banks |
-| K1 .. K4 | cutoff, resonance, filter envelope, release (not saved) |
-| HOME | OB-Xf's Init patch |
-| GLO, PLAY | the test patch (the dearest voice there is); a chord of 12 notes, held until PLAY again |
+| Keys | play, with velocity; OCT- / OCT+ the octave, both together: all notes off |
+| PRESET | the patches, bank after bank: five factory banks (F1 .. F5), then your own (U1 .. U8); empty slots are passed over |
+| HOME | the patch, a scope, four knobs: cutoff, resonance, filter envelope, amp release, or the patch's own choice (GLO, HOME KNOBS) |
+| ALGORITHM | every page in turn |
+| LFO, EDIT, ENV, SEL, GLO | a section: the page it showed last; again: its next one |
+| KNOB 1 .. 4 | the page's four; turned fast they go further. SELECT: the knob touched last, by its smallest step (a cent, 0.025 %) |
+| SEQ | the bank browser: KNOB 1 the bank (past U8: FAVOURITES), PRESET or SELECT the slot, which plays; KNOB 2 right stars it, left unstars it. An empty slot is OB-Xf's Init patch |
+| SAVE | KNOB 1 the bank, KNOB 2 the slot (it says what it replaces), KNOB 3 the cursor in the name, KNOB 4 or SELECT the character. SAVE again writes; any other button leaves |
+| FX, ARP, PLAY, REC | nothing yet |
 
-The bottom lines measure: the render's average and peak over a second in % of a block, the voices sounding, LIMIT while the
-limiter works, voices LEFT OUT to finish in time (should stay 0), the second core's stack.
+| Section | Pages |
+| --- | --- |
+| LFO | LFO 1 and LFO 2 (rate and amounts, wave, what amount 1 and amount 2 go to), VIBRATO |
+| EDIT | OSC 1, OSC 2, OSC 2 TO 1 (detune, sync, cross-mod), ENV TO PITCH, ENV TO PW, MIXER, TONE |
+| ENV | FILTER ENV, AMP ENV, each with a second page (curve, velocity) |
+| SEL | FILTER, FILTER TYPE, XPANDER |
+| GLO | VOICE, UNISON, PITCH BEND, MASTER, VARIATION, PAN 1-4, PAN 5-8; HOME KNOBS; GLOBAL 1 (tempo, clock, MIDI channel, UNI MAX), GLOBAL 2 (theme, Bluetooth, velocity curve), CPU |
+
+- Values read as in the plugin. A knob drawn dim does nothing as the patch's other switches are.
+- **Tempo** is for LFOs in SYNC. CLOCK AUTO follows a MIDI clock while there is one and keeps its tempo when it stops; INT does not.
+- **UNI MAX** trims voices a key in unison: many patches take 4 or 8, which leaves few keys.
+- A save into a slot that holds a patch rewrites its bank: the sound stops for a moment. Settings save themselves once nothing has
+  sounded for a few seconds.
+- MIDI in, over USB, TRS and Bluetooth: notes, sustain, pitch wheel, mod wheel (vibrato), clock, program change with bank select
+  (CC 0: 0 .. 4 the factory banks, 5 .. 12 yours).
+- **CPU** (GLO's last page): the render in % of a block, average and peak since the page opened. TEST plays the dearest voice there
+  is on 12 held notes, + LFOS with both LFOs on everything; leaving the page brings your patch back.
 
 ## Layout
 
 ```
 app/          the firmware: app.c, fm1.toml (build settings)
-app/dsp/      the sound, no FM-1 code, builds anywhere: ox_osc, ox_filter, ox_env (each on its own), ox_sound (a patch in the
-              engine's units), ox_voice, ox_synth (12 voices), ox_limit
-app/patch/    OB-Xf's parameters, the patch record, the factory banks (docs/PATCHES.md)
+app/dsp/      the sound, no FM-1 code, builds anywhere: ox_osc, ox_filter, ox_env, ox_lfo (each on its own), ox_sound (a patch
+              in the engine's units), ox_voice, ox_alloc (which voices a key gets), ox_synth (12 voices), ox_limit
+app/patch/    OB-Xf's parameters, the patch record, the factory banks, the user banks in flash (docs/PATCHES.md)
+app/ui/       the pages (ox_pages: no FM-1 code), the screens, the settings, the panel
 base/         fm1-base, a submodule (its own submodule: felucca-bsp)
-tools/        gen_blep.py (tables from OB-Xf), patch/ (.fxp files), compare/ (our sound beside OB-Xf's own code)
-tests/        run_tests.sh: the patch record, the synth on its own, the simulator
+tools/        gen_blep.py (tables from OB-Xf), gen_knob.py (the knob's picture), patch/ (.fxp files), compare/ (our sound beside OB-Xf's own code)
+tests/        run_tests.sh: the patch record, the user banks with the power cut, the pages, the synth on its own, the simulator
 ```
