@@ -79,7 +79,7 @@ assert.equal(got.length, 0);
 link.play({ name: "Init", q: P.map((p) => p.init) }); await settle(); await settle(); reset();
 assert.equal(link.state.name, "Init");
 const seen = new Set();
-for (let view = 1; view <= 30; view++) {                         // the pages, by ALGORITHM (from HOME)
+for (let view = 1; view <= 36; view++) {                         // the pages, by ALGORITHM (from HOME); 6 are the effects'
   if (view === 1) await fw.expect("view", 0);
   fw.run("turn ALGO 1");
   link.ask();                                                    // (the simulator's 30 s go by faster than this page's)
@@ -168,7 +168,7 @@ await flush(); assert.equal((await truth()).q[at.FilterCutoff], 1717);
 // 8. the MIDI channel it listens to: said with the whole, also when it changes on the FM-1
 assert.equal(link.state.channel, 0);
 fw.run("tap HOME"); await settle();
-for (let v = 0; v < 40 && (await fw.look("view")) !== GLOBAL1; v++) { fw.run("turn ALGO 1"); await settle(20); }
+for (let v = 0; v < 50 && (await fw.look("view")) !== GLOBAL1; v++) { fw.run("turn ALGO 1"); await settle(20); }
 reset(); link.ask(); await settle(); fw.run("turn K3 5"); await settle();
 assert.equal(link.state.channel, 5); assert.ok(wholes >= 2);
 fw.run("turn K3 -5"); await settle();

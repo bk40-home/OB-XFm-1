@@ -19,7 +19,7 @@
 #define OX_TEXT 16
 #define OX_NONE 0xFFu                       /* no knob in this place */
 
-enum { OX_S_LFO, OX_S_EDIT, OX_S_ENV, OX_S_SEL, OX_S_GLO, OX_NSECTIONS };
+enum { OX_S_LFO, OX_S_EDIT, OX_S_ENV, OX_S_SEL, OX_S_GLO, OX_S_FX, OX_NSECTIONS };     /* (FX has no page of a patch's: ox_effects.c) */
 enum { OX_G_LFO1, OX_G_LFO2, OX_G_VIB, OX_G_OSC1, OX_G_OSC2, OX_G_MOD, OX_G_MIX, OX_G_FILTER, OX_G_FENV, OX_G_AENV, OX_G_VOICE,
        OX_G_BEND, OX_G_SLOP, OX_G_PAN };    /* a page's picture */
 enum { OX_W_VALUE, OX_W_CENTRE, OX_W_CHOICE, OX_W_SWITCH };

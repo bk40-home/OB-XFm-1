@@ -1,5 +1,5 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
-/* (from M-vance 15f8788, firmware/src; as there, but the clear at the end) */
+/* (from M-vance 15f8788, firmware/src; as there, but the two clears at the end) */
 /* M-vance effects: implementation (chain, laws, memory and CPU in mv_fx.h). Each block cites the JT FxChain code it
  * ports (Jteensy8000 src/core/dsp/FxChain.cpp / .h); tools/compare/cmp_fx.cpp checks it against that code. */
 #include "mv_fx.h"
@@ -500,11 +500,18 @@ void mv_fx_out(mv_fx_t *f, const int32_t *bus, int32_t *out, uint32_t n)
     }
 }
 
-/* OB-X FM-1's: the Multi-FX line and its filters emptied, for a level turned up from 0 (the delay mutes its own) */
+/* OB-X FM-1's: the Multi-FX line and its filters emptied, for a level turned up from 0 */
 void mv_fx_clear(mv_fx_t *f)
 {
     uint32_t i;
     for (i = 0; i < MV_FX_MLEN_MAX; i++) mline[i] = 0;
     f->m_hs[0] = f->m_hs[1] = f->m_lastw = 0;
     f->m_he[0] = f->m_he[1] = 0;
+}
+/* and the delay's lines, in place of the mute mv_fx_set began: a note played at once has all its echoes */
+void mv_fx_clear_delay(mv_fx_t *f)
+{
+    uint32_t i;
+    for (i = 0; i < MV_FX_DLEN_MAX; i++) dline[0][i] = dline[1][i] = 0;
+    f->d_mute = 0;
 }

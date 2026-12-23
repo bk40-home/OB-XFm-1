@@ -5,6 +5,7 @@
  *   ui/ox_pages     the parameters' pages, names and values (a unit of its own, no FM-1 code)
  *   ui/ox_draw.c    the screen's parts      ui/ox_state.c    settings, program, banks, views
  *   ui/ox_graph.c   the pages' pictures     ui/ox_screens.c  the views drawn
+ *   ui/ox_effects.c the effects' pages
  *   ui/ox_library.c the library page's transfers  ui/ox_input.c  keys, buttons, knobs
  *   ui/ox_link.c    the live link with the web panel      ui/ox_remote.c   the CPU's figures by USB
  * web.c: the browser's simulator only.
@@ -131,7 +132,7 @@ static void tempo_in(void)
     if (tempo_new) { bpm = (float)tempo_new; bpm_now = bpm; tempo_new = 0; }
     if (clock_on) bpm = ext;
     bpm_now = bpm;
-    if (bpm != synth.bpm) ox_synth_tempo(&synth, bpm);
+    if (bpm != synth.bpm) { ox_synth_tempo(&synth, bpm); ox_fx_tempo(bpm); }
 }
 static void main_in(void)
 {
@@ -244,6 +245,7 @@ static float lfo_phase(uint32_t two)        /* 0 .. 1, for the screen: LFO 1; LF
 static int hot_in(uint32_t a, uint32_t b);
 #include "ui/ox_graph.c"
 #include "ui/ox_state.c"
+#include "ui/ox_effects.c"
 #include "ui/ox_screens.c"
 #include "ui/ox_input.c"
 #include "ui/ox_library.c"
@@ -258,6 +260,7 @@ void app_init(void)
     ox_clock_init(&midi_clock, 24000000u);
     ox_prog_init(&prog, &PROG_IO);
     set_load();
+    fx_load();
     tempo_set(set.tempo);
     clock_int = set.clock_int;
     midi_ch = set.midi_ch;
@@ -285,6 +288,7 @@ void app_frame(void)
     if (ann_on() && ann_where()) view_say();
     ann_tick(now);
     set_service(now);
+    fx_service(now);
     lib_service(now);
     link_service(now);
     draw();
@@ -314,13 +318,19 @@ int app_expect(const char *what, int *got)
     }
     else if (!strcmp(what, "fx")) *got = ox_fx_on();
     else if (!strcmp(what, "tail")) *got = (int)fx_tail;
+    else if (!strcmp(what, "chorus")) *got = fxs.v[OX_FX_CHORUS];
+    else if (!strcmp(what, "delay")) *got = fxs.v[OX_FX_DELAY];
+    else if (!strcmp(what, "delayms")) { uint32_t ms[2]; fx_times(ms); *got = (int)ms[0]; }
+    else if (!strcmp(what, "reverb")) *got = fxs.v[OX_FX_REVERB];
+    else if (!strcmp(what, "freeze")) *got = fxs.v[OX_FX_FREEZE];
+    else if (!strcmp(what, "fxall")) *got = fxs.v[FX_ON];
     else if (!strcmp(what, "source")) *got = set.br_src;
     else if (!strcmp(what, "category")) *got = set.br_cat;
     else if (!strcmp(what, "listed")) *got = (int)br_n;
     else if (!strcmp(what, "over")) *got = br_over();
     else if (!strcmp(what, "back")) *got = ui.br_side;
     else if (!strcmp(what, "home1")) *got = patch.home[0];
-    else if (!strcmp(what, "unsaved")) *got = set_t0 != 0u;
+    else if (!strcmp(what, "unsaved")) *got = set_t0 || fx_t0;
     else return 0;
     return 1;
 }

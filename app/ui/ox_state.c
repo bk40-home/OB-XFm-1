@@ -60,8 +60,10 @@ static void set_service(uint32_t now)
     set_t0 = plat_store_save(OBJ_SET, &set, sizeof set) == 0 ? 0u : now | 1u;      /* (else again in 4 s) */
 }
 
-/* ---- the views, in ALGORITHM's order: HOME, the patch's pages, GLO's own; then the two that are not in the walk */
-enum { V_HOME, V_PAGE, V_KNOBS = V_PAGE + OX_NPAGES, V_GLOBAL1, V_GLOBAL2, V_CPU, V_WALK, V_BANK = V_WALK, V_SAVE };
+/* ---- the views, in ALGORITHM's order: HOME, the patch's pages, GLO's own; then the two that are not in the walk; and the effects' pages,
+ * which ALGORITHM has before GLO's, by the buttons' places */
+#define NFX 6u
+enum { V_HOME, V_PAGE, V_KNOBS = V_PAGE + OX_NPAGES, V_GLOBAL1, V_GLOBAL2, V_CPU, V_BANK, V_SAVE, V_FX, V_END = V_FX + NFX };
 static struct {
     uint32_t view;
     uint32_t last[OX_NSECTIONS];            /* the view a section showed last */
@@ -69,7 +71,6 @@ static struct {
     uint8_t fresh;                          /* draw everything */
     uint8_t edited;                         /* the patch is not the program's any more */
     uint8_t test;                           /* the CPU test: 0, 1 the voice, 2 and the LFOs, 3 and the effects */
-    uint8_t fx;                             /* the effects' trial (FX): 1 on */
     int32_t br_pos;                         /* the list's cursor; -1: what plays is not in it, a step on is its first */
     uint32_t br_over;                       /* PRESET was turned then, on another view: the list lies over it; 0 not */
     uint32_t br_t;                          /* the last step in the list */
@@ -82,7 +83,16 @@ static struct {
 
 static uint32_t section_of(uint32_t view)
 {
-    return view >= V_PAGE && view < V_KNOBS ? ox_page[view - V_PAGE].section : view >= V_KNOBS && view < V_WALK ? OX_S_GLO : OX_NSECTIONS;
+    return view >= V_PAGE && view < V_KNOBS ? ox_page[view - V_PAGE].section : view >= V_KNOBS && view <= V_CPU ? OX_S_GLO : view >= V_FX ? OX_S_FX : OX_NSECTIONS;
+}
+static uint32_t walk(uint32_t view, int32_t by)     /* ALGORITHM's steps from a view, round */
+{
+    const int32_t n = V_CPU + 1 + (int32_t)NFX;
+    int32_t glo = V_PAGE, at;
+    while (section_of((uint32_t)glo) != OX_S_GLO) glo++;
+    at = view >= V_FX ? (int32_t)view - V_FX + glo : (int32_t)view < glo ? (int32_t)view : (int32_t)view + (int32_t)NFX;
+    at = ((at + by) % n + n) % n;
+    return (uint32_t)(at < glo ? at : at < glo + (int32_t)NFX ? at - glo + V_FX : at - (int32_t)NFX);
 }
 static uint32_t knob_id(uint32_t k)         /* the parameter under knob k, OX_NONE none */
 {
@@ -326,17 +336,7 @@ static void test_patch(ox_patch_t *p, int lfos)
         for (k = OX_P_LFO1_TO_OSC1_PITCH; k <= OX_P_LFO1_TO_VOLUME; k++) q[k] = 1;
     }
 }
-/* the effects at fixed settings, until they have their pages: FX on or off, and the CPU test's (all three, every filter of theirs) */
-static void fx_now(void)
-{
-    static const ox_fx_set_t OFF = {{0}};
-    static const ox_fx_set_t TRIAL = {{[OX_FX_CHORUS_TYPE] = 1, [OX_FX_CHORUS] = 90, [OX_FX_DELAY_TYPE] = 0, [OX_FX_DELAY_TIME] = 76,
-        [OX_FX_DELAY_BACK] = 45, [OX_FX_DELAY] = 35, [OX_FX_REVERB] = 45, [OX_FX_SIZE] = 80, [OX_FX_HIDAMP] = 40, [OX_FX_LODAMP] = 20}};
-    static const ox_fx_set_t FULL = {{[OX_FX_CHORUS_TYPE] = 6, [OX_FX_CHORUS] = 127, [OX_FX_DELAY_TYPE] = 0, [OX_FX_DELAY_TIME] = 86,
-        [OX_FX_DELAY_BACK] = 90, [OX_FX_DELAY] = 90, [OX_FX_REVERB] = 90, [OX_FX_SIZE] = 100, [OX_FX_HIDAMP] = 60, [OX_FX_LODAMP] = 60,
-        [OX_FX_LOWPASS] = 60, [OX_FX_HIPASS] = 60}};
-    fx_send(ui.test == 3u ? &FULL : ui.test || !ui.fx ? &OFF : &TRIAL);
-}
+static void fx_now(void);                   /* (ox_effects.c) */
 static void test_set(uint32_t t)
 {
     static ox_patch_t p PLAT_POOL;

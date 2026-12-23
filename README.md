@@ -29,10 +29,10 @@ through `build/cpu/ask.txt` (`tools/cpu.py` lists the few words it knows). Once:
 | HOME | the patch, a scope, four knobs: cutoff, resonance, filter envelope, amp release, or the patch's own choice (GLO, HOME KNOBS). HOME again, or while the list shows: the patch list stays open; once more closes it |
 | The patch list | PRESET or SELECT: the patch, which plays. KNOB 1 SOURCE: ALL (the five factory banks F1 .. F5, then yours), FAVS, U1 .. U8. KNOB 2 CATEGORY, with ALL: one of OB-Xf's 19, the factory's patches in it. KNOB 3 STAR: right stars, left unstars. KNOB 4 BACK: left, the sound from before you went through the list, unsaved edits and all; right, the new one again. An empty slot is OB-Xf's Init patch. PRESET stays in the source and category chosen, also after a power cycle; a program change to, or a save in, a place that is not in the list sets it to ALL |
 | ALGORITHM | every page in turn |
-| LFO, EDIT, ENV, SEL, GLO | a section: the page it showed last; again: its next one |
+| LFO, EDIT, ENV, SEL, FX, GLO | a section: the page it showed last; again: its next one |
 | KNOB 1 .. 4 | the page's four; turned fast they go further. SELECT: the knob touched last, by its smallest step (a cent, 0.025 %) |
 | SAVE | KNOB 1 the bank, KNOB 2 the slot (it says what it replaces), KNOB 3 the cursor in the name, KNOB 4 or SELECT the character. SAVE again writes; any other button leaves |
-| FX | for now: chorus, delay and reverb at fixed settings, on or off (off at power-on) |
+| FX | the effects, for every patch the same: chorus, delay and plate reverb |
 | ARP, SEQ, PLAY, REC | nothing yet |
 
 | Section | Pages |
@@ -41,10 +41,12 @@ through `build/cpu/ask.txt` (`tools/cpu.py` lists the few words it knows). Once:
 | EDIT | OSC 1, OSC 2, OSC 2 TO 1 (detune, sync, cross-mod), ENV TO PITCH, ENV TO PW, MIXER, TONE |
 | ENV | FILTER ENV, AMP ENV, each with a second page (curve, velocity) |
 | SEL | FILTER, FILTER TYPE, XPANDER |
+| FX | EFFECTS (all on or off, the three levels), CHORUS (12 types: chorus, flanger, phaser; SYNC), DELAY (panned or mono, to 900 ms), DELAY SYNC, REVERB (size, damping), REVERB TONE (FREEZE too) |
 | GLO | VOICE, UNISON, PITCH BEND, MASTER, VARIATION, PAN 1-4, PAN 5-8; HOME KNOBS; GLOBAL 1 (tempo, clock, MIDI channel, UNI MAX), GLOBAL 2 (theme, Bluetooth, velocity curve), CPU |
 
 - Values read as in the plugin. A knob drawn dim does nothing as the patch's other switches are.
-- **Tempo** is for LFOs in SYNC. CLOCK AUTO follows a MIDI clock while there is one and keeps its tempo when it stops; INT does not.
+- **Effects** are not saved in a patch: they stay as set when the patch changes, and over a power-off. One at level 0 costs nothing.
+- **Tempo** is for LFOs, delay and chorus in SYNC. CLOCK AUTO follows a MIDI clock while there is one and keeps its tempo when it stops; INT does not.
 - **UNI MAX** trims voices a key in unison: many patches take 4 or 8, which leaves few keys.
 - A save into a slot that holds a patch rewrites its bank: the sound stops for a moment. Settings save themselves once nothing has
   sounded for a few seconds.

@@ -13,8 +13,8 @@ static int bad, checks;
 #define OK(c, ...) do { checks++; if (!(c)) { bad++; printf("FAIL " __VA_ARGS__); printf("\n"); } } while (0)
 
 static const ox_fx_set_t OFF = {{0}};
-static const ox_fx_set_t ALL = {{1, 90, 0, 76, 45, 60, 60, 80, 40, 20, 0, 0, 0}};
-static const ox_fx_set_t MOST = {{6, 127, 0, 86, 127, 127, 127, 127, 60, 60, 60, 60, 0}};
+static const ox_fx_set_t ALL = {{1, 90, 0, 76, 45, 60, 60, 80, 40, 20, 0, 0, 0, 0, 0}};
+static const ox_fx_set_t MOST = {{6, 127, 0, 86, 127, 127, 127, 127, 60, 60, 60, 60, 0, 0, 0}};
 static float lr[2u * N], was[2u * N];
 static uint32_t seed = 1, t;
 
@@ -92,9 +92,29 @@ int main(void)
     for (b = 0, m = 0; b < 400u; b++) { memset(lr, 0, sizeof lr); ox_fx_run(lr, N, CEIL); if (peak() > m) m = peak(); }
     OK(m == 0.0f, "a sound from before: %g", (double)m);
 
+    /* SYNC: the first echo of a click, left, an eighth at 100 bpm after it: 13230 frames; at 150: 8820 */
+    for (i = 0; i < 2u; i++) {
+        ox_fx_set_t s = OFF;
+        uint32_t at = 0, k, n = 0;
+        ox_fx_init();
+        s.v[OX_FX_DELAY] = 127; s.v[OX_FX_DELAY_SYNC] = 4;
+        ox_fx_tempo(100.0f);
+        ox_fx_set(&s);
+        if (i) ox_fx_tempo(150.0f);
+        for (b = 0; b < 4u + 400u * i; b++) { memset(lr, 0, sizeof lr); ox_fx_run(lr, N, CEIL); }
+        for (b = 0; b < 70u; b++) {
+            memset(lr, 0, sizeof lr);
+            if (!b) lr[0] = lr[1] = 0.8f;
+            ox_fx_run(lr, N, CEIL);
+            for (k = 0; k < N; k++, n++) if (!at && n > 1000u && fabsf(lr[2u * k]) > 0.2f) at = n - OX_LIMIT_LATE;
+        }
+        OK(at >= (i ? 8819u : 13229u) && at <= (i ? 8821u : 13231u), "the echo is at %u", at);
+    }
+
     /* a tail rings, ends, and then is exact silence */
-    tone(0.5f, 0.5f);
-    ox_fx_run(lr, N, CEIL);
+    ox_fx_init();
+    ox_fx_set(&ALL);
+    for (b = 0; b < 8u; b++) { tone(0.5f, 0.5f); ox_fx_run(lr, N, CEIL); }
     OK(ox_fx_tail(), "no tail");
     for (b = 0, m = 0; b < 20000u && ox_fx_tail(); b++) { memset(lr, 0, sizeof lr); ox_fx_run(lr, N, CEIL); if (b == 60u) m = peak(); }
     OK(m > 0.001f, "the tail is not there: %g", (double)m);

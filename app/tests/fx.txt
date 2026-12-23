@@ -1,36 +1,108 @@
-# The effects' trial: FX on and off, their tail, and nothing written to the flash while it sounds (sh tests/run_tests.sh)
+# The effects' pages: their knobs, sync, the tail, what is kept and when (sh tests/run_tests.sh)
 wait 1200
 expect fx 0
+expect fxall 1
+expect reverb 0
 wav fx.wav
-key 7 down 100
-wait 300
+# FX: the levels. Up from 0 it is there; the tail rings on after the voices, and nothing is written meanwhile
 tap FX
-wait 100
-expect fx 1
-expect tail 1
-key 7 up
-turn PRESET 1
-wait 1500
-expect voices 0
-expect tail 1
-expect unsaved 1
-shot fx.png
-wait 4000
-expect unsaved 1
-wait 12000
-expect tail 0
-expect unsaved 0
-# on another page too; off: gone, and the synth alone
-spin ALGO 3
 wait 50
-tap FX
-wait 100
-expect fx 0
-expect tail 0
-expect view 3
+expect view 37
 key 7 down 100
 wait 200
-expect fx 0
+turn K4 60
+wait 100
+expect reverb 60
+expect fx 1
+turn K2 80
+turn K3 50
+wait 300
+shot fx_mix.png
 key 7 up
+wait 1800
+expect voices 0
+expect tail 1
+wait 4000
+expect unsaved 1
+# ALL off, and on
+turn K1 -1
+wait 100
+expect fxall 0
+expect fx 0
+expect tail 0
+shot fx_off.png
+turn K1 1
+wait 100
+expect fx 1
+# the pages, round
+tap FX
+wait 50
+expect view 38
+shot fx_chorus.png
+spin K1 4
+wait 50
+shot fx_flanger.png
+tap FX
+wait 50
+expect view 39
+expect delayms 374
+shot fx_delay.png
+turn K3 60
+tap FX
+wait 50
+expect view 40
+# SYNC: a quarter at 120 is 500 ms; an eighth 250; a half held at 900
+spin K1 7
+wait 50
+expect delayms 500
+shot fx_sync.png
+spin K1 -3
+wait 50
+expect delayms 250
+spin K1 6
+wait 50
+expect delayms 900
+shot fx_held.png
+spin K1 -6
+tap FX
+wait 50
+expect view 41
+shot fx_reverb.png
+tap FX
+wait 50
+expect view 42
+turn K3 1
+wait 50
+expect freeze 1
+shot fx_frozen.png
+turn K3 -1
+wait 50
+tap FX
+wait 50
+expect view 37
+# the tempo moves a synced delay
+tap HOME
+wait 50
+spin ALGO 38
+wait 50
+expect view 32
+spin K1 30
+wait 50
+expect bpm 150
+expect delayms 200
+# another patch: the same effects. Kept over a power-off
+turn PRESET 1
+wait 50
+expect reverb 60
+wait 16000
+expect tail 0
+expect unsaved 0
+reboot
 wait 1500
+expect reverb 60
+expect chorus 80
+expect delay 50
+expect delayms 200
+expect freeze 0
+expect fx 1
 wavstop

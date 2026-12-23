@@ -94,7 +94,7 @@ midi BLE 80 40 00
 # one channel only
 tap HOME
 wait 50
-spin ALGO 32
+spin ALGO 38
 wait 50
 expect view 32
 spin K3 3

@@ -115,3 +115,4 @@ void mv_fx_out(mv_fx_t *f, const int32_t *bus, int32_t *out, uint32_t n);
 /* a stage is on and its tail has not died away: the engine keeps rendering (with no voices) while it rings */
 int mv_fx_ringing(const mv_fx_t *f);
 void mv_fx_clear(mv_fx_t *f);                   /* OB-X FM-1's: the Multi-FX line emptied */
+void mv_fx_clear_delay(mv_fx_t *f);             /* OB-X FM-1's: the delay's lines emptied */

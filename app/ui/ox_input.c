@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* Copyright (C) 2026 Kris Bishop (bk40-home) */
 /* The panel: keys, buttons and knobs to the state. Main loop only. */
-static const uint8_t SECTION_BTN[OX_NSECTIONS] = {B_LFO, B_EDIT, B_ENV, B_SEL, B_GLO};
+static const uint8_t SECTION_BTN[OX_NSECTIONS] = {B_LFO, B_EDIT, B_ENV, B_SEL, B_GLO, B_FX};
 static struct {
     uint32_t keys, btn;
     int32_t octave;
@@ -67,6 +67,7 @@ static void knob(uint32_t k, int32_t e, int fine)
         say_knob(ox_name[id], v);
         return;
     }
+    if (ui.view >= V_FX) { fx_turn(k, e, fine ? 1 : rest < 35u ? 3 : rest < 70u ? 2 : 1); return; }
     switch (ui.view) {
     case V_KNOBS: {
         const int32_t n = step(ox_place(patch.home[k]), e, -1, OX_NPARAM - 2);
@@ -125,7 +126,7 @@ static void section(uint32_t s)             /* its last page; pressed again, the
 {
     uint32_t v = ui.view;
     if (section_of(v) != s && ui.last[s]) { view_set(ui.last[s]); return; }
-    do v = v + 1u < V_WALK ? v + 1u : V_PAGE; while (section_of(v) != s);
+    do v = v + 1u < V_END ? v + 1u : V_PAGE; while (section_of(v) != s);
     view_set(v);
 }
 #define UNUSED (1u << B_ARP | 1u << B_SEQ | 1u << B_PLAY | 1u << B_REC)
@@ -151,11 +152,6 @@ static void buttons(uint32_t btn)
     }
     for (s = 0; s < OX_NSECTIONS; s++)
         if (down >> SECTION_BTN[s] & 1u) section(s);
-    if (down >> B_FX & 1u) {                /* (a trial, until the effects have pages) */
-        ui.fx ^= 1u;
-        fx_now();
-        app_say(ui.fx ? "EFFECTS ON: TRIAL" : "EFFECTS OFF", 0);
-    }
     if (down & UNUSED) {
         if (ui.view == V_SAVE) view_set(V_HOME);
         app_say("NOT USED YET", 0);
@@ -177,7 +173,7 @@ static void input(void)
     }
     if ((e = plat_enc(EN_PRESET)) != 0 && ui.view != V_SAVE) program(e);
     if ((e = plat_enc(EN_ALGO)) != 0)       /* (a knob is the view's own: the list over it goes) */
-        view_set(ui.view >= V_WALK ? V_HOME : (uint32_t)(((int32_t)ui.view + e % V_WALK + V_WALK) % V_WALK));
+        view_set(ui.view == V_BANK || ui.view == V_SAVE ? V_HOME : walk(ui.view, e));
     for (k = 0; k < 4u; k++)
         if ((e = plat_enc(EN_K1 + (int)k)) != 0) { ui.br_over = 0; knob(k, e, 0); }
     if ((e = plat_enc(EN_SELECT)) != 0) {   /* the knob touched last, by its smallest step */
@@ -186,5 +182,5 @@ static void input(void)
         else knob(ui.view == V_SAVE ? 3u : ui.view == V_CPU ? 0u : ui.col, e, 1);
     }
     lit = s < OX_NSECTIONS ? 1u << SECTION_BTN[s] : 1u << (ui.view == V_SAVE ? B_SAVE : B_HOME);
-    plat_lights((in.btn & used) | lit | (uint32_t)ui.fx << B_FX, in.keys, used & ((1u << NB) - 1u), 0, 2);
+    plat_lights((in.btn & used) | lit, in.keys, used & ((1u << NB) - 1u), 0, 2);
 }

@@ -16,7 +16,7 @@ wait 50
 expect cutoff 1001
 shot hot.png
 # HOME KNOBS: knob 1 becomes the first parameter there is (LFO 1's rate)
-spin ALGO 31
+spin ALGO 37
 wait 50
 expect view 31
 turn K1 1
@@ -101,7 +101,7 @@ wait 50
 expect slot 5
 expect favs 2
 # themes and the rest keep themselves once nothing has sounded for 4 s; a power cycle
-spin ALGO 32
+spin ALGO 38
 wait 50
 turn K1 -30
 turn K4 2
