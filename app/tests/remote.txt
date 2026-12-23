@@ -1,0 +1,27 @@
+# The CPU's figures over USB, as tools/cpu.py asks for them (sh tests/run_tests.sh; tests/cpu_test.py reads what it prints)
+wait 1500
+expect view 0
+sysex F0 7D 4F 58 01 F7
+sysex_out
+sysex F0 7D 4F 58 02 02 F7
+wait 2500
+expect view 34
+expect test 2
+expect voices 12
+sysex F0 7D 4F 58 04 F7
+sysex F0 7D 4F 58 01 F7
+sysex_out
+# Bluetooth off and on; nonsense is not an answer, and changes nothing
+sysex F0 7D 4F 58 03 00 F7
+wait 50
+sysex F0 7D 4F 58 01 F7
+sysex_out
+sysex F0 7D 4F 58 03 01 F7
+sysex F0 7D 4F 58 02 07 F7
+sysex F0 7D 4F 58 09 F7
+wait 50
+expect test 2
+sysex F0 7D 4F 58 02 00 F7
+wait 4000
+expect test 0
+expect voices 0

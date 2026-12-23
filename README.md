@@ -15,6 +15,10 @@ on the panel, eight banks of your own, Bluetooth MIDI. Still to come: the patch 
 `.\flash.ps1` on Windows (tests, WSL build, install). Or in WSL / Linux: `sh build.sh`, giving `app/build/obxfm1.fwsc`.
 It needs the JieLi toolchain and AC79 SDK where M-Vsynth2 has them.
 
+`.\cpu.ps1` reads the CPU figures over USB: it runs the CPU page's test with Bluetooth off, on, and with a phone connected, prints a
+table beside the build before's and keeps it in `build/cpu`. `-Now`: one line. `-Listen`: it stays on and takes readings asked for
+through `build/cpu/ask.txt` (`tools/cpu.py` lists the few words it knows). Once: `py -m pip install mido python-rtmidi`.
+
 ## Playing it
 
 | | |
@@ -56,6 +60,6 @@ app/dsp/      the sound, no FM-1 code, builds anywhere: ox_osc, ox_filter, ox_en
 app/patch/    OB-Xf's parameters, the patch record, the factory banks, the user banks in flash (docs/PATCHES.md)
 app/ui/       the pages (ox_pages: no FM-1 code), the screens, the settings, the panel
 base/         fm1-base, a submodule (its own submodule: felucca-bsp)
-tools/        gen_blep.py (tables from OB-Xf), gen_knob.py (the knob's picture), patch/ (.fxp files), compare/ (our sound beside OB-Xf's own code)
+tools/        gen_blep.py (tables from OB-Xf), gen_knob.py (the knob's picture), cpu.py (the CPU figures over USB), patch/ (.fxp files), compare/ (our sound beside OB-Xf's own code)
 tests/        run_tests.sh: the patch record, the user banks with the power cut, the pages, the synth on its own, the simulator
 ```

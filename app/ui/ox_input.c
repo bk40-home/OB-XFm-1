@@ -74,7 +74,7 @@ static void knob(uint32_t k, int32_t e, int fine)
         break;
     case V_GLOBAL2:
         if (k == 0u) { set.theme = (uint8_t)step(set.theme, e, 0, NTHEMES - 1); theme_set(set.theme); ui.fresh = 1; }
-        else if (k == 1u) { const uint8_t off = e < 0; if (off != set.bt_off) { set.bt_off = off; plat_ble_enable(!off); } }
+        else if (k == 1u) bt_set(e > 0);
         else if (k == 2u) { set.vel_curve = (int8_t)step(set.vel_curve, e, -5, 5); touch_curve(set.vel_curve); }
         else return;
         break;

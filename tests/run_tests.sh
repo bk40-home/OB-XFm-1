@@ -9,7 +9,7 @@
 set -e
 cd "$(dirname "$0")/.."
 SUM=app/build/tests.ok
-NOW=$(cat app/*.c app/*.h app/*.toml app/words.tsv app/dsp/*.[ch] app/dsp/gen/*.h app/patch/*.[ch] app/patch/gen/*.[ch] app/ui/*.[ch] app/ui/gen/*.h app/tests/*.txt tests/*.sh tests/*.c | cksum)
+NOW=$(cat app/*.c app/*.h app/*.toml app/words.tsv app/dsp/*.[ch] app/dsp/gen/*.h app/patch/*.[ch] app/patch/gen/*.[ch] app/ui/*.[ch] app/ui/gen/*.h app/tests/*.txt tests/*.sh tests/*.c tests/*.py tools/cpu.py | cksum)
 [ "$1" != --all ] && [ -f "$SUM" ] && [ "$(cat "$SUM")" = "$NOW" ] && { echo "tests: nothing changed since they last passed"; exit 0; }
 python3 base/tools/build.py app --host > app/build.log 2>&1 || { cat app/build.log; exit 1; }
 mkdir -p build/patch     # the record and the factory banks (OB-Xf's own files: sh tools/patch/check.sh)
@@ -29,5 +29,6 @@ for t in app/tests/*.txt; do
     echo "== $t"
     app/build/host/obxfm1_host "$t" app/build/host
 done
+app/build/host/obxfm1_host app/tests/remote.txt app/build/host | python3 tests/cpu_test.py
 echo "$NOW" > "$SUM"
 echo "tests: all passed"

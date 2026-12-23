@@ -44,6 +44,13 @@ static void set_load(void)
         set.theme >= NTHEMES || set.vel_curve < -5 || set.vel_curve > 5 || set.slot >= ox_prog_slots(set.bank))
         set = DEF;
 }
+static void bt_set(int on)
+{
+    if (on == !set.bt_off) return;
+    set.bt_off = (uint8_t)!on;
+    plat_ble_enable(on);
+    set_touch();
+}
 static void set_service(uint32_t now)
 {
     if (!set_t0 || now - set_t0 < 4000u || now_voices) return;
