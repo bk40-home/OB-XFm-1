@@ -107,8 +107,9 @@ OX_HOT static void two(ox_filter_t *f, const ox_filter_par_t *p, float *buf, flo
     f->s1 = s1; f->s2 = s2; f->dc = dc; f->br = br;
 }
 
-/* xp: every pole in the output (Xpander); else two neighbours, pole hi and the one before it */
-OX_INLINE void four(ox_filter_t *f, const ox_filter_par_t *p, float *buf, float g0, float g1, const uint32_t xp)
+/* xp: every pole in the output (Xpander); else two neighbours, pole hi and the one before it.
+ * leap: the cutoff moves far within the block: the feedback solved every frame (its ramp would not fit the cutoff's) */
+OX_INLINE void four(ox_filter_t *f, const ox_filter_par_t *p, float *buf, float g0, float g1, const uint32_t xp, const uint32_t leap)
 {
     float s1 = f->s1, s2 = f->s2, s3 = f->s3, s4 = f->s4, dc = f->dc, br = f->br;
     const float k = 3.5f * p->reso, bright = p->bright, in = 1.0f / OX_CTL;
@@ -123,8 +124,14 @@ OX_INLINE void four(ox_filter_t *f, const ox_filter_par_t *p, float *buf, float 
     for (i = 0; i < OX_CTL; i++) {
         float x = front(buf[i], &dc, &br, bright), y0, y1, y2, y3, y4, v, z;
         c += dcc;
-        u += du;
-        w += dw;
+        if (leap) {
+            const float c2 = c * c;
+            u = 1.0f / (1.0f + k * c2 * c2);
+            w = k * u * (1.0f - c);
+        } else {
+            u += du;
+            w += dw;
+        }
         y0 = x * u - (c * (c * (c * s1 + s2) + s3) + s4) * w;
         v = (y0 - s1) * c;
         y1 = v + s1;
@@ -149,10 +156,17 @@ OX_INLINE void four(ox_filter_t *f, const ox_filter_par_t *p, float *buf, float 
 OX_HOT void ox_filter_render(ox_filter_t *f, const ox_filter_par_t *p, float *buf)
 {
     float g = f->g < 0.0f ? p->g : f->g;
-    if (p->four && p->xpander)
-        four(f, p, buf, g, p->g, 1u);
-    else if (p->four)
-        four(f, p, buf, g, p->g, 0u);
+    if (p->four) {                      /* the stage's step c = g / (1 + g) moves by more than 0.03 */
+        const float by = ox_absf(p->g - g);
+        const uint32_t leap = by > 0.03f * (1.0f + g) * (1.0f + p->g) && p->reso > 0.0f;
+        if (p->xpander) {
+            if (leap) four(f, p, buf, g, p->g, 1u, 1u);
+            else four(f, p, buf, g, p->g, 1u, 0u);
+        } else {
+            if (leap) four(f, p, buf, g, p->g, 0u, 1u);
+            else four(f, p, buf, g, p->g, 0u, 0u);
+        }
+    }
     else
         two(f, p, buf, g, (p->g - g) * (1.0f / OX_CTL));
     f->g = p->g;

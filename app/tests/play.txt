@@ -1,0 +1,78 @@
+# The playable build in the host simulator (sh tests/run_tests.sh)
+wait 600
+expect patch -1
+expect voices 0
+shot init.png
+wav play.wav
+key 7 down 100
+wait 300
+expect voices 1
+expect peak_db_min -40
+key 7 up
+wait 400
+expect voices 0
+# a chord of the first bank's first patch, then the rest of a bank's walk
+turn PRESET 1
+wait 50
+expect patch 0
+turn PRESET 1
+wait 50
+expect patch 1
+key 0 down 90
+key 4 down 90
+key 7 down 90
+wait 300
+expect voices 3
+shot chord.png
+key 0 up
+key 4 up
+key 7 up
+spin SELECT 1
+wait 50
+expect patch 120
+spin PRESET -121
+wait 50
+expect patch 619
+spin K1 -5
+wait 50
+shot long.png
+# OCT moved while a key is held: its note still ends
+tap HOME
+wait 50
+key 3 down 100
+wait 50
+tap OCT+
+expect octave 1
+key 3 up
+wait 500
+expect voices 0
+# MIDI: sustain holds a note after its key, the wheel bends, all notes off ends them
+midi 90 3C 64
+midi B0 40 7F
+midi 80 3C 00
+wait 300
+expect voices 1
+midi E0 7F 7F
+wait 100
+midi E0 00 40
+midi B0 40 00
+wait 400
+expect voices 0
+# the dearest patch: 12 voices, all of them in time, and they end
+peakreset
+tap GLO
+wait 50
+tap PLAY
+wait 2500
+expect voices 12
+expect left 0
+expect peak_db_max 0
+expect peak_db_min -30
+shot test.png
+tap PLAY
+wait 500
+expect voices 0
+wavstop
+listen
+wait 100
+said OB-X FM-1

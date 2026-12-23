@@ -16,6 +16,9 @@ mkdir -p build/patch     # the record and the factory banks (OB-Xf's own files: 
 cc -std=c99 -O2 -Wall -Wextra -Werror -Wdouble-promotion -Wconversion -pedantic -Iapp/patch -Iapp/patch/gen \
    tests/patch_test.c app/patch/ox_patch.c app/patch/gen/ox_params.c app/patch/gen/ox_factory.c -o build/patch/patch_test
 build/patch/patch_test
+cc -std=c99 -O2 -Wall -Wextra -Werror -Wdouble-promotion -Wconversion -pedantic -Iapp/dsp -Iapp/patch -Iapp/patch/gen \
+   tests/synth_test.c app/dsp/*.c app/patch/*.c app/patch/gen/*.c -lm -o build/patch/synth_test
+build/patch/synth_test
 for t in app/tests/*.txt; do
     echo "== $t"
     app/build/host/obxfm1_host "$t" app/build/host

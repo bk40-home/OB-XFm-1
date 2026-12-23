@@ -140,7 +140,7 @@ OX_INLINE void triangle(float *fix, uint32_t at, float x, float d, uint32_t sr, 
  *         block, 15 frames late; oscillator 2: the same, read */
 typedef struct { float sf[OX_CTL], pm[OX_CTL]; } cross_t;
 
-OX_INLINE void wave(ox_wave_t *w, uint32_t pos, float inc, float pw_to, float jit, uint32_t *rng, float *out,
+OX_INLINE void wave(ox_wave_t *w, uint32_t pos, float inc, float bow, float pw_to, float jit, uint32_t *rng, float *out,
                     const uint32_t kind, const uint32_t first, cross_t *xs)
 {
     float ph = w->ph, i1 = w->inc, pw = w->pw;
@@ -151,6 +151,7 @@ OX_INLINE void wave(ox_wave_t *w, uint32_t pos, float inc, float pw_to, float ji
     float *fix = w->fix + pos, *dl = w->dl;
     uint32_t r = *rng, high = w->high;
     int32_t i;
+    i1 += bow;
     for (i = 0; i < OX_CTL; i++) {
         float d, v, sf = 0.0f, was = pw;
         uint32_t sr = 0;
@@ -192,15 +193,43 @@ OX_INLINE void wave(ox_wave_t *w, uint32_t pos, float inc, float pw_to, float ji
     *rng = r;
 }
 
-OX_INLINE void wave_kind(ox_wave_t *w, uint32_t pos, float inc, float pw, float jit, uint32_t *rng, float *out,
+OX_INLINE void wave_kind(ox_wave_t *w, uint32_t pos, float inc, float bow, float pw, float jit, uint32_t *rng, float *out,
                          uint32_t kind, const uint32_t first, cross_t *xs)
 {
     switch (kind) {
-    case 0: wave(w, pos, inc, pw, jit, rng, out, 0u, first, xs); break;
-    case OX_SAW: wave(w, pos, inc, pw, jit, rng, out, OX_SAW, first, xs); break;
-    case OX_PULSE: wave(w, pos, inc, pw, jit, rng, out, OX_PULSE, first, xs); break;
-    default: wave(w, pos, inc, pw, jit, rng, out, OX_SAW | OX_PULSE, first, xs); break;
+    case 0: wave(w, pos, inc, bow, pw, jit, rng, out, 0u, first, xs); break;
+    case OX_SAW: wave(w, pos, inc, bow, pw, jit, rng, out, OX_SAW, first, xs); break;
+    case OX_PULSE: wave(w, pos, inc, bow, pw, jit, rng, out, OX_PULSE, first, xs); break;
+    default: wave(w, pos, inc, bow, pw, jit, rng, out, OX_SAW | OX_PULSE, first, xs); break;
     }
+}
+
+/* Pink: a number that changes every frame and ten that change every 2nd, 4th .. 1024th (Phil Burk's method, from OB-Xf's
+ * Noise.h), so two draws a frame. Red: white summed, turned back at +-1. Returns the last number drawn */
+static __attribute__((noinline)) uint32_t colored(ox_osc_t *o, uint32_t color, uint32_t r, float *nz)
+{
+    uint32_t last = r, i;
+    for (i = 0; i < OX_CTL; i++) {
+        if (color == OX_RED) {
+            float s = o->red + (float)(int32_t)r * (WHITE * 0.05f);
+            o->red = s = s > 1.0f ? 2.0f - s : s < -1.0f ? -2.0f - s : s;
+            nz[i] = s;
+        } else {
+            const uint32_t at = o->row_at = (o->row_at + 1u) & 1023u;
+            if (at) {
+                uint32_t k = 0;
+                const int32_t v = (int32_t)r >> 8;
+                while (!(at >> k & 1u)) k++;
+                o->sum += v - o->row[k];
+                o->row[k] = v;
+                r = r * LCG_A3 + LCG_C3;
+            }
+            nz[i] = (float)(o->sum + ((int32_t)r >> 8)) * (1.0f / 92274688.0f);     /* 11 x 2^23 */
+        }
+        last = r;
+        r = r * LCG_A3 + LCG_C3;
+    }
+    return last;
 }
 
 OX_HOT void ox_osc_render(ox_osc_t *o, const ox_osc_par_t *p, float *out)
@@ -218,34 +247,45 @@ OX_HOT void ox_osc_render(ox_osc_t *o, const ox_osc_par_t *p, float *out)
         cross_t now, late;
         const float xm = p->xmod;
         const uint32_t sync = p->sync;
-        wave_kind(&o->w1, pos, p->inc1, p->pw1, jit, &r1, o1, p->wave1, 1u, &now);
+        wave_kind(&o->w1, pos, p->inc1, p->bow1, p->pw1, jit, &r1, o1, p->wave1, 1u, &now);
         for (i = 0; i < OX_CTL; i++) {  /* into the rings, and out 15 late */
             o->sf[i] = sync ? now.sf[i] : -1.0f;
             o->pm[i] = o1[i] * xm;
             late.sf[i] = i < OX_CTL - 1 ? o->sf[i + 1] : o->sf[0];
             late.pm[i] = xm != 0.0f ? ox_exp2_quick(i < OX_CTL - 1 ? o->pm[i + 1] : o->pm[0]) : 1.0f;
         }
-        wave_kind(&o->w2, pos, p->inc2, p->pw2, jit, &r2, out, p->wave2, 0u, &late);
+        wave_kind(&o->w2, pos, p->inc2, p->bow2, p->pw2, jit, &r2, out, p->wave2, 0u, &late);
     } else {
-        wave_kind(&o->w1, pos, p->inc1, p->pw1, jit, &r1, o1, p->wave1, 1u, 0);
-        wave_kind(&o->w2, pos, p->inc2, p->pw2, jit, &r2, out, p->wave2, 0u, 0);
+        wave_kind(&o->w1, pos, p->inc1, p->bow1, p->pw1, jit, &r1, o1, p->wave1, 1u, 0);
+        wave_kind(&o->w2, pos, p->inc2, p->bow2, p->pw2, jit, &r2, out, p->wave2, 0u, 0);
         for (i = 0; i < OX_CTL; i++)
             o->sf[i] = -1.0f;
     }
     {
-        const float m1 = 3.0f * p->mix1, m2 = 3.0f * p->mix2, rg = 3.0f * p->ring, nz = 3.0f * WHITE * (p->noise + 0.0006f);
+        const float lv = 3.0f * p->level, m1 = lv * p->mix1, m2 = lv * p->mix2, rg = lv * p->ring, nl = lv * (p->noise + 0.0006f);
         const float b = o1[0];
-        uint32_t last = r3;
-        x1[0] = b;
-        for (i = 0; i < OX_CTL; i++) {
-            float a, c = out[i];
-            if (i < OX_CTL - 1) { a = x1[i + 1]; x1[i + 1] = o1[i + 1]; }
-            else a = b;
-            out[i] = a * (m1 + c * rg) + c * m2 + (float)(int32_t)r3 * nz;
-            last = r3;
-            r3 = r3 * LCG_A3 + LCG_C3;
+        if (p->color != OX_WHITE) {
+            float nz[OX_CTL];
+            r3 = colored(o, p->color, r3, nz);
+            for (i = 0; i < OX_CTL; i++)
+                out[i] = out[i] * m2 + nz[i] * nl + (i < OX_CTL - 1 ? x1[i + 1] : b) * (m1 + out[i] * rg);
+            for (i = 0; i < OX_CTL; i++)
+                x1[i] = o1[i];
+        } else {
+            const float nz = WHITE * nl;
+            uint32_t last = r3;
+            x1[0] = b;
+            for (i = 0; i < OX_CTL; i++) {
+                float a, c = out[i];
+                if (i < OX_CTL - 1) { a = x1[i + 1]; x1[i + 1] = o1[i + 1]; }
+                else a = b;
+                out[i] = a * (m1 + c * rg) + c * m2 + (float)(int32_t)r3 * nz;
+                last = r3;
+                r3 = r3 * LCG_A3 + LCG_C3;
+            }
+            r3 = last;
         }
-        o->rng = last;
+        o->rng = r3;
     }
     o->pos = (pos + OX_CTL) & 31u;
 }

@@ -5,13 +5,13 @@
   "author": "Kris Bishop",
   "license": "GPL-3.0-only",
   "tagline": "OB-Xf for the M-VAVE FM-1",
-  "description": "OB-Xf, the Surge Synth Team's open-source polysynth, on the M-VAVE FM-1. In development: this build measures the voice engine.",
+  "description": "OB-Xf, the Surge Synth Team's open-source polysynth, on the M-VAVE FM-1. In development: this build plays the factory patches without their LFOs and unison yet.",
   "tags": ["synth"],
   "source": "https://github.com/bk40-home/OB-XFm-1",
   "hardware": {
     "models": ["FM-1"],
     "flash": ["856014", "B36014"],
-    "features": ["usb-audio-in", "usb-audio-out", "second-core", "screen-reader"]
+    "features": ["usb-audio-in", "usb-audio-out", "second-core", "velocity", "pressure", "screen-reader"]
   },
   "credits": "Built from OB-Xf (Surge Synth Team), after OB-Xd by Vadim Filatov, on fm1-base and felucca-bsp."
 }

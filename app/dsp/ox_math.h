@@ -61,3 +61,23 @@ OX_INLINE float ox_atanf(float x)
     y = a > 2.41421356f ? 1.57079633f + ox_atan_s(-1.0f / a) : 0.785398163f + ox_atan_s((a - 1.0f) / (a + 1.0f));
     return x < 0.0f ? -y : y;
 }
+
+/* log2 x, x > 0 (a normal number): absolute error under 2e-7 */
+OX_INLINE float ox_log2f(float x)
+{
+    union { float f; int32_t i; } b;
+    int32_t e;
+    float s, z;
+    b.f = x;
+    e = (b.i - 0x3F3504F3) >> 23;       /* the mantissa in sqrt(1/2) .. sqrt(2) */
+    b.i -= e * (1 << 23);
+    s = (b.f - 1.0f) / (b.f + 1.0f);
+    z = s * s;
+    return (float)e + s * (2.88539008f + z * (0.961796694f + z * (0.577078016f + z * (0.412198583f + z * 0.320598898f))));
+}
+
+/* OB-Xf's logsc: 0..1 to lo..hi, bent by its rolloff; bend = log2(rolloff + 1) */
+OX_INLINE float ox_curve(float v, float lo, float hi, float rolloff, float bend)
+{
+    return (ox_exp2f(v * bend) - 1.0f) / rolloff * (hi - lo) + lo;
+}

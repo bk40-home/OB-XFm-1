@@ -54,7 +54,7 @@ static void osc(int w1, int w2, bool sync, float xm, float n1, float n2, float r
     o.osc1.pw = o.osc2.pw = 0.7f;
     std::fill(o.delay.pitch.dl.begin(), o.delay.pitch.dl.end(), n2 - 93.f);     // (else its first 15 frames play A4)
     p.inc1 = getPitch(n1 - 93.f) / 44100.f; p.inc2 = getPitch(n2 - 93.f) / 44100.f;
-    p.pw1 = p.pw2 = 0.7f; p.xmod = xm / 12.f; p.mix1 = .7f; p.mix2 = .6f; p.ring = ring; p.noise = .1f;
+    p.pw1 = p.pw2 = 0.7f; p.xmod = xm / 12.f; p.mix1 = .7f; p.mix2 = .6f; p.ring = ring; p.noise = .1f; p.level = 1.f;
     p.wave1 = w1; p.wave2 = w2; p.sync = sync;
     std::vector<float> a(N), b(N);
     for (float &s : a) s = o.ProcessSample();

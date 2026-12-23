@@ -1,0 +1,108 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
+/* Copyright (C) 2026 Kris Bishop (bk40-home) */
+/* app/dsp's synth on its own (sh tests/run_tests.sh): every factory patch stays finite and falls silent; the shares add up;
+ * the voices are given out as they should; the limiter's promises. Its sound against OB-Xf: sh tools/compare/run.sh */
+#include <math.h>
+#include <stdio.h>
+#include <string.h>
+#include "ox_factory.h"
+#include "ox_limit.h"
+#include "ox_synth.h"
+
+static int bad;
+#define CHECK(x) do { if (!(x)) { printf("synth_test: line %d: %s\n", __LINE__, #x); bad++; } } while (0)
+static ox_synth_t y, y2;
+static float a[512], b[512], c[512];
+
+static float block(ox_synth_t *s)
+{
+    float m = 0.0f;
+    ox_synth_begin(s, 256);
+    ox_synth_share(s, 0, 1, a, 0);
+    for (int i = 0; i < 512; i++) {
+        if (!isfinite(a[i])) return INFINITY;
+        if (fabsf(a[i]) > m) m = fabsf(a[i]);
+    }
+    return m;
+}
+static unsigned gated(void) { unsigned n = 0; for (unsigned i = 0; i < OX_VOICES; i++) n += y.voice[i].gated; return n; }
+static int yes(void) { return 1; }
+
+int main(void)
+{
+    ox_patch_t p;
+    float top = 0.0f;
+    int loudest = 0;
+    ox_synth_init(&y, 7);
+    for (int k = 0; k < OX_FACTORY_N; k++) {            /* patch after patch on one synth, as it is played */
+        ox_factory_get(&p, k);
+        ox_synth_patch(&y, &p);
+        for (unsigned i = 0; i < 6; i++) ox_synth_on(&y, 36 + 11 * i, 1.0f);
+        ox_synth_bend(&y, k & 1 ? 1.0f : -1.0f);
+        for (int t = 0; t < 60; t++) {
+            const float m = block(&y);
+            if (!(m < 8.0f)) { printf("synth_test: patch %d %s peaks at %g\n", k, p.name, (double)m); bad++; ox_synth_init(&y, 7); break; }
+            if (m > top) { top = m; loudest = k; }
+        }
+        ox_synth_release(&y);
+        CHECK(gated() == 0);
+    }
+    printf("synth_test: 6 notes of every patch, loudest %.2f (%d)\n", (double)top, loudest);
+
+    ox_patch_init(&p);                                  /* it falls silent by itself */
+    ox_synth_patch(&y, &p);
+    ox_synth_panic(&y);
+    ox_synth_on(&y, 60, 1.0f);
+    CHECK(block(&y) > 0.0f);
+    ox_synth_off(&y, 60);
+    for (int t = 0; t < 40; t++) block(&y);
+    CHECK(ox_synth_begin(&y, 256) == 0 && block(&y) == 0.0f);
+
+    p.q[OX_P_POLYPHONY] = 31;                           /* 12 at most; the oldest gives way */
+    ox_synth_patch(&y, &p);
+    for (unsigned i = 0; i < 13; i++) ox_synth_on(&y, 40 + i, 1.0f);
+    CHECK(gated() == 12);
+    for (unsigned i = 0; i < OX_VOICES; i++) CHECK(y.voice[i].note != 40);
+    ox_synth_on(&y, 45, 0.5f);                          /* a key again: its own voice */
+    CHECK(gated() == 12);
+    y2 = y;                                             /* two shares are the whole */
+    ox_synth_begin(&y, 256); ox_synth_begin(&y2, 256);
+    ox_synth_share(&y, 0, 1, a, 0);
+    ox_synth_share(&y2, 1, 2, c, 0); ox_synth_share(&y2, 0, 2, b, 0);
+    float d = 0.0f;
+    for (int i = 0; i < 512; i++) d = fmaxf(d, fabsf(a[i] - b[i] - c[i]));
+    CHECK(d < 1e-5f);
+    ox_synth_begin(&y, 256);                            /* no time: all left out, and counted */
+    ox_synth_share(&y, 1, 2, a, yes);
+    CHECK(y.left_out[1] == 6 && a[0] == 0.0f);
+    p.q[OX_P_POLYPHONY] = 0;                            /* one voice */
+    ox_synth_patch(&y, &p);
+    CHECK(gated() <= 1);
+    ox_synth_release(&y);
+    ox_synth_on(&y, 50, 1.0f); ox_synth_on(&y, 52, 1.0f);
+    CHECK(gated() == 1 && y.voice[0].note == 52);
+    ox_synth_pedal(&y, 1); ox_synth_off(&y, 52);        /* the pedal */
+    for (int t = 0; t < 40; t++) block(&y);
+    CHECK(block(&y) > 0.0f);
+    ox_synth_pedal(&y, 0);
+    for (int t = 0; t < 40; t++) block(&y);
+    CHECK(block(&y) == 0.0f);
+
+    ox_limit_t l;
+    ox_limit_init(&l);
+    for (int i = 0; i < 512; i++) a[i] = b[i] = 0.9f * sinf((float)i * 0.05f);
+    ox_limit_run(&l, a, 256, 0.94f);
+    CHECK(!memcmp(a, b, sizeof a));                     /* under the ceiling: the same bits */
+    top = 0.0f;
+    for (int t = 0; t < 40; t++) {
+        for (int i = 0; i < 512; i++) a[i] = 6.0f * sinf((float)(t * 512 + i) * 0.05f);
+        ox_limit_run(&l, a, 256, 0.94f);
+        for (int i = 0; i < 512; i++) top = fmaxf(top, fabsf(a[i]));
+    }
+    CHECK(top < 0.94f * 1.1f + 1e-4f);                  /* never past full scale (1.034 of it: clipped below) */
+    CHECK(l.gain < 0.17f);
+    for (int t = 0; t < 700; t++) { memset(a, 0, sizeof a); ox_limit_run(&l, a, 256, 0.94f); }
+    CHECK(l.gain == 1.0f);
+    if (!bad) printf("synth_test: ok (a voice %u bytes, the synth %u)\n", (unsigned)sizeof(ox_voice_t), (unsigned)sizeof y);
+    return bad != 0;
+}
