@@ -1,0 +1,27 @@
+# The site's and the hub's pictures of the screen, app/site/img (sh tools/site_pictures.sh)
+wait 1200
+spin PRESET 304
+wait 100
+key 0 down 100
+key 7 down 90
+key 12 down 90
+key 16 down 90
+wait 2600
+shot home.png
+tap SEL
+wait 200
+shot filter.png
+tap FX
+turn K2 60
+turn K3 40
+turn K4 60
+wait 1000
+shot effects.png
+tap ARP
+press ARP
+wait 600
+release ARP
+turn K1 2
+turn K3 1
+wait 2600
+shot arp.png

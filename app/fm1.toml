@@ -1,4 +1,5 @@
 # OB-X FM-1's build settings (base/tools/build.py lists every key)
+title = "OB-X FM-1"             # what people see (firmware.json, for the hub)
 name = "OBXFM1"                # the build's file names: obxfm1.fwsc
 id_prefix = "FM-1_9682"        # package identity (free on the hub, Kris 22 Dec 2026): dev FM-1_968200, releases FM-1_9682XXYYZZ
 usb_manufacturer = "bk40-home"
@@ -18,7 +19,10 @@ font_trim = true               # the fonts' lit boxes only: the same pixels, hal
 licence = "GPL-3.0-only"
 tagline = "OB-Xf for the M-VAVE FM-1"
 repo = "https://github.com/bk40-home/OB-XFm-1"
-credits = "Built from OB-Xf (Surge Synth Team), after OB-Xd by Vadim Filatov, on fm1-base and felucca-bsp."
+site = "https://bk40-home.github.io/OB-XFm-1/"             # tools/build_site.sh, .github/workflows/pages.yml
+install = "https://bk40-home.github.io/OB-XFm-1/install/"
+screenshot = "app/site/img/home.png"                       # tools/site_pictures.sh
+credits = "Built from OB-Xf (Surge Synth Team), after OB-Xd by Vadim Filatov, on fm1-base and felucca-bsp. Effects, sequencer and arpeggiator from JT-80x0; the arpeggiator after Skiff and Felucca, the plate reverb after hexefx (Piotr Zapart)."
 author = "Kris Bishop"
-description = "OB-Xf, the Surge Synth Team's open-source polysynth, on the M-VAVE FM-1. 620 factory patches, eight banks of your own, every parameter on the panel, and a patch library page that opens OB-Xf and OB-Xd files."
-tags = ["synth"]
+description = "OB-Xf, the Surge Synth Team's open-source polysynth, on the M-VAVE FM-1. Twelve voices, 620 factory patches and eight banks of your own, every parameter on the panel, chorus, delay and plate reverb, a one-track sequencer and an arpeggiator; in the browser, OB-Xf's panel and a patch library that opens OB-Xf and OB-Xd files."
+tags = ["synth", "sequencer"]

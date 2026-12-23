@@ -10,8 +10,8 @@ OB-Xf at `d7b28e5` (22 Dec 2026), on fm1-base at `f5a9d4f`. Signed off 22 Dec 20
 | 4 Modulation and voices (done) | LFOs, vibrato, voice variation, portamento, unison (with a UNI MAX setting), priority, legato |
 | 5 Screens (done) | Pages, HOME, bank browser, SAVE, favourites, tempo and MIDI clock, Bluetooth MIDI |
 | 6 Web (done) | Patch library with `.fxp` and OB-Xd import; OB-Xf's panel with its simulator and its link to the FM-1; Edit and Keep between them |
-| **After 6** (signed off 23 Dec 2026) | B1 the patch list (done), F1 / F2 chorus, delay, reverb (global; done), S1 the sequencer (done), A1 JT-80x0's arpeggiator in place of S2's clips (Kris, 23 Dec), W1 the web panel has them |
-| **7 Release** | |
+| **After 6** (signed off 23 Dec 2026) | B1 the patch list (done), F1 / F2 chorus, delay, reverb (global; done), S1 the sequencer (done), A1 JT-80x0's arpeggiator in place of S2's clips (Kris, 23 Dec), W1 dropped: effects, sequencer and arpeggiator stay on the FM-1 only (Kris, 23 Dec) |
+| **7 Release** (ready, 23 Dec) | `release.yml` builds, tests and signs the package on a tag; `pages.yml` puts up the site: install page, panel, library |
 
 Not ported: HQ (2 x) mode, more than 12 voices. Later: effects and an arpeggiator as global extras, off by default.
 

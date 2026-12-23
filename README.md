@@ -3,11 +3,11 @@
 [OB-Xf](https://github.com/surge-synthesizer/OB-Xf), the Surge Synth Team's open-source polysynth, on the M-VAVE FM-1.
 Built on [fm1-base](https://github.com/charlesvestal/fm1-base). GPL-3.0-only (`LICENSING.md`).
 
-**Status: stage 6 of 7 done; the release is next.** The 620 factory patches with all of OB-Xf's voice (12 voices at most, on two cores), every parameter
-on the panel, eight banks of your own, Bluetooth MIDI, and two web pages: a patch library, and OB-Xf's panel, which plays the firmware in the browser or,
+**[Install](https://bk40-home.github.io/OB-XFm-1/install/)** from Chrome or Edge, or see [the site](https://bk40-home.github.io/OB-XFm-1/). The 620 factory patches with all of OB-Xf's voice (12 voices at most, on two cores), every parameter
+on the panel, eight banks of your own, chorus, delay and reverb, a sequencer and an arpeggiator, Bluetooth MIDI, and two web pages: a patch library, and OB-Xf's panel, which plays the firmware in the browser or,
 linked, the FM-1 itself. The plan: `docs/design/plan.md`.
 
-> **Before the first install of this build:** it keeps its banks and settings in the part of the flash that M-Vsynth2, JT-80x0 and
+> **Before the first install:** it keeps its banks and settings in the part of the flash that M-Vsynth2, JT-80x0 and
 > other firmwares use for theirs. Back up their banks first.
 
 ## Build and flash
@@ -19,6 +19,17 @@ It needs the JieLi toolchain and AC79 SDK where M-Vsynth2 has them.
 table beside the build before's and keeps it in `build/cpu`. `-Linked`: what the web panel's link costs (close the panel's page first).
 `-Now`: one line. `-Listen`: it stays on and takes readings asked for
 through `build/cpu/ask.txt` (`tools/cpu.py` lists the few words it knows). Once: `py -m pip install mido python-rtmidi`.
+
+## Making a release
+
+1. `.\flash.ps1`: tested, built, played.
+2. If the screens changed: `sh tools/site_pictures.sh`. If `run_tests.sh` says that `docs/words` lacks this build's words, copy them as it says.
+3. Commit, push, then push a tag `vX.Y` (`v1.0`; `v1.0-rc1` is a pre-release).
+
+`.github/workflows/release.yml` builds that commit on GitHub, runs the tests, signs the packages (the Firmware Hub's "Built from source") and publishes
+them: `obxfm1-X.Y.fwsc`, `obxfm1-X.Y.rfm1` for host apps such as RemoteFM1, the licences, `firmware.json`, `SHA256SUMS`. Then `pages.yml` puts up the
+site with that release's installer; it runs again on each push to `main`. Once: the repository public, and Settings > Pages > Source: GitHub Actions.
+Here: `sh build.sh --release X.Y`, then `sh tools/build_site.sh app/build/obxfm1-X.Y.fwsc X.Y build/site`.
 
 ## Playing it
 
@@ -126,6 +137,7 @@ app/          the firmware: app.c, fm1.toml (build settings)
 app/dsp/      the sound, no FM-1 code, builds anywhere: ox_osc, ox_filter, ox_env, ox_lfo (each on its own), ox_sound (a patch
               in the engine's units), ox_voice, ox_alloc (which voices a key gets), ox_synth (12 voices), ox_limit
 app/seq/      the sequencer and metronome: JT-80x0's (mv_*: M-vance's files), behind ox_seq
+app/site/     the site's front page and the pictures of the screen (tools/site_pictures.sh)
 app/fx/       the effects: JT-80x0's chorus, delay and plate (mv_*: M-vance's files), behind ox_fx
 app/patch/    OB-Xf's parameters, the patch record, the factory banks, the user banks in flash (docs/PATCHES.md)
 app/ui/       the pages (ox_pages: no FM-1 code), the screens, the settings, the panel; ox_library and ox_link: the web pages' messages
@@ -136,6 +148,6 @@ docs/panel/   the web panel: panel.js draws layout.json with OB-Xf's art, link.j
 library/      the library page's adapter (files, transfers) and its pretend FM-1; docs/library.html is built from them and fm1-kit
 docs/licences/ what the web pages are made of, and the licences' texts
 base/         fm1-base, a submodule (its own submodule: felucca-bsp)
-tools/        gen_blep.py (tables from OB-Xf), gen_knob.py (the knob's picture), cpu.py (the CPU figures over USB), gen_library_page.py, gen_panel.py (the web panel from OB-Xf's theme), build_sim.sh (its simulator), serve.py, patch/ (.fxp files), compare/ (our sound beside OB-Xf's own code)
+tools/        gen_blep.py (tables from OB-Xf), gen_knob.py (the knob's picture), cpu.py (the CPU figures over USB), gen_library_page.py, gen_panel.py (the web panel from OB-Xf's theme), build_sim.sh (its simulator), build_site.sh, site_pictures.sh, licences.sh (the site, its pictures, a release's licences), serve.py, patch/ (.fxp files), compare/ (our sound beside OB-Xf's own code)
 tests/        run_tests.sh: the patch record, the user banks with the power cut, the pages, the synth on its own, the simulator, the library page and the web panel's link against it, the two pages together
 ```

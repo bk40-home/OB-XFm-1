@@ -12,6 +12,9 @@ SUM=app/build/tests.ok
 NOW=$(cat app/*.c app/*.h app/*.toml app/words.tsv app/dsp/*.[ch] app/dsp/gen/*.h app/fx/*.[ch] app/seq/*.[ch] app/patch/*.[ch] app/patch/gen/*.[ch] app/ui/*.[ch] app/ui/gen/*.h app/web/emu/*.js app/tests/*.txt tests/*.sh tests/*.c tests/*.py tests/*.js tests/*.mjs tests/data/* library/*.js tools/cpu.py tools/gen_library_page.py tools/gen_panel.py tools/panel_words.c docs/panel/*.* docs/panel/sim/*.* tools/*sim*.sh tools/patch/*.py | cksum)
 [ "$1" != --all ] && [ -f "$SUM" ] && [ "$(cat "$SUM")" = "$NOW" ] && { echo "tests: nothing changed since they last passed"; exit 0; }
 python3 base/tools/build.py app --host > app/build.log 2>&1 || { cat app/build.log; exit 1; }
+for f in app/web/words/$(sed -n 's/^words: .*words\/\([0-9a-f]*\.json\).*/\1/p' app/build.log); do
+    [ -f "docs/words/${f##*/}" ] || echo "note: docs/words lacks this build's words (the screen reader's): cp $f docs/words/"
+done
 mkdir -p build/patch     # the record and the factory banks (OB-Xf's own files: sh tools/patch/check.sh)
 cc -std=c99 -O2 -Wall -Wextra -Werror -Wdouble-promotion -Wconversion -pedantic -Iapp/patch -Iapp/patch/gen \
    tests/patch_test.c app/patch/ox_patch.c app/patch/gen/ox_params.c app/patch/gen/ox_factory.c -o build/patch/patch_test

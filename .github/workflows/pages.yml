@@ -1,0 +1,59 @@
+# SPDX-License-Identifier: GPL-3.0-only
+# The site on GitHub Pages, around the latest release's package (tools/build_site.sh): front page, installer, panel, patch library.
+# Settings > Pages > Source: "GitHub Actions". Runs on every push to main, after a release (release.yml starts it: a release made with the
+# workflow's token starts nothing by itself), or by hand. Before the first release there is nothing to install, and it stops there.
+name: pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    outputs:
+      ready: ${{ steps.release.outputs.ready }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+      - name: The latest release's package
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag=$(gh release view --repo "$GITHUB_REPOSITORY" --json tagName --jq .tagName 2> /dev/null || true)
+          if [ -z "$tag" ]; then echo "no release yet: no site"; exit 0; fi
+          gh release download "$tag" --repo "$GITHUB_REPOSITORY" --pattern 'obxfm1-*.fwsc' --dir "$RUNNER_TEMP/release"
+          echo "version=${tag#v}" >> "$GITHUB_OUTPUT"
+          echo "ready=1" >> "$GITHUB_OUTPUT"
+      - name: The site
+        if: steps.release.outputs.ready
+        run: sh tools/build_site.sh "$RUNNER_TEMP/release/obxfm1-${{ steps.release.outputs.version }}.fwsc" "${{ steps.release.outputs.version }}" build/site
+      - uses: actions/upload-pages-artifact@v3
+        if: steps.release.outputs.ready
+        with:
+          path: build/site
+
+  deploy:
+    needs: build
+    if: needs.build.outputs.ready
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
