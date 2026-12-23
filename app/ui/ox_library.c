@@ -130,7 +130,7 @@ static int lib_sysex(const uint8_t *d, uint32_t n)  /* cmd, data, sum */
     return 1;
 }
 
-static void lib_service(uint32_t now)       /* each pass: a read's next slots, as many as go without a wait */
+static void lib_service(void)               /* each pass: a read's next slots, as many as go without a wait */
 {
     static uint8_t d[2u + LIB_REC7];
     while (lib.left && plat_sysex_room() >= sizeof d + 10u) {
@@ -141,5 +141,5 @@ static void lib_service(uint32_t now)       /* each pass: a read's next slots, a
         lib.slot++;
         lib.left--;
     }
-    if (lib.t && now - lib.t >= LIB_REST) lib_end();
+    if (lib.t && since(lib.t) >= LIB_REST) lib_end();
 }

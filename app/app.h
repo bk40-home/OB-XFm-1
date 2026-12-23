@@ -13,10 +13,10 @@
 int app_bt_on(void);
 
 /* the store: the panel's calibration (the platform's), Bluetooth's address, the settings, which place holds which user bank,
- * the effects' settings (ui/ox_effects.c)
+ * the effects' settings (ui/ox_effects.c), the sequencer's (ui/ox_sequencer.c)
  * (ui/ox_state.c, patch/ox_prog.h). The banks themselves are below, from 0x97000 */
-enum { OBJ_PANEL, OBJ_BLE, OBJ_SET, OBJ_BANKS, OBJ_FX, OBJ_NOBJ };
-#define APP_STORE_MAP {0xDC000u, 0xDE000u, 0xDA000u, 0xD8000u, 0xD6000u}
+enum { OBJ_PANEL, OBJ_BLE, OBJ_SET, OBJ_BANKS, OBJ_FX, OBJ_SEQ, OBJ_NOBJ };
+#define APP_STORE_MAP {0xDC000u, 0xDE000u, 0xDA000u, 0xD8000u, 0xD6000u, 0xD4000u}
 
 void app_init(void);
 void app_render(int32_t *lr, uint32_t n, uint32_t master_q12);

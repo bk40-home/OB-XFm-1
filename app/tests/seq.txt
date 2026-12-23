@@ -1,0 +1,119 @@
+# The sequencer: REC with a count-in, the loop, its pages, TRANSPOSE, CLEAR, a MIDI START, nothing written while it runs (sh tests/run_tests.sh)
+wait 1200
+expect seqrun 0
+wav seq.wav
+# an Init-like patch would do; the first factory bass is here. SEQ: the pages, round
+tap SEQ
+wait 100
+expect view 43
+shot seq_empty.png
+tap SEQ
+wait 100
+expect view 44
+shot seq_click.png
+tap SEQ
+wait 50
+expect view 43
+# REC from stopped: a bar's count (2 s at 120), then it runs. Three keys
+tap REC
+wait 200
+expect seqarm 1
+expect seqrun 0
+expect seqcount >0
+shot seq_count.png
+wait 1900
+expect seqrun 1
+expect seqcount 0
+key 0 down 100
+wait 200
+key 0 up
+wait 300
+key 3 down 90
+wait 400
+key 3 up
+wait 200
+key 7 down 90
+key 10 down 90
+wait 300
+key 7 up
+key 10 up
+wait 100
+expect seqevents 8
+shot seq_rec.png
+# REC again: it only plays; the notes come round by themselves
+tap REC
+wait 50
+expect seqarm 0
+expect seqrun 1
+wait 2500
+expect voices >0
+shot seq_play.png
+# a setting changed meanwhile is written only once it has stopped and is silent
+turn K1 1
+wait 50
+expect seqlen 3
+turn K1 -1
+wait 5000
+expect unsaved 1
+# TRANSPOSE: the key does not play, it moves the line (root F3, the key F#4)
+turn K3 1
+wait 50
+expect seqroot 53
+key 13 down 100
+wait 50
+key 13 up
+expect seqshift 1
+shot seq_shift.png
+# PLAY stops it, wherever one is; nothing hangs
+tap HOME
+wait 50
+tap PLAY
+wait 2500
+expect seqrun 0
+expect voices 0
+wait 8000
+expect unsaved 0
+# MIDI: START waits for the clock and keeps to it; STOP
+midi FA
+wait 300
+expect seqrun 1
+expect seqtick 0
+clock 49 21
+wait 30
+expect seqtick >190
+expect seqtick <198
+midi FC
+wait 50
+expect seqrun 0
+# held REC asks, another button leaves it, REC clears
+press REC
+wait 1200
+release REC
+wait 50
+expect seqevents 8
+tap HOME
+wait 50
+press REC
+wait 1200
+release REC
+wait 100
+tap REC
+wait 100
+expect seqevents 0
+expect seqrun 0
+# the CPU test stops it
+tap REC
+wait 2500
+expect seqrun 1
+sysex F0 7D 4F 58 02 01 F7
+wait 300
+expect seqrun 0
+expect seqarm 0
+sysex F0 7D 4F 58 02 00 F7
+wait 1500
+# settings over a power-off
+reboot
+wait 1500
+expect seqlen 2
+expect seqevents 0
+wavstop

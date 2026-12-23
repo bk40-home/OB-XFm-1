@@ -52,14 +52,14 @@ static void fx_load(void)
 static void fx_service(uint32_t now)        /* saved as the settings are; a FREEZE is not kept over a power-off */
 {
     uint8_t freeze;
-    if (!fx_t0 || now - fx_t0 < 4000u || sounding()) return;
+    if (!fx_t0 || since(fx_t0) < 4000u || sounding()) return;
     freeze = fxs.v[OX_FX_FREEZE];
     fxs.v[OX_FX_FREEZE] = 0;
     fx_t0 = plat_store_save(OBJ_FX, &fxs, sizeof fxs) == 0 ? 0u : now | 1u;
     fxs.v[OX_FX_FREEZE] = freeze;
 }
 
-static uint32_t fx_id(uint32_t k) { return ui.view >= V_FX && ui.view < V_END ? FX_PAGE[ui.view - V_FX].id[k & 3u] : OX_NONE; }
+static uint32_t fx_id(uint32_t k) { return ui.view >= V_FX && ui.view < V_SEQ ? FX_PAGE[ui.view - V_FX].id[k & 3u] : OX_NONE; }
 static const char *fx_label(uint32_t id)
 {
     static const char *const MIX[4] = {"ALL", "CHORUS", "DELAY", "REVERB"};

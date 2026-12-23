@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* Copyright (C) 2026 Kris Bishop (bk40-home) */
 /* The panel: keys, buttons and knobs to the state. Main loop only. */
-static const uint8_t SECTION_BTN[OX_NSECTIONS] = {B_LFO, B_EDIT, B_ENV, B_SEL, B_GLO, B_FX};
+static const uint8_t SECTION_BTN[OX_NSECTIONS] = {B_LFO, B_EDIT, B_ENV, B_SEL, B_GLO, B_FX, B_SEQ};
 static struct {
     uint32_t keys, btn;
     int32_t octave;
@@ -56,7 +56,7 @@ static void program(int32_t by)             /* PRESET: the list's next, on every
 static int32_t step(int32_t v, int32_t e, int32_t lo, int32_t hi) { return clamp(v + e, lo, hi); }
 static void knob(uint32_t k, int32_t e, int fine)
 {
-    const uint32_t id = ui.view == V_KNOBS ? OX_NONE : knob_id(k), rest = k == ui.col && ui.col_t ? plat_ms() - ui.col_t : 1000u;
+    const uint32_t id = ui.view == V_KNOBS ? OX_NONE : knob_id(k), rest = k == ui.col && ui.col_t ? since(ui.col_t) : 1000u;
     char v[OX_TEXT + 4];
     ui.col = k;
     ui.col_t = plat_ms() | 1u;
@@ -67,7 +67,7 @@ static void knob(uint32_t k, int32_t e, int fine)
         say_knob(ox_name[id], v);
         return;
     }
-    if (ui.view >= V_FX) { fx_turn(k, e, fine ? 1 : rest < 35u ? 3 : rest < 70u ? 2 : 1); return; }
+    if (ui.view >= V_FX) { (ui.view >= V_SEQ ? sq_turn : fx_turn)(k, e, fine ? 1 : rest < 35u ? 3 : rest < 70u ? 2 : 1); return; }
     switch (ui.view) {
     case V_KNOBS: {
         const int32_t n = step(ox_place(patch.home[k]), e, -1, OX_NPARAM - 2);
@@ -129,13 +129,14 @@ static void section(uint32_t s)             /* its last page; pressed again, the
     do v = v + 1u < V_END ? v + 1u : V_PAGE; while (section_of(v) != s);
     view_set(v);
 }
-#define UNUSED (1u << B_ARP | 1u << B_SEQ | 1u << B_PLAY | 1u << B_REC)
+#define UNUSED (1u << B_ARP)
 static void buttons(uint32_t btn)
 {
-    const uint32_t down = btn & ~in.btn, octs = 1u << B_OCTDN | 1u << B_OCTUP;
+    const uint32_t down = btn & ~in.btn, up = in.btn & ~btn, octs = 1u << B_OCTDN | 1u << B_OCTUP;
     uint32_t s, pinned = 0;
     in.btn = btn;
-    if (down & ~octs && br_over()) { ui.br_over = 0; pinned = 1; }
+    sq_buttons(down, up);
+    if (down & ~(octs | 1u << B_PLAY | 1u << B_REC) && br_over()) { ui.br_over = 0; pinned = 1; }
     if (down & octs) {
         if ((btn & octs) == octs) { in.octave = 0; send(NOTES_END, 0, 0); app_say("ALL NOTES OFF", 0); }
         else {
@@ -160,7 +161,7 @@ static void buttons(uint32_t btn)
 
 static void input(void)
 {
-    const uint32_t used = ~UNUSED;
+    const uint32_t used = ~(UNUSED | 1u << B_PLAY | 1u << B_REC);
     const uint32_t s = section_of(ui.view), pc = midi_pc;
     int32_t e;
     uint32_t k, lit;
@@ -182,5 +183,5 @@ static void input(void)
         else knob(ui.view == V_SAVE ? 3u : ui.view == V_CPU ? 0u : ui.col, e, 1);
     }
     lit = s < OX_NSECTIONS ? 1u << SECTION_BTN[s] : 1u << (ui.view == V_SAVE ? B_SAVE : B_HOME);
-    plat_lights((in.btn & used) | lit, in.keys, used & ((1u << NB) - 1u), 0, 2);
+    plat_lights((in.btn & used) | lit | sq_lights(), in.keys, used & ((1u << NB) - 1u), 0, 2);
 }

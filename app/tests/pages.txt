@@ -1,4 +1,4 @@
-# Every view once, by ALGORITHM, with a picture of each (sh tests/run_tests.sh; app/build/host/v*.png). 37 to 42: the effects', before GLO's
+# Every view once, by ALGORITHM, with a picture of each (sh tests/run_tests.sh; app/build/host/v*.png). 37 to 42: the effects', before GLO's; 43, 44 the sequencer's
 wait 1500
 expect view 0
 key 7 down 100
@@ -164,6 +164,14 @@ turn ALGO 1
 wait 120
 expect view 34
 shot v34.png
+turn ALGO 1
+wait 120
+expect view 43
+shot v43.png
+turn ALGO 1
+wait 120
+expect view 44
+shot v44.png
 key 7 up
 wait 200
 turn ALGO 1
@@ -171,7 +179,7 @@ wait 50
 expect view 0
 turn ALGO -1
 wait 50
-expect view 34
+expect view 44
 tap HOME
 wait 50
 expect view 0

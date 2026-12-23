@@ -9,7 +9,7 @@
 set -e
 cd "$(dirname "$0")/.."
 SUM=app/build/tests.ok
-NOW=$(cat app/*.c app/*.h app/*.toml app/words.tsv app/dsp/*.[ch] app/dsp/gen/*.h app/fx/*.[ch] app/patch/*.[ch] app/patch/gen/*.[ch] app/ui/*.[ch] app/ui/gen/*.h app/web/emu/*.js app/tests/*.txt tests/*.sh tests/*.c tests/*.py tests/*.js tests/*.mjs tests/data/* library/*.js tools/cpu.py tools/gen_library_page.py tools/gen_panel.py tools/panel_words.c docs/panel/*.* docs/panel/sim/*.* tools/*sim*.sh tools/patch/*.py | cksum)
+NOW=$(cat app/*.c app/*.h app/*.toml app/words.tsv app/dsp/*.[ch] app/dsp/gen/*.h app/fx/*.[ch] app/seq/*.[ch] app/patch/*.[ch] app/patch/gen/*.[ch] app/ui/*.[ch] app/ui/gen/*.h app/web/emu/*.js app/tests/*.txt tests/*.sh tests/*.c tests/*.py tests/*.js tests/*.mjs tests/data/* library/*.js tools/cpu.py tools/gen_library_page.py tools/gen_panel.py tools/panel_words.c docs/panel/*.* docs/panel/sim/*.* tools/*sim*.sh tools/patch/*.py | cksum)
 [ "$1" != --all ] && [ -f "$SUM" ] && [ "$(cat "$SUM")" = "$NOW" ] && { echo "tests: nothing changed since they last passed"; exit 0; }
 python3 base/tools/build.py app --host > app/build.log 2>&1 || { cat app/build.log; exit 1; }
 mkdir -p build/patch     # the record and the factory banks (OB-Xf's own files: sh tools/patch/check.sh)
@@ -21,6 +21,8 @@ cc -std=c99 -O2 -Wall -Wextra -Werror -Wdouble-promotion -Wconversion -pedantic 
 build/patch/synth_test
 cc -std=c99 -O2 -Wall -Wextra -Werror -Wdouble-promotion -pedantic -DMV_POOL= -DMV_DLY_MS=900u -Iapp/fx -Iapp/dsp \
    tests/fx_test.c app/fx/*.c app/dsp/ox_limit.c -lm -o build/patch/fx_test
+cc -std=c99 -O2 -Wall -Wextra -Werror -Wdouble-promotion -pedantic -Iapp/seq tests/seq_test.c app/seq/*.c -lm -o build/patch/seq_test
+build/patch/seq_test
 build/patch/fx_test
 cc -std=c99 -O2 -Wall -Wextra -Werror -Wdouble-promotion -Wconversion -pedantic -Iapp/patch -Iapp/patch/gen \
    tests/prog_test.c app/patch/*.c app/patch/gen/*.c -o build/patch/prog_test

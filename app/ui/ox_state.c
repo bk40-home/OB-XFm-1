@@ -3,6 +3,9 @@
 /* What the player has: the settings, the program and its patch, the banks in flash, the view. Part of the unity build; the main
  * loop's own (what the render needs of it goes through app.c's send, patch_send, tempo_set, uni_max, midi_ch). */
 
+/* ms since t. A time is kept as plat_ms() | 1 (0 says none), so it can lie one ahead: that is 0, not 2^32 - 1 */
+static uint32_t since(uint32_t t) { const uint32_t d = plat_ms() - t; return d > 0x80000000u ? 0u : d; }
+
 /* ---- the flash (docs/PATCHES.md): the banks' nine places, then the store's objects (app.h) */
 #define BANKS_AT PLAT_DATA_LO
 _Static_assert(BANKS_AT + OX_PROG_BYTES <= 0xD8000u, "the banks run into the store");
@@ -56,14 +59,14 @@ static void bt_set(int on)
 }
 static void set_service(uint32_t now)
 {
-    if (!set_t0 || now - set_t0 < 4000u || sounding()) return;
+    if (!set_t0 || since(set_t0) < 4000u || sounding()) return;
     set_t0 = plat_store_save(OBJ_SET, &set, sizeof set) == 0 ? 0u : now | 1u;      /* (else again in 4 s) */
 }
 
-/* ---- the views, in ALGORITHM's order: HOME, the patch's pages, GLO's own; then the two that are not in the walk; and the effects' pages,
- * which ALGORITHM has before GLO's, by the buttons' places */
+/* ---- the views, in ALGORITHM's order: HOME, the patch's pages, GLO's own; then the two that are not in the walk; and the effects' and the
+ * sequencer's, which ALGORITHM has before GLO's and after them, by the buttons' places */
 #define NFX 6u
-enum { V_HOME, V_PAGE, V_KNOBS = V_PAGE + OX_NPAGES, V_GLOBAL1, V_GLOBAL2, V_CPU, V_BANK, V_SAVE, V_FX, V_END = V_FX + NFX };
+enum { V_HOME, V_PAGE, V_KNOBS = V_PAGE + OX_NPAGES, V_GLOBAL1, V_GLOBAL2, V_CPU, V_BANK, V_SAVE, V_FX, V_SEQ = V_FX + NFX, V_CLICK, V_END };
 static struct {
     uint32_t view;
     uint32_t last[OX_NSECTIONS];            /* the view a section showed last */
@@ -83,16 +86,16 @@ static struct {
 
 static uint32_t section_of(uint32_t view)
 {
-    return view >= V_PAGE && view < V_KNOBS ? ox_page[view - V_PAGE].section : view >= V_KNOBS && view <= V_CPU ? OX_S_GLO : view >= V_FX ? OX_S_FX : OX_NSECTIONS;
+    return view >= V_PAGE && view < V_KNOBS ? ox_page[view - V_PAGE].section : view >= V_KNOBS && view <= V_CPU ? OX_S_GLO : view >= V_SEQ ? OX_S_SEQ : view >= V_FX ? OX_S_FX : OX_NSECTIONS;
 }
 static uint32_t walk(uint32_t view, int32_t by)     /* ALGORITHM's steps from a view, round */
 {
-    const int32_t n = V_CPU + 1 + (int32_t)NFX;
+    const int32_t n = V_CPU + 1 + (int32_t)NFX + V_END - V_SEQ;
     int32_t glo = V_PAGE, at;
     while (section_of((uint32_t)glo) != OX_S_GLO) glo++;
-    at = view >= V_FX ? (int32_t)view - V_FX + glo : (int32_t)view < glo ? (int32_t)view : (int32_t)view + (int32_t)NFX;
+    at = view >= V_SEQ ? n - V_END + (int32_t)view : view >= V_FX ? (int32_t)view - V_FX + glo : (int32_t)view < glo ? (int32_t)view : (int32_t)view + (int32_t)NFX;
     at = ((at + by) % n + n) % n;
-    return (uint32_t)(at < glo ? at : at < glo + (int32_t)NFX ? at - glo + V_FX : at - (int32_t)NFX);
+    return (uint32_t)(at >= n - V_END + V_SEQ ? at - n + V_END : at < glo ? at : at < glo + (int32_t)NFX ? at - glo + V_FX : at - (int32_t)NFX);
 }
 static uint32_t knob_id(uint32_t k)         /* the parameter under knob k, OX_NONE none */
 {
@@ -101,7 +104,7 @@ static uint32_t knob_id(uint32_t k)         /* the parameter under knob k, OX_NO
     if (ui.view != V_HOME && ui.view != V_KNOBS) return OX_NONE;
     return ox_place(patch.home[k]) >= 0 ? patch.home[k] : DEF[k];
 }
-static int hot(uint32_t k) { return k == ui.col && ui.col_t && plat_ms() - ui.col_t < 1500u; }
+static int hot(uint32_t k) { return k == ui.col && ui.col_t && since(ui.col_t) < 1500u; }
 static int hot_in(uint32_t a, uint32_t b)
 {
     const uint32_t id = ui.col < 4u && hot(ui.col) ? knob_id(ui.col) : OX_NONE;
@@ -240,7 +243,7 @@ static void br_hear(br_sound_t *to)
 }
 static void br_keep(void)                   /* before a step loads */
 {
-    if (ui.br_side != 1u || ui.edited || plat_ms() - ui.br_t > 30000u) br_hear(&br_other);
+    if (ui.br_side != 1u || ui.edited || since(ui.br_t) > 30000u) br_hear(&br_other);
     ui.br_side = 1;
     ui.br_t = plat_ms();
 }
@@ -260,7 +263,7 @@ static void br_swap(uint32_t side)
     if (ui.br_pos < 0) ui.br_pos = pos;
     app_say(side == 2u ? "BEFORE:" : "NOW:", patch.name);
 }
-static int br_over(void) { return ui.br_over && plat_ms() - ui.br_over < 2000u; }
+static int br_over(void) { return ui.br_over && since(ui.br_over) < 2000u; }
 static char *src_name(char *b)
 {
     return set.br_src == SRC_ALL ? put(b, "ALL") : set.br_src == SRC_FAVS ? put(b, "FAVS") : num(put(b, "U"), set.br_src - (uint32_t)SRC_USER + 1u);
@@ -342,6 +345,7 @@ static void test_set(uint32_t t)
     static ox_patch_t p PLAT_POOL;
     uint32_t i;
     if (t == ui.test) return;
+    if (t) ox_seq_play(&seq, 0);
     send(NOTES_END, 0, 0);
     ui.test = (uint8_t)t;
     peak_reset();

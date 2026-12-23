@@ -124,6 +124,9 @@ tap HOME
 wait 50
 tap SEQ
 wait 50
+expect view 43
+tap HOME
+wait 50
 expect view 0
 # source, category and patch are kept
 tap HOME

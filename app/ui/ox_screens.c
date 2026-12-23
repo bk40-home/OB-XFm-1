@@ -2,7 +2,7 @@
 /* Copyright (C) 2026 Kris Bishop (bk40-home) */
 /* The views, drawn from the state (ox_state.c) with the parts (ox_draw.c, ox_graph.c); and what the screen reader hears of
  * them. Nothing here changes anything the player has. Main loop only. */
-static const char *const SECTION[OX_NSECTIONS] = {"LFO", "EDIT", "ENV", "SEL", "GLO", "FX"};
+static const char *const SECTION[OX_NSECTIONS] = {"LFO", "EDIT", "ENV", "SEL", "GLO", "FX", "SEQ"};
 static uint32_t k_row[9];
 
 static uint32_t patch_key(void)
@@ -20,6 +20,7 @@ static uint32_t voice_bits(void)
 static const char *view_title(void)
 {
     if (ui.view >= V_PAGE && ui.view < V_KNOBS) return ox_page[ui.view - V_PAGE].title;
+    if (ui.view >= V_SEQ) return SQ_TITLE[ui.view - V_SEQ];
     if (ui.view >= V_FX) return FX_PAGE[ui.view - V_FX].title;
     return ui.view == V_KNOBS ? "HOME KNOBS" : ui.view == V_GLOBAL1 ? "GLOBAL 1" : ui.view == V_GLOBAL2 ? "GLOBAL 2" : ui.view == V_CPU ? "CPU" : APP_NAME;
 }
@@ -34,10 +35,10 @@ static void head(void)
 static void foot(void)
 {
     char r[24], *p = r;
-    if (ui.msg_t && plat_ms() - ui.msg_t < 2500u) { band_foot(ui.msg, T.accent, "", T.dim); return; }
+    if (ui.msg_t && since(ui.msg_t) < 2500u) { band_foot(ui.msg, T.accent, "", T.dim); return; }
     ui.msg_t = 0;
     if (plat_ble_connected()) p = put(p, "BT  ");
-    if (ox_fx_on() && ui.view < V_FX) p = put(p, "FX  ");
+    if (ox_fx_on() && (ui.view < V_FX || ui.view >= V_SEQ)) p = put(p, "FX  ");
     if (clock_on) p = put(p, "EXT ");
     put(num(p, bpm10() / 10u), " BPM");
     band_foot(patch.name, ui.edited ? T.warn : T.text, r, clock_on ? T.theme : T.dim);
@@ -168,6 +169,21 @@ static void v_fx(void)
     band_panel(key, 0u, P[ui.view - V_FX]);
     for (i = 0; i < 4u; i++) cell_fx(i, fx_id(i));
     foot();
+}
+
+/* ---- the sequencer's */
+static void v_seq(void)
+{
+    uint32_t i, key = hsh(hsh(HASH0, ui.view), (uint32_t)seq.run << 24 | (uint32_t)seq.arm << 16 | (uint32_t)seq.counting << 8 | (uint32_t)seq.live);
+    roll_make();
+    for (i = 0; i < OX_SEQ_N; i++) key = hsh(key, sqs.v[i]);
+    key = hsh(hsh(key, roll_ver), (uint32_t)(uint8_t)seq.s.t[0].xpose);
+    if (seq.live) key = hsh(key, ui.view == V_CLICK ? seq.s.ticks / MV_SEQ_PPQN : (uint32_t)seq.s.t[0].tick * PW / (roll_len ? roll_len : 1u));
+    head();
+    band_panel(key, ui.fresh ? 0u : 60u, ui.view == V_SEQ ? p_seq : p_click);
+    for (i = 0; i < 4u; i++) cell_sq(i, sq_id(i));
+    if (seq.run || (ui.msg_t && since(ui.msg_t) < 2500u)) foot();
+    else band_foot("PLAY   REC   HOLD REC: CLEAR", T.dim, "", T.dim);
 }
 
 /* ---- GLO's own */
@@ -384,7 +400,7 @@ static void v_bank(int over)
             cv_blit(0, 182);
         }
     }
-    if (ui.msg_t && plat_ms() - ui.msg_t < 2500u) { band_foot(ui.msg, T.accent, "", T.dim); return; }
+    if (ui.msg_t && since(ui.msg_t) < 2500u) { band_foot(ui.msg, T.accent, "", T.dim); return; }
     ui.msg_t = 0;
     s[0] = 0;
     if (ui.br_pos >= 0) put(num(s, (uint32_t)ui.br_pos + 1u), " OF ");
@@ -435,6 +451,7 @@ static void draw(void)
     if (ui.fresh) { uint32_t i; screen_new(); for (i = 0; i < 9u; i++) k_row[i] = 0; }
     if (over || ui.view == V_BANK) v_bank(over);
     else if (ui.view == V_HOME) v_home();
+    else if (ui.view >= V_SEQ) v_seq();
     else if (ui.view >= V_FX) v_fx();
     else if (ui.view < V_KNOBS) v_page();
     else if (ui.view == V_KNOBS) v_knobs();
@@ -459,6 +476,7 @@ static void view_say(void)                  /* the view and its knobs, for the s
         if (ui.view == V_KNOBS) { p = num(put(p, ", KNOB "), k + 1u); p = put(p, home_set(k) ? " " : " USUAL "); p = put(p, ox_name[knob_id(k)]); }
         else if (id != OX_NONE) { ox_text(v, &patch, id); p = put(p, ", "); p = put(p, ox_name[id]); p = put(p, " "); p = put(p, v); }
         else if (fx_id(k) != OX_NONE) { fx_text(v, fx_id(k)); p = put(p, ", "); p = put(p, FX_NAME[fx_id(k)]); p = put(p, " "); p = put(p, v); }
+        else if (sq_id(k) != OX_NONE) { sq_text(v, sq_id(k)); p = put(p, ", "); p = put(p, SQ_LABEL[sq_id(k)]); p = put(p, " "); p = put(p, v); }
         else if (ui.view >= V_GLOBAL1 && ui.view <= V_CPU && setting_name(k)[0]) { setting(k, v); p = put(p, ", "); p = put(p, setting_name(k)); p = put(p, " "); p = put(p, v); }
     }
     ann_say(t, 0, ANN_NOW);

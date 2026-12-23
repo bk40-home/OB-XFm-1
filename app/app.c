@@ -6,6 +6,7 @@
  *   ui/ox_draw.c    the screen's parts      ui/ox_state.c    settings, program, banks, views
  *   ui/ox_graph.c   the pages' pictures     ui/ox_screens.c  the views drawn
  *   ui/ox_effects.c the effects' pages
+ *   ui/ox_sequencer.c  the sequencer's pages, PLAY, REC
  *   ui/ox_library.c the library page's transfers  ui/ox_input.c  keys, buttons, knobs
  *   ui/ox_link.c    the live link with the web panel      ui/ox_remote.c   the CPU's figures by USB
  * web.c: the browser's simulator only.
@@ -16,6 +17,7 @@
 #include "ox_limit.h"
 #include "ox_pages.h"
 #include "ox_prog.h"
+#include "ox_seq.h"
 #include "ox_synth.h"
 
 #define BUDGET 139320u                  /* plat_ticks24 in a block: 256 / 44100 s at 24 MHz */
@@ -38,6 +40,7 @@ static volatile uint32_t uni_max;       /* 0: as the patch says */
 static ox_synth_t synth PLAT_POOL;
 static float half[2][2u * APP_BLOCK] PLAT_POOL;    /* each core's own mix */
 static ox_limit_t limiter PLAT_POOL;
+static ox_seq_t seq PLAT_POOL;
 static uint32_t block_t0;
 static volatile uint32_t cpu_avg, cpu_peak, now_voices, now_left, now_limit;   /* the meter: 0.1 %; voices; left out; 1 limiting */
 static volatile uint32_t load_top, peak_held;    /* the dearest block since the screen took it; and since peak_reset, 0.1 % */
@@ -87,11 +90,15 @@ static void fx_send(const ox_fx_set_t *s)
     __asm__ volatile("" ::: "memory");
     fx_go = 1;
 }
-static int sounding(void) { return now_voices || fx_tail; }    /* a voice or a tail: no time to write the flash */
+static int sounding(void) { return now_voices || fx_tail || seq.run || seq.live; }     /* no time to write the flash */
 static void patch_send(void) { patch_send_as(&patch); }
 
 static int late(void) { return plat_ticks24() - block_t0 > LATEST - fx_ticks; }
-static void second(uint32_t of) { ox_synth_share(&synth, 1u, of, half[1], late); }
+static uint32_t from;                   /* the frame the piece being rendered starts at */
+static void second(uint32_t of) { ox_synth_share(&synth, 1u, of, half[1] + 2u * from, late); }
+/* a key, the panel's or MIDI's: the sequencer has it first (it records it, or it is TRANSPOSE's) */
+static void key_on(uint32_t note, uint32_t vel) { if (!ox_seq_key(&seq, note, vel)) ox_synth_on(&synth, note, (float)vel * (1.0f / 127.0f)); }
+static void key_off(uint32_t note) { if (!ox_seq_key(&seq, note, 0)) ox_synth_off(&synth, note); }
 
 /* when a MIDI message landed, and now: 24 MHz. (The simulator's plat_ticks24 is the computer's own clock: its script's instead) */
 #ifdef PLAT_HOST
@@ -107,11 +114,12 @@ static void midi_in(void)
     uint32_t pkt;
     int port;
     while (plat_midi_in(&pkt, &port)) {
-        const uint32_t st = pkt >> 8 & 0xF0u, d1 = pkt >> 16 & 0x7Fu, d2 = pkt >> 24 & 0x7Fu, ch = midi_ch;
-        if ((pkt >> 8 & 0xFFu) == 0xF8u) { ox_clock_tick(&midi_clock, landed()); continue; }
+        const uint32_t all = pkt >> 8 & 0xFFu, st = all & 0xF0u, d1 = pkt >> 16 & 0x7Fu, d2 = pkt >> 24 & 0x7Fu, ch = midi_ch;
+        if (all == 0xF8u) { ox_clock_tick(&midi_clock, landed()); ox_seq_pulse(&seq); continue; }
+        if (all >= 0xFAu && all <= 0xFCu && !clock_int) ox_seq_ext(&seq, all != 0xFCu);    /* START, CONTINUE (from bar 1 too), STOP */
         if (st == 0xF0u || (ch && (pkt >> 8 & 15u) != ch - 1u)) continue;
-        if (st == 0x90u && d2) { ox_synth_on(&synth, d1, (float)d2 * (1.0f / 127.0f)); last_vel = d2; }
-        else if (st == 0x80u || st == 0x90u) ox_synth_off(&synth, d1);
+        if (st == 0x90u && d2) { key_on(d1, d2); last_vel = d2; }
+        else if (st == 0x80u || st == 0x90u) key_off(d1);
         else if (st == 0xC0u) midi_pc = 1u << 31 | (uint32_t)bank << 8 | d1;
         else if (st == 0xE0u) {
             const int32_t b = (int32_t)(d2 << 7 | d1) - 8192;
@@ -129,6 +137,7 @@ static void tempo_in(void)
     const float ext = ox_clock_bpm(&midi_clock, ticks());
     float bpm = bpm_now;
     clock_on = !clock_int && ext > 0.0f;
+    if (seq.ext && seq.pulse && !midi_clock.n) seq.ext = 0;     /* (the clock is gone without a STOP: on by itself) */
     if (tempo_new) { bpm = (float)tempo_new; bpm_now = bpm; tempo_new = 0; }
     if (clock_on) bpm = ext;
     bpm_now = bpm;
@@ -150,12 +159,22 @@ static void main_in(void)
     while (ring_out != ring_in) {
         const uint32_t e = note_ring[ring_out % NOTE_RING], note = e >> 8 & 0x7Fu;
         ring_out++;
-        if (e >> 16 == NOTE_START) ox_synth_on(&synth, note, (float)(e & 0x7Fu) * (1.0f / 127.0f));
-        else if (e >> 16 == NOTE_END) ox_synth_off(&synth, note);
+        if (e >> 16 == NOTE_START) key_on(note, e & 0x7Fu);
+        else if (e >> 16 == NOTE_END) key_off(note);
         else ox_synth_release(&synth);
     }
 }
 
+/* frames from .. from + n of the block, on one core or two; the voices sounding */
+static uint32_t render(uint32_t n, uint32_t of)
+{
+    const uint32_t voices = ox_synth_begin(&synth, n);
+    const int on2 = of == 2u && voices > 1u && plat_cpu2_on() && plat_cpu2_run(second, of);
+    ox_synth_share(&synth, 0u, of, half[0] + 2u * from, late);
+    if (of == 2u && (!on2 || plat_cpu2_wait() != 0))
+        second(of);
+    return voices;
+}
 static void effects(float *mix, uint32_t n)
 {
     uint32_t t;
@@ -202,22 +221,28 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
     static float gain;
     const float target = (float)master_q12 * (8388607.0f / 4096.0f);
     float *mix = half[0];
-    uint32_t i, of, voices;
-    int on2;
+    const uint32_t of = two_cores ? 2u : 1u;
+    uint32_t i, k, evs, voices = 0;
     block_t0 = plat_ticks24();
     main_in();
     midi_in();
     tempo_in();
-    voices = ox_synth_begin(&synth, n);
-    of = two_cores ? 2u : 1u;
-    on2 = of == 2u && voices > 1u && plat_cpu2_on() && plat_cpu2_run(second, of);
-    ox_synth_share(&synth, 0u, of, mix, late);
-    if (of == 2u && (!on2 || plat_cpu2_wait() != 0))
-        second(of);
+    evs = ox_seq_ahead(&seq, (uint32_t)(44100.0f * 60.0f / bpm_now + 0.5f), n);
+    if (seq.lost) ox_synth_release(&synth);
+    for (from = k = 0; from < n; from = i) {        /* the block whole, or in pieces, from one of the sequencer's notes to the next */
+        uint32_t v;
+        for (; k < evs && seq.ev[k].at <= from; k++)
+            if (seq.ev[k].vel) ox_synth_on(&synth, seq.ev[k].note, (float)seq.ev[k].vel * (1.0f / 127.0f));
+            else ox_synth_off(&synth, seq.ev[k].note);
+        i = k < evs ? seq.ev[k].at : n;
+        v = render(i - from, of);
+        if (v > voices) voices = v;
+    }
     for (i = 0; i < 2u * n; i++)
         mix[i] = (mix[i] + (of == 2u ? half[1][i] : 0.0f)) * LOUD;
     ox_limit_run(&limiter, mix, n, CEILING);
     effects(mix, n);
+    ox_seq_click(&seq, mix, n);
     scope_in(mix, n);
     for (i = 0; i < n; i++) {
         gain += (target - gain) * 0.004f;
@@ -246,6 +271,7 @@ static int hot_in(uint32_t a, uint32_t b);
 #include "ui/ox_graph.c"
 #include "ui/ox_state.c"
 #include "ui/ox_effects.c"
+#include "ui/ox_sequencer.c"
 #include "ui/ox_screens.c"
 #include "ui/ox_input.c"
 #include "ui/ox_library.c"
@@ -257,10 +283,12 @@ void app_init(void)
     ox_synth_init(&synth, 0x0B5Fu);
     ox_limit_init(&limiter);
     ox_fx_init();
+    ox_seq_init(&seq);
     ox_clock_init(&midi_clock, 24000000u);
     ox_prog_init(&prog, &PROG_IO);
     set_load();
     fx_load();
+    sq_load();
     tempo_set(set.tempo);
     clock_int = set.clock_int;
     midi_ch = set.midi_ch;
@@ -289,7 +317,8 @@ void app_frame(void)
     ann_tick(now);
     set_service(now);
     fx_service(now);
-    lib_service(now);
+    sq_service(now);
+    lib_service();
     link_service(now);
     draw();
 }
@@ -324,13 +353,21 @@ int app_expect(const char *what, int *got)
     else if (!strcmp(what, "reverb")) *got = fxs.v[OX_FX_REVERB];
     else if (!strcmp(what, "freeze")) *got = fxs.v[OX_FX_FREEZE];
     else if (!strcmp(what, "fxall")) *got = fxs.v[FX_ON];
+    else if (!strcmp(what, "seqrun")) *got = seq.live;
+    else if (!strcmp(what, "seqarm")) *got = seq.arm;
+    else if (!strcmp(what, "seqcount")) *got = seq.counting;
+    else if (!strcmp(what, "seqevents")) *got = seq.s.t[0].n;
+    else if (!strcmp(what, "seqtick")) *got = (int)seq.s.ticks;
+    else if (!strcmp(what, "seqshift")) *got = seq.s.t[0].xpose;
+    else if (!strcmp(what, "seqroot")) *got = seq.s.t[0].root;
+    else if (!strcmp(what, "seqlen")) *got = seq.set[OX_SEQ_LENGTH];
     else if (!strcmp(what, "source")) *got = set.br_src;
     else if (!strcmp(what, "category")) *got = set.br_cat;
     else if (!strcmp(what, "listed")) *got = (int)br_n;
     else if (!strcmp(what, "over")) *got = br_over();
     else if (!strcmp(what, "back")) *got = ui.br_side;
     else if (!strcmp(what, "home1")) *got = patch.home[0];
-    else if (!strcmp(what, "unsaved")) *got = set_t0 || fx_t0;
+    else if (!strcmp(what, "unsaved")) *got = set_t0 || fx_t0 || sq_t0;
     else return 0;
     return 1;
 }

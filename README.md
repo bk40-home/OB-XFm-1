@@ -29,11 +29,14 @@ through `build/cpu/ask.txt` (`tools/cpu.py` lists the few words it knows). Once:
 | HOME | the patch, a scope, four knobs: cutoff, resonance, filter envelope, amp release, or the patch's own choice (GLO, HOME KNOBS). HOME again, or while the list shows: the patch list stays open; once more closes it |
 | The patch list | PRESET or SELECT: the patch, which plays. KNOB 1 SOURCE: ALL (the five factory banks F1 .. F5, then yours), FAVS, U1 .. U8. KNOB 2 CATEGORY, with ALL: one of OB-Xf's 19, the factory's patches in it. KNOB 3 STAR: right stars, left unstars. KNOB 4 BACK: left, the sound from before you went through the list, unsaved edits and all; right, the new one again. An empty slot is OB-Xf's Init patch. PRESET stays in the source and category chosen, also after a power cycle; a program change to, or a save in, a place that is not in the list sets it to ALL |
 | ALGORITHM | every page in turn |
-| LFO, EDIT, ENV, SEL, FX, GLO | a section: the page it showed last; again: its next one |
+| LFO, EDIT, ENV, SEL, FX, GLO, SEQ | a section: the page it showed last; again: its next one |
 | KNOB 1 .. 4 | the page's four; turned fast they go further. SELECT: the knob touched last, by its smallest step (a cent, 0.025 %) |
 | SAVE | KNOB 1 the bank, KNOB 2 the slot (it says what it replaces), KNOB 3 the cursor in the name, KNOB 4 or SELECT the character. SAVE again writes; any other button leaves |
 | FX | the effects, for every patch the same: chorus, delay and plate reverb |
-| ARP, SEQ, PLAY, REC | nothing yet |
+| SEQ | the sequencer: LENGTH, QUANT, TRANSPOSE and its ROOT; again: the metronome |
+| PLAY | starts the sequencer from bar 1, and stops it, on every page |
+| REC | records the keys on top of what is there; from stopped, after a bar's count. Again: only plays. Held for a second: CLEAR, once REC is pressed again |
+| ARP | nothing yet |
 
 | Section | Pages |
 | --- | --- |
@@ -46,7 +49,10 @@ through `build/cpu/ask.txt` (`tools/cpu.py` lists the few words it knows). Once:
 
 - Values read as in the plugin. A knob drawn dim does nothing as the patch's other switches are.
 - **Effects** are not saved in a patch: they stay as set when the patch changes, and over a power-off. One at level 0 costs nothing.
-- **Tempo** is for LFOs, delay and chorus in SYNC. CLOCK AUTO follows a MIDI clock while there is one and keeps its tempo when it stops; INT does not.
+- **The sequencer** has one track of up to 32 bars and 256 notes, **kept until power-off** (clips are to come). TRANSPOSE: while it plays and does not record,
+  a key moves the line from its next note instead of sounding; ROOT's note in the octave from C4 plays it as recorded. It follows a MIDI START, STOP
+  and clock with CLOCK on AUTO. Settings are not written to the flash while it runs.
+- **Tempo** is for the sequencer, and for LFOs, delay and chorus in SYNC. CLOCK AUTO follows a MIDI clock while there is one and keeps its tempo when it stops; INT does not.
 - **UNI MAX** trims voices a key in unison: many patches take 4 or 8, which leaves few keys.
 - A save into a slot that holds a patch rewrites its bank: the sound stops for a moment. Settings save themselves once nothing has
   sounded for a few seconds.
@@ -115,6 +121,7 @@ beside this repo, or `OBXF`, and a C compiler) after a change there or to the pa
 app/          the firmware: app.c, fm1.toml (build settings)
 app/dsp/      the sound, no FM-1 code, builds anywhere: ox_osc, ox_filter, ox_env, ox_lfo (each on its own), ox_sound (a patch
               in the engine's units), ox_voice, ox_alloc (which voices a key gets), ox_synth (12 voices), ox_limit
+app/seq/      the sequencer and metronome: JT-80x0's (mv_*: M-vance's files), behind ox_seq
 app/fx/       the effects: JT-80x0's chorus, delay and plate (mv_*: M-vance's files), behind ox_fx
 app/patch/    OB-Xf's parameters, the patch record, the factory banks, the user banks in flash (docs/PATCHES.md)
 app/ui/       the pages (ox_pages: no FM-1 code), the screens, the settings, the panel; ox_library and ox_link: the web pages' messages
