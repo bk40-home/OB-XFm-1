@@ -4,7 +4,7 @@
 Built on [fm1-base](https://github.com/charlesvestal/fm1-base). GPL-3.0-only (`LICENSING.md`).
 
 **Status: stage 6 of 7.** The 620 factory patches with all of OB-Xf's voice (12 voices at most, on two cores), every parameter
-on the panel, eight banks of your own, Bluetooth MIDI, and a patch library page. Still to come: an OB-Xf-style panel on the web. The plan:
+on the panel, eight banks of your own, Bluetooth MIDI, and a patch library page. An OB-Xf-style panel on the web is being built: it shows and moves, sound and the link come next. The plan:
 `docs/design/plan.md`.
 
 > **Before the first install of this build:** it keeps its banks and settings in the part of the flash that M-Vsynth2, JT-80x0 and
@@ -69,6 +69,14 @@ and sends nothing anywhere. Without an FM-1: **Sandbox**.
 After a change to `library/`, the parameters or the factory banks: `python3 tools/gen_library_page.py` (it needs
 [fm1-kit](https://github.com/bk40-home/fm1-kit) beside this repo).
 
+## The panel
+
+`.\flash.ps1 -Serve` (or `python3 tools/serve.py`) opens OB-Xf's panel on `http://localhost:8002/panel/`: every parameter, no sound yet. Drag
+up and down; Shift is fine, Ctrl whole steps, double-click the default. Dimmed controls are OB-Xf's that the FM-1 does not have.
+
+The layout and the art come from OB-Xf's own theme: `python3 tools/gen_panel.py` (it needs [OB-Xf](https://github.com/surge-synthesizer/OB-Xf)
+beside this repo, or `OBXF`, and a C compiler) after a change there or to the parameters' words.
+
 ## Layout
 
 ```
@@ -77,8 +85,9 @@ app/dsp/      the sound, no FM-1 code, builds anywhere: ox_osc, ox_filter, ox_en
               in the engine's units), ox_voice, ox_alloc (which voices a key gets), ox_synth (12 voices), ox_limit
 app/patch/    OB-Xf's parameters, the patch record, the factory banks, the user banks in flash (docs/PATCHES.md)
 app/ui/       the pages (ox_pages: no FM-1 code), the screens, the settings, the panel
+docs/panel/   the web panel: panel.js draws layout.json with OB-Xf's art
 library/      the library page's adapter (files, transfers) and its pretend FM-1; docs/library.html is built from them and fm1-kit
 base/         fm1-base, a submodule (its own submodule: felucca-bsp)
-tools/        gen_blep.py (tables from OB-Xf), gen_knob.py (the knob's picture), cpu.py (the CPU figures over USB), gen_library_page.py, patch/ (.fxp files), compare/ (our sound beside OB-Xf's own code)
+tools/        gen_blep.py (tables from OB-Xf), gen_knob.py (the knob's picture), cpu.py (the CPU figures over USB), gen_library_page.py, gen_panel.py (the web panel from OB-Xf's theme), serve.py, patch/ (.fxp files), compare/ (our sound beside OB-Xf's own code)
 tests/        run_tests.sh: the patch record, the user banks with the power cut, the pages, the synth on its own, the simulator, the library page against it
 ```

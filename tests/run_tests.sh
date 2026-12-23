@@ -9,7 +9,7 @@
 set -e
 cd "$(dirname "$0")/.."
 SUM=app/build/tests.ok
-NOW=$(cat app/*.c app/*.h app/*.toml app/words.tsv app/dsp/*.[ch] app/dsp/gen/*.h app/patch/*.[ch] app/patch/gen/*.[ch] app/ui/*.[ch] app/ui/gen/*.h app/tests/*.txt tests/*.sh tests/*.c tests/*.py tests/*.js tests/data/* library/*.js tools/cpu.py tools/gen_library_page.py tools/patch/*.py | cksum)
+NOW=$(cat app/*.c app/*.h app/*.toml app/words.tsv app/dsp/*.[ch] app/dsp/gen/*.h app/patch/*.[ch] app/patch/gen/*.[ch] app/ui/*.[ch] app/ui/gen/*.h app/tests/*.txt tests/*.sh tests/*.c tests/*.py tests/*.js tests/*.mjs tests/data/* library/*.js tools/cpu.py tools/gen_library_page.py tools/gen_panel.py tools/panel_words.c docs/panel/*.* tools/patch/*.py | cksum)
 [ "$1" != --all ] && [ -f "$SUM" ] && [ "$(cat "$SUM")" = "$NOW" ] && { echo "tests: nothing changed since they last passed"; exit 0; }
 python3 base/tools/build.py app --host > app/build.log 2>&1 || { cat app/build.log; exit 1; }
 mkdir -p build/patch     # the record and the factory banks (OB-Xf's own files: sh tools/patch/check.sh)
@@ -39,6 +39,17 @@ if command -v node > /dev/null && [ -f "$KIT/library/model.js" ]; then
     cmp -s build/library.html docs/library.html || echo "note: docs/library.html is older than its sources: python3 tools/gen_library_page.py"
 else
     echo "library_test: left out (it needs Node, and fm1-kit at $KIT)"
+fi
+# the web panel: its layout and rules; and, with OB-Xf beside this repo, that the layout and the art are what it gives now
+if command -v node > /dev/null; then
+    node tests/panel_test.mjs
+    if [ -f "${OBXF:-../OB-Xf}/assets/binary/VectorTheme/theme.xml" ]; then
+        python3 tools/gen_panel.py --out build/panel > /dev/null
+        cmp build/panel/layout.json docs/panel/layout.json
+        for f in build/panel/art/*.svg; do cmp "$f" "docs/panel/art/${f##*/}"; done
+    fi
+else
+    echo "panel_test: left out (it needs Node)"
 fi
 echo "$NOW" > "$SUM"
 echo "tests: all passed"

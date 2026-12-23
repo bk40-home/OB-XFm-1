@@ -9,9 +9,10 @@
   .\flash.ps1 -SkipTests     straight to the build
   .\flash.ps1 -InstallOnly   install the package already built
   .\flash.ps1 -Port "FM-1"   a MIDI port by (part of) its name
+  .\flash.ps1 -Serve         only the web pages: the panel and the library on http://localhost:8002 (Ctrl+C stops)
   Once, on Windows:  py -m pip install mido python-rtmidi
 #>
-param([switch]$SkipTests, [switch]$NoInstall, [switch]$InstallOnly, [string]$Port = "", [switch]$NoPause)
+param([switch]$SkipTests, [switch]$NoInstall, [switch]$InstallOnly, [switch]$Serve, [string]$Port = "", [switch]$NoPause)
 $ErrorActionPreference = "Stop"
 $root = $PSScriptRoot
 $pkg = Join-Path $root "app\build\obxfm1.fwsc"
@@ -25,6 +26,14 @@ function Invoke-Wsl([string]$what, [string]$cmd) {
     Write-Host "`n== $what (WSL: $cmd)" -ForegroundColor Cyan
     & wsl.exe --cd "$root" -e bash -lc "$cmd" | Out-Host
     return $LASTEXITCODE
+}
+
+if ($Serve) {
+    $py = Get-Command py.exe -ErrorAction SilentlyContinue
+    if (-not $py) { $py = Get-Command python.exe -ErrorAction SilentlyContinue }
+    if (-not $py) { Finish 1 "No Windows Python found." }
+    & $py.Source (Join-Path $root "tools\serve.py") --open
+    exit $LASTEXITCODE
 }
 
 if (-not $InstallOnly) {
