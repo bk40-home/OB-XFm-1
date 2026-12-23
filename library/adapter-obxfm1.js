@@ -4,6 +4,7 @@
  *   files   OB-Xf's .fxp, read as tools/patch/fxp.py reads them; OB-Xd's .fxp and .fxb, converted as OB-Xf's own
  *           ObxdImporter.cpp does (Copyright 2013-2025 the OB-Xf authors, GPL-3.0-or-later; at d7b28e5)
  *   wire    app/ui/ox_library.c's SysEx
+ *   panel   Edit on the web panel, and its Keep in library (docs/panel/library.js has the panel's side and says what the messages are)
  * A patch: {name, q: the 104 whole numbers the FM-1 keeps, home, fav} and, from a file, what the FM-1 has no room for and
  * a saved .fxp gets back: v (OB-Xf's own 0..1 values), m (author, license, category, project), vm (matrix rows), xd (1:
  * it came from OB-Xd).
@@ -246,7 +247,17 @@
   const ERR = ["", "it did not understand the message", "refused: not one of your banks", "", "a flash error: the bank is as it was"];
   const wait = ms => new Promise(z => setTimeout(z, ms));
   let chain = Promise.resolve();               /* one at a time */
-  const serial = fn => { const r = chain.then(fn, fn); chain = r.catch(() => {}); return r; };
+  /* ... and not while the panel page has the FM-1's wire (its onWire). Opened from disk a page has no locks: then at once */
+  async function onWire(fn) {
+    const locks = G.navigator && G.navigator.locks;
+    if (!locks) return fn();
+    let mine = false;
+    const t = setTimeout(() => { if (FK.lib) FK.lib.say("The panel page is using the FM-1: waiting for it…"); }, 300);
+    try { return await locks.request("obxfm1-wire", () => { mine = true; clearTimeout(t); return fn(); }); }
+    catch (e) { if (mine) throw e; return fn(); }
+    finally { clearTimeout(t); }
+  }
+  const serial = (io, fn) => { const go = () => io.pretend ? fn() : onWire(fn), r = chain.then(go, go); chain = r.catch(() => {}); return r; };
   /* sends; take(message) answers undefined (go on) or the result; no message for ms: gives up */
   function talk(io, bytes, take, ms, what) {
     return new Promise((ok, no) => {
@@ -258,13 +269,13 @@
         if (!r) return;
         let x;
         try { x = take(r); } catch (e) { end(no, e); return; }
-        if (x !== undefined) end(ok, x); else arm();
+        if (x !== undefined) end(ok, x); else if (r[0] === SLOT) arm();         /* (a linked panel's messages are not an answer) */
       });
       arm();
       io.send(bytes);
     });
   }
-  const acked = (io, cmd, d) => serial(async () => {
+  const acked = (io, cmd, d) => serial(io, async () => {
     for (let n = 0; n < 50; n++) {
       const st = await talk(io, msg(cmd, d), r => r[0] === ACK && r[1] === cmd ? r[4] : undefined, 4000);
       if (!st) return;
@@ -273,7 +284,7 @@
     }
     throw new Error("still sounding: lift the keys and the pedal, then Send again");
   });
-  const readRange = (io, bank, from, n, onProgress) => serial(() => {
+  const readRange = (io, bank, from, n, onProgress) => serial(io, () => {
     const out = new Array(n).fill(null), got = new Set();
     return talk(io, msg(READ, [bank, from, n >= 128 ? 0 : n]), r => {
       if (r[0] === ACK && r[1] === READ) throw new Error(ERR[r[4]] || "error " + r[4]);
@@ -295,9 +306,51 @@
     if (four) return ["4-POLE", "lp", 4];
     return m < 0.33 ? ["2-POLE LP", "lp", 2] : m > 0.67 ? ["2-POLE HP", "hp", 2] : ["2-POLE " + (q(p, "Filter2PoleBPBlend") ? "BP" : "NOTCH"), "bp", 2];
   }
-  FK.oxf = {toQ, toV, pack, unpack, pack7, unpack7, msg, body, xml, writeFxp, fromXf, fromXd, defaults, AT, REC7, WHO, READ, WRITE, EMPTY, PLAY, IS, SLOT, ACK};
+  FK.oxf = {toQ, toV, kept, pack, unpack, pack7, unpack7, msg, body, xml, writeFxp, fromXf, fromXd, defaults, AT, REC7, WHO, READ, WRITE, EMPTY, PLAY, IS, SLOT, ACK};
                                                /* (the mock and the tests use them) */
   const copy = (p, x) => Object.assign({}, p, x);
+
+  /* ---- the web panel (docs/panel): Edit plays a patch there, Keep in library there brings it back into the slot it came from, an
+   * ordinary change here (a slot of the FM-1's: pending until Send). The panel carries `back` for us, so a page loaded again
+   * still knows the slot; `me`, this tab's own name, says which of several library pages is meant */
+  const ch = typeof BroadcastChannel === "function" ? new BroadcastChannel("obxfm1-editor") : null;
+  const token = () => Math.random().toString(36).slice(2);
+  let me = token(), giving = null, panel = null;
+  try { me = G.sessionStorage.getItem("obxfm1-me") || me; G.sessionStorage.setItem("obxfm1-me", me); } catch (e) { /* (no storage: until it is loaded again) */ }
+  /* got: { name, q, home } from the panel; was: the patch it was. What the FM-1 has no room for stays, and OB-Xf's own value of all not turned */
+  function kept(was, got) {
+    if (!was || !got || !Array.isArray(got.q) || got.q.length !== NP || !got.q.every((x, i) => Number.isInteger(x) && x >= 0 && x <= P[i][2])) return null;
+    return copy(was, {name: cleanName(got.name) || "Untitled", q: got.q.slice(), home: homeOf(got), v: was.v ? got.q.map((x, i) => x === was.q[i] ? was.v[i] : toV(i, x)) : null});
+  }
+  if (ch) ch.onmessage = e => {
+    const m = e.data || {};
+    if (giving && Date.now() - giving.at > 60000) giving = null;
+    if (m.type === "ready" && giving) ch.postMessage(giving.msg);
+    else if (giving && m.id === giving.msg.id && (m.type === "got" || m.type === "no")) {
+      const {name} = giving.msg.patch;
+      giving = null;
+      FK.lib.say(m.type === "got" ? name + " is on the panel page: Keep in library there brings it back" : "Edit: " + m.why, m.type === "got" ? "" : "bad");
+    } else if (m.type === "keep" && m.from === me) {
+      const p = m.back && kept(m.back.p, m.patch), dev = p && m.back.ref && m.back.ref.dev != null;
+      const why = p ? FK.lib.putAt(m.back.ref, p, "Kept from the panel: " + p.name + " in " + m.back.where) : "the library page does not know that patch: load both pages again";
+      if (why) FK.lib.say("Keep: " + why, "bad");
+      ch.postMessage(why ? {type: "refused", id: m.id, why: why + ". SAVE here keeps the sound in a slot"}
+                         : {type: "kept", id: m.id, say: "Kept in the library, " + m.back.where + (dev ? ": press Send there to write it to the FM-1" : "")});
+    }
+  };
+  function edit(p, ref, where) {
+    if (!ch || (G.location && G.location.protocol === "file:")) { FK.lib.say("Edit needs both pages from one address: run .\\flash.ps1 -Serve and open the library from there", "bad"); return; }
+    where = String(where || "").split(" · ")[0];                              /* (the details panel's line: the slot, then what describe() says) */
+    giving = {at: Date.now(), msg: {type: "edit", id: token(), from: me, patch: {name: p.name, q: p.q, home: homeOf(p)}, where, back: {ref, p, where}}};
+    const mine = giving;
+    ch.postMessage(mine.msg);                                                  /* a panel page that is open takes it; else one is opened, and asks */
+    if (panel && !panel.closed) panel.focus();
+    setTimeout(() => {
+      if (giving !== mine) return;
+      panel = G.open("panel/", "_blank");
+      FK.lib.say(panel ? "Opening the panel page…" : "The browser did not let the panel page open: allow pop-ups here, or open it yourself", panel ? "" : "bad");
+    }, 250);
+  }
   const unb64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
   FK.adapter = {
     id: "obxfm1",
@@ -324,7 +377,8 @@
       const m = p.m || {};
       return [p.xd ? "from OB-Xd" : "OB-Xf", m.author && "by " + m.author, m.license, p.fav && "★ favourite"].filter(Boolean).join(" · ");
     },
-    actions: [{label: "★ Favourite", title: "Star or unstar this patch: the FM-1's SEQ lists the starred ones as FAVOURITES",
+    actions: [{label: "Edit ▸", title: "Play this patch on the web panel, to change it there; Keep in library there brings it back into this slot", run: edit},
+              {label: "★ Favourite", title: "Star or unstar this patch: the FM-1's SEQ lists the starred ones as FAVOURITES",
                run(p, ref) {
                  if (!ref) { FK.lib.say("Open the patch in its bank to star it", "bad"); return; }
                  const why = FK.lib.putAt(ref, FK.adapter.withFav(p, !p.fav), (p.fav ? "Unstarred " : "Starred ") + p.name);
@@ -350,7 +404,7 @@
     }),
     device: {
       async identify(io) {
-        const r = await serial(() => talk(io, msg(WHO, []), r => r[0] === IS ? r : undefined, 1500));
+        const r = await serial(io, () => talk(io, msg(WHO, []), r => r[0] === IS ? r : undefined, 1500));
         const [product, version] = String.fromCharCode(...r.slice(1)).split("\0");
         return {product, version: /^\d+$/.test(version) ? "build " + (+version).toString(16).padStart(8, "0") : version};
       },

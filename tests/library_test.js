@@ -160,4 +160,5 @@ async function transfers(io, who) {
     what += " and the firmware";
   }
   console.log(`library_test: ${k} factory patches there and back; OB-Xd as OB-Xf's importer (within ${worst.toExponential(0)}, ${steps} of ${43 * P.length} values a step apart); transfers with ${what}: ok`);
+  process.exit(0);                                                    /* (the adapter listens for the panel page: Node would wait) */
 })().catch(e => { console.error(e); process.exit(1); });

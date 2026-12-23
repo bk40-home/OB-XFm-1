@@ -59,6 +59,7 @@ export function createSave(params) {
                   el("div", { className: "row" }, go, cancel));
   const dlg = el("dialog", { className: "ask" }, form);
   document.body.append(dlg);
+  const WAITS = "The library page is using the FM-1: waiting for it…";
   let link = null, done = null, names = [], saving = false, stop = false, turn = 0;
 
   const what = () => { if (!saving) say.textContent = names[+slot.value] ? `Replaces “${names[+slot.value]}”` : ""; };
@@ -70,7 +71,7 @@ export function createSave(params) {
     slot.value = want ?? 0;
     say.textContent = "Reading the bank…";
     try {
-      const got = await link.names(b, SLOTS);
+      const got = await link.names(b, SLOTS, { onWait: () => { if (mine === turn) say.textContent = WAITS; } });
       if (mine !== turn) return;
       names = got;
       const at = want ?? Math.max(0, got.indexOf(null)), now = slot.value;
@@ -98,7 +99,7 @@ export function createSave(params) {
     say.textContent = "Saving…";
     try {
       await link.save(b, n, { ...link.sound, name: text, star: own && s.star },       // (a copy is not a favourite yet, as on the FM-1)
-        { onBusy: () => { say.textContent = "It is still sounding: lift the keys, and it saves"; }, cancelled: () => stop });
+        { onBusy: () => { say.textContent = "It is still sounding: lift the keys, and it saves"; }, onWait: () => { say.textContent = WAITS; }, cancelled: () => stop });
       done?.(`${bankName(b)} ${no3(n)}`);
       done = null;
       dlg.close();

@@ -1,10 +1,10 @@
 <!doctype html>
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <!-- Copyright (C) 2026 Kris Bishop (bk40-home) -->
-<!-- OB-X FM-1 in the browser (claude/obxfm1-stage6-panel-proposal, P2 and P3): OB-Xf's panel (panel.js) playing the firmware
+<!-- OB-X FM-1 in the browser (claude/obxfm1-stage6-panel-proposal, P2 to P4): OB-Xf's panel (panel.js) playing the firmware
      itself (sim.js) over the firmware's own live link (link.js), with a small FM-1 under it (fm1.js) and the FM-1 tab (settings.js).
      LINK FM-1: the same link to a real one (device.js). Then the FM-1 is what sounds and leads; the simulator runs along, muted,
-     for the screen, the scope, the lights and the voices (follow.js). Serve it: .\flash.ps1 -Serve, or python3 tools/serve.py (a
+     for the screen, the scope, the lights and the voices (follow.js). The library page's Edit and Keep in library: library.js. Serve it: .\flash.ps1 -Serve, or python3 tools/serve.py (a
      page opened from disk can't load its parts). -->
 <html lang="en">
 <meta charset="utf-8">
@@ -25,6 +25,7 @@
   #link[aria-pressed=true] { background: #ffb454; color: #1f1200; border-color: #ffb454; font-weight: 600; }
   .bar button:disabled { opacity: .5; cursor: default; }
   #source { min-width: 0; }
+  #keep { border-color: #7fc4ff; color: #7fc4ff; }
   .tabs { display: flex; align-items: end; gap: 4px; padding: 0 16px; border-bottom: 1px solid #33363c; }
   .tabs button { font: inherit; color: #a4a9b2; background: none; border: 1px solid transparent; border-bottom: 0; border-radius: 4px 4px 0 0; padding: 6px 14px; cursor: pointer; }
   .tabs button[aria-selected=true] { color: #fff; background: #1a1c1f; border-color: #33363c; }
@@ -60,6 +61,7 @@
     <output id="place" aria-live="off"></output>
     <output id="last" role="status">Click or press a key to start the sound.</output>
     <span class="cpu" id="cpu"></span>
+    <button id="keep" type="button" hidden>Keep in library</button>
     <button id="reset" type="button" title="Forget the banks and settings kept in this browser">Factory reset</button>
   </div>
   <div class="tabs" role="tablist" aria-label="Under the panel">
@@ -73,8 +75,9 @@
   <div class="page" id="fm1Page" role="tabpanel" aria-labelledby="tabFm1" hidden></div>
   <div class="bar">
     <span>Shift: fine · Ctrl: whole steps · double-click: default</span>
-    <a href="../library.html">Patch library</a>
+    <a id="library" href="../library.html" target="_blank" rel="opener">Patch library</a>
     <span>Panel art: <a href="https://github.com/surge-synthesizer/OB-Xf">OB-Xf</a>, Surge Synth Team, GPL-3.0</span>
+    <span><a href="https://github.com/bk40-home/OB-XFm-1">Source</a> and <a href="../licences/">licences</a></span>
   </div>
 </main>
 <dialog class="ask" id="which" aria-labelledby="whichAsks">
@@ -92,9 +95,9 @@
   const $ = (id) => document.getElementById(id), say = (t) => { $("last").textContent = t; };
   try {
     const [{ createPanel }, { Link, bankName }, { Follow }, { createDevice, chosenPorts }, { createSettings, createSave },
-           { loadWords, startSim }, { createFm1, BUTTONS }, layout] = await Promise.all([
+           { onWire, createLibrary }, { loadWords, startSim }, { createFm1, BUTTONS }, layout] = await Promise.all([
       import("./panel.js"), import("./link.js"), import("./follow.js"), import("./device.js"), import("./settings.js"),
-      import("./sim.js"), import("./fm1.js"), fetch("layout.json").then((r) => r.json())]);
+      import("./library.js"), import("./sim.js"), import("./fm1.js"), fetch("layout.json").then((r) => r.json())]);
     const P = layout.params, at = Object.fromEntries(P.map((p, i) => [p.key, i]));
     const syncOf = { [at.LFO1Rate]: at.LFO1TempoSync, [at.LFO2Rate]: at.LFO2TempoSync };
     let words = null, sim = null, starting = null, follow = null;       // follow: linked to an FM-1
@@ -102,7 +105,7 @@
     // ---- the two links. What the panel shows and its buttons work on is `lead()`: the FM-1's when linked, else the simulator's
     const simLink = new Link(P, {
       send: (b) => sim?.midi(b),
-      onWhole: () => { if (follow) follow.simWhole(); else show(); },
+      onWhole: (s) => { if (follow) follow.simWhole(); else { lib.whole(simLink, s); show(); } },      // (lib first: show() tells it the sound is known)
       onOne(id, v) { if (follow) follow.simOne(id, v); values(); },
       onRefused: (cmd, id, why) => { if (!follow) say(why); },
     });
@@ -114,7 +117,8 @@
     });
     const fmLink = new Link(P, {
       send: usb.send,
-      onWhole() { follow?.fmWhole(); show(); },
+      alone: onWire,
+      onWhole(s) { follow?.fmWhole(); if (!follow?.keep) lib.whole(fmLink, s); show(); },        // (keep: the page's sound is still on its way there)
       onOne(id, v) { follow?.fmOne(id, v); values(); },
       onRefused: (cmd, id, why) => say(`The FM-1: ${why}`),
     });
@@ -128,12 +132,13 @@
     }
     function values() {
       const { state: s, values: v } = lead();
+      lib.now(lead());
       tab.show(lead());
       if (!s) return;
       panel.setAll(v.slice(0, P.length), true);
       $("place").textContent = `${bankName(s.bank)} ${String(s.slot + 1).padStart(3, "0")}${s.star ? " ★" : ""}${s.edited ? " edited" : ""} · ${s.tempo} BPM`;
     }
-    const set = (id, v) => { if (follow) follow.set(id, v); else simLink.set(id, v); };
+    const set = (id, v) => { if (follow) follow.set(id, v); else simLink.set(id, v); lib.now(lead()); };
     setInterval(() => { simLink.tick(); fmLink.tick(); follow?.tick(); }, 16);
     // a report that came while its control was in the hand is shown once the hand is off
     setInterval(() => { const v = lead().values; if (v) panel.setAll(v.slice(0, P.length), true); if (follow) health(); }, 500);
@@ -178,6 +183,7 @@
         if (!s) return;
         if (what === "prev") link.step(-1);
         else if (what === "next") link.step(1);
+        else if (what === "undo" && lib.here) { lib.undo(link); say("Back to the patch as the library has it"); }
         else if (what === "undo") { link.go(s.bank, s.slot); say("Back to the patch as it is in its slot"); }
         else if (what === "init") { link.play({ name: "Init", q: P.map((p) => p.init) }); say("Init"); }
         else if (what === "save") save();
@@ -192,6 +198,32 @@
       const where = follow ? "the FM-1" : "this browser", to = await askSave(lead(), where);
       if (to) say(`Saved to ${to} in ${where}`);
     }
+
+    // ---- the library page: Edit there plays a patch here (when the sound is on: before that it waits), Keep in library puts it back
+    const lib = createLibrary({
+      onEdit(name, where) {
+        if (document.querySelector("dialog[open]")) return "the panel page is asking something: answer that first";
+        const what = `“${name}” from the library${where && `, ${where}`}`;
+        say(lead().state ? what : `Click to start the sound and play ${what}`);
+        return "";
+      },
+      onTaken() { if (lead().state) lib.whole(lead(), lead().state); },
+      onShow(here) { $("keep").hidden = !here; $("keep").title = here ? `Back into ${here.where || "the library"}` : ""; },
+      onLost: (name) => say(`“${name}” from the library did not arrive: Edit it there again`),
+    });
+    $("keep").addEventListener("click", async () => {
+      $("keep").disabled = true;
+      try { say(await lib.keep(lead())); } catch (e) { say(`Not kept: ${e.message}`); }
+      $("keep").disabled = false;
+    });
+    let library = null;                     // one library page: the one opened from here, or the one that opened this
+    $("library").addEventListener("click", (e) => {
+      if (e.ctrlKey || e.metaKey || e.shiftKey) return;
+      const isIt = (w) => { try { return !w.closed && w.location.pathname.endsWith("/library.html"); } catch { return false; } };
+      const open = [library, window.opener].find((w) => w && isIt(w));
+      e.preventDefault();
+      if (open) { open.focus(); say("The library is open in its own tab"); } else library = window.open($("library").href, "_blank");
+    });
 
     // ---- the sound: a browser lets it start only from a click or a key, so the first one anywhere does
     function start() {
@@ -260,7 +292,8 @@
       quietSim();
       sim?.mute(true);
       saveDown = false;
-      follow = new Follow(simLink, fmLink, { keep, onLost: () => say("The page's sound did not reach the FM-1: its own is kept") });
+      follow = new Follow(simLink, fmLink, { keep, onLost() { lib.doubt(); say("The page's sound did not reach the FM-1: its own is kept"); } });
+      if (!keep) lib.doubt();
       fmLink.start();
       slow = false;
       say("Linked");
@@ -297,7 +330,7 @@
     // (the second press is sim/parts/data.js's: it forgets the banks and settings and loads the page again)
     $("reset").addEventListener("click", () => { $("reset").dataset.armed = "1"; $("reset").textContent = "Press again to forget everything"; });
 
-    Object.assign(globalThis, { obxPanel: panel, obxLink: simLink, obxFm1: fmLink });            // (for the tests)
+    Object.assign(globalThis, { obxPanel: panel, obxLink: simLink, obxFm1: fmLink, obxLibrary: lib });            // (for the tests)
   } catch (e) {
     say("The panel did not load: " + e.message + ". Is it served? .\\flash.ps1 -Serve");
     throw e;

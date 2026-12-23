@@ -12,8 +12,9 @@
 //   link.values           what the other side has, by id: to put right a control that ignored a report while it was held
 //   link.sound            { name, q, home }: what plays there, for another link's play() or save()
 //   link.quiet            for how many ms it has not answered; 0: it does
-//   await link.save(bank, slot, patch, { onBusy(), cancelled() })      written, read back the same, and gone to; else it throws
-//   await link.names(bank, slots)                                      the names in a bank, null where a slot is empty
+//   await link.save(bank, slot, patch, { onBusy(), onWait(), cancelled() })    written, read back the same, and gone to; else it throws
+//   await link.names(bank, slots, { onWait() })                        the names in a bank, null where a slot is empty
+//                         (these two go through alone(fn, options), if given: library.js's onWire, so that the library page waits)
 //
 // What is set goes out at most every GAP_MS, the newest value of each. What is set before the first answer waits for it, and is
 // then put on top of the sound that is there.
@@ -82,8 +83,8 @@ export function unpack(params, d) {
 }
 
 export class Link {
-  constructor(params, { send, onWhole = () => {}, onOne = () => {}, onRefused = () => {}, now = () => performance.now() }) {
-    Object.assign(this, { params, send, onWhole, onOne, onRefused, now, on: false, state: null, values: null });
+  constructor(params, { send, onWhole = () => {}, onOne = () => {}, onRefused = () => {}, now = () => performance.now(), alone = (fn) => fn() }) {
+    Object.assign(this, { params, send, onWhole, onOne, onRefused, now, alone, on: false, state: null, values: null });
     this.waiting = new Map();             // id -> the value to send
     this.gone = new Map();                // id -> when its value went out last
     this.waits = new Set();               // answers looked for: { take(message), by, ms, ok, no }
@@ -143,8 +144,11 @@ export class Link {
     this.send(frame(CMD.READ, [bank, from, n >= 128 ? 0 : n]));
     return all;
   }
-  async names(bank, slots = 128) { return (await this.read(bank, 0, slots)).map((r) => r && unpack(this.params, r).name); }
-  async save(bank, slot, patch, { onBusy = () => {}, cancelled = () => false } = {}) {
+  // its turn may come after the link was closed: then nothing would ever answer
+  turn(fn, opts) { return this.alone(() => { if (!this.on) throw new Error("the link was closed"); return fn(); }, opts); }
+  async names(bank, slots = 128, opts = {}) { return (await this.turn(() => this.read(bank, 0, slots), opts)).map((r) => r && unpack(this.params, r).name); }
+  save(bank, slot, patch, opts = {}) { return this.turn(() => this.write(bank, slot, patch, opts), opts); }
+  async write(bank, slot, patch, { onBusy = () => {}, cancelled = () => false }) {
     const rec = pack(this.params, patch);
     for (let n = 0, st = 3; st; n++) {
       const ack = this.acked(CMD.WRITE, bank, slot);

@@ -11,6 +11,7 @@
     const banks = Array.from({length: NB}, (_, b) => factory[b] || new Array(128).fill(null));
     const say = (cmd, d) => setTimeout(() => listeners.forEach(f => f(Uint8Array.from(M.msg(cmd, d)))), 1);
     const dev = {
+      pretend: 1,                              /* (its wire is its own: no need to wait for the panel page) */
       busy: 0, played: null,                   /* the tests: BUSY to the next n writes; the last audition */
       send(bytes) {
         const d = Uint8Array.from(bytes), r = M.body(d);

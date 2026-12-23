@@ -3,9 +3,9 @@
 [OB-Xf](https://github.com/surge-synthesizer/OB-Xf), the Surge Synth Team's open-source polysynth, on the M-VAVE FM-1.
 Built on [fm1-base](https://github.com/charlesvestal/fm1-base). GPL-3.0-only (`LICENSING.md`).
 
-**Status: stage 6 of 7.** The 620 factory patches with all of OB-Xf's voice (12 voices at most, on two cores), every parameter
-on the panel, eight banks of your own, Bluetooth MIDI, and a patch library page. An OB-Xf-style panel on the web plays the firmware in the browser, or, linked, the FM-1 itself. The plan:
-`docs/design/plan.md`.
+**Status: stage 6 of 7 done; the release is next.** The 620 factory patches with all of OB-Xf's voice (12 voices at most, on two cores), every parameter
+on the panel, eight banks of your own, Bluetooth MIDI, and two web pages: a patch library, and OB-Xf's panel, which plays the firmware in the browser or,
+linked, the FM-1 itself. The plan: `docs/design/plan.md`.
 
 > **Before the first install of this build:** it keeps its banks and settings in the part of the flash that M-Vsynth2, JT-80x0 and
 > other firmwares use for theirs. Back up their banks first.
@@ -65,7 +65,12 @@ and sends nothing anywhere. Without an FM-1: **Sandbox**.
 - Lift the keys to Send: it waits while something sounds. If the cable or the power goes before the read-back, the bank being written
   stays as it was.
 - What the FM-1 has no room for stays in the file and is said in the details: HQ, more than 12 voices, the velocity / pressure matrix.
-- The pages and `cpu.ps1` cannot use the FM-1 at the same time (Windows gives a MIDI port to one program).
+- **Edit ▸** (in **Patch details**, or `I`) plays the patch on the panel below. **Keep in library** there brings it back into the slot it came
+  from: in U1 .. U8 a change like any other, to Send or undo (Ctrl+Z). What the FM-1 has no room for (author, licence, matrix) stays with
+  it. A built-in patch can't be changed: drag it into a bank of your own first, or SAVE it from the panel. Edit needs the page served
+  (`.\flash.ps1 -Serve`), not opened from disk.
+- The library and the panel may both be connected: one waits while the other reads or writes (not a library opened from disk). `cpu.ps1`
+  can't use the FM-1 while either page has it (Windows gives a MIDI port to one program).
 
 After a change to `library/`, the parameters or the factory banks: `python3 tools/gen_library_page.py` (it needs
 [fm1-kit](https://github.com/bk40-home/fm1-kit) beside this repo).
@@ -81,6 +86,8 @@ firmware, which runs in the page. Click, then play with the keys below or the co
 - PREV / NEXT the patches, 1 to 16 (with GROUP) the bank's slots, UNDO the patch as it is in its slot, INIT OB-Xf's Init. SAVE asks for
   a name and one of your slots. BROWSE opens the bank browser on the small FM-1. MENU changes between the two tabs under the panel.
 - The **FM-1** tab has what OB-Xf's panel has no place for: the star, HOME's four knobs, tempo, UNI MAX.
+- A patch from the library's **Edit** plays here; **Keep in library** shows as long as it is that patch, edited or saved. UNDO goes back
+  to it as the library has it. Load another patch and the button goes.
 - Banks and settings stay in this browser; **Factory reset** forgets them.
 
 **Link FM-1**, with the FM-1 on USB: the panel and the FM-1 follow each other.
@@ -109,10 +116,11 @@ app/patch/    OB-Xf's parameters, the patch record, the factory banks, the user 
 app/ui/       the pages (ox_pages: no FM-1 code), the screens, the settings, the panel; ox_library and ox_link: the web pages' messages
 app/web.c     what the browser's simulator has besides; app/web/emu: its worklet's part
 docs/panel/   the web panel: panel.js draws layout.json with OB-Xf's art, link.js the live link, device.js the FM-1 on USB, follow.js the simulator kept the same as it,
-              settings.js the FM-1 tab and SAVE, sim.js and sim/ the firmware in the
+              settings.js the FM-1 tab and SAVE, library.js the library page's Edit and Keep and the wire they share, sim.js and sim/ the firmware in the
               browser, fm1.js the small FM-1
 library/      the library page's adapter (files, transfers) and its pretend FM-1; docs/library.html is built from them and fm1-kit
+docs/licences/ what the web pages are made of, and the licences' texts
 base/         fm1-base, a submodule (its own submodule: felucca-bsp)
 tools/        gen_blep.py (tables from OB-Xf), gen_knob.py (the knob's picture), cpu.py (the CPU figures over USB), gen_library_page.py, gen_panel.py (the web panel from OB-Xf's theme), build_sim.sh (its simulator), serve.py, patch/ (.fxp files), compare/ (our sound beside OB-Xf's own code)
-tests/        run_tests.sh: the patch record, the user banks with the power cut, the pages, the synth on its own, the simulator, the library page and the web panel's link against it
+tests/        run_tests.sh: the patch record, the user banks with the power cut, the pages, the synth on its own, the simulator, the library page and the web panel's link against it, the two pages together
 ```

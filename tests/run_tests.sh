@@ -35,6 +35,7 @@ KIT="${FM1_KIT:-../fm1-kit}"
 if command -v node > /dev/null && [ -f "$KIT/library/model.js" ]; then
     python3 tools/gen_library_page.py --data build/library.json
     node tests/library_test.js build/library.json "$KIT" app/build/host/obxfm1_host
+    node tests/handoff_test.mjs build/library.json "$KIT" app/build/host/obxfm1_host          # it and the panel's page: Edit, Keep, one wire
     python3 tools/gen_library_page.py --out build/library.html > /dev/null
     cmp -s build/library.html docs/library.html || echo "note: docs/library.html is older than its sources: python3 tools/gen_library_page.py"
 else
