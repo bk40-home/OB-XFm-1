@@ -8,6 +8,7 @@
 //   fm1.press("SAVE") a button, down and up
 //   fm1.held()        the messages for what is down now and MASTER, for a simulator just started
 import { fm1Panel, PANEL_BTN as B } from "./sim/fm1panel.js";
+export { B as BUTTONS };                              // a button's bit in the "buttons" mask
 
 const NOTES = "zsxdcfvbhnjmq2w3e4rt6y7ui9o";          // a piano on two rows, the FM-1's 27 keys: Z = F3, Q = the F above
 const CLICK_MS = 60;                                  // a click is down this long at least: the firmware looks every 16 ms
@@ -54,7 +55,7 @@ export function createFm1(host, { onInput }) {
   P.buttons.forEach((b) => wire("buttons", b, b.bit));
   P.keys.forEach((k, i) => wire("keys", k, i));
   addEventListener("keydown", (e) => {
-    if (e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.("input, textarea")) return;
+    if (e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.("input, textarea, dialog, .fields")) return;
     const k = NOTES.indexOf(e.key.toLowerCase());
     if (k < 0 || e.key.length !== 1) return;
     e.preventDefault();                               // (in one of the panel's lists too: letters play, arrows choose)

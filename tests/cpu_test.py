@@ -4,6 +4,7 @@
 """tools/cpu.py against the firmware's own answers (the simulator's, app/tests/remote.txt's output on stdin) and a pretend FM-1
 (sh tests/run_tests.sh). No MIDI, no mido."""
 import re
+import subprocess
 import sys
 import tempfile
 import time
@@ -30,6 +31,7 @@ class Fake:
     def send(self, m):
         if self.dead:
             raise RuntimeError("unplugged")
+        if m.type != "sysex": return
         d, f = m.data, self.f
         assert tuple(d[:3]) == cpu.OX
         if d[3] == cpu.TEST: f["test"] = d[4]
@@ -53,7 +55,7 @@ class Fake:
     def close(self): pass
 
 
-def fm1(fake): return cpu.FM1(fake, fake, lambda t, data: SimpleNamespace(type=t, data=data))
+def fm1(fake): return cpu.FM1(fake, fake, lambda t, **k: SimpleNamespace(type=t, **k))
 
 
 cpu.time = SimpleNamespace(monotonic=time.monotonic, sleep=lambda s: time.sleep(s / 100))       # (quick)
@@ -89,4 +91,53 @@ with tempfile.TemporaryDirectory() as d:
     assert log.count("not understood") == 2 and "voice" in log and "Bluetooth off" in log and "stopped, as asked" in log, log
     assert log.count("FM-1 found") == 2 and "no FM-1" in log and dev.f["bt"] == 0, log
     assert "CPU" in (cpu.OUT / "live.txt").read_text() and cpu.past(cpu.OUT / "readings.tsv")[-1]["label"] == "ab"
-print(f"cpu_test: {len(real)} of the firmware's answers, the readings, listening: ok")
+
+
+class Host:
+    """the firmware itself, in its simulator (argv[1]); its time goes as fast as it can"""
+    def __init__(self, path, out):
+        self.p = subprocess.Popen(["stdbuf", "-oL", path, "/dev/stdin", out], stdin=subprocess.PIPE, stdout=subprocess.PIPE)
+        self.sent, self.t = [], 0.0
+        self.do("wait 1200")
+
+    def do(self, *lines):
+        self.p.stdin.write(("\n".join(lines) + "\n").encode())
+        self.p.stdin.flush()
+
+    def send(self, m):
+        if m.type == "sysex":
+            self.sent.append(m.data)
+            self.do("sysex F0" + "".join(f"{b:02X}" for b in m.data) + "F7")
+        else:
+            self.do(f"midi {0x90 | m.channel if m.type == 'note_on' else 0x80 | m.channel:02X} {m.note:02X} {m.velocity:02X}")
+
+    def iter_pending(self):
+        self.do("sysex_out", "expect test -1")                      # (its FAIL: all before it is out)
+        out = []
+        for l in iter(self.p.stdout.readline, b""):
+            m = re.match(rb"\s*sysex< F0 ([0-9A-F ]+) F7", l)
+            if m: out.append(SimpleNamespace(type="sysex", data=tuple(bytes.fromhex(m[1].decode()))))
+            if b"expect test" in l: break
+        return out
+
+    def sleep(self, s):
+        self.t += s
+        self.do(f"wait {max(1, round(s * 200))}")                   # (a fifth of it: quicker)
+
+
+with tempfile.TemporaryDirectory() as d:                            # --linked, with the firmware
+    cpu.OUT = Path(d) / "cpu"
+    host = Host(sys.argv[1], d)
+    cpu.time = SimpleNamespace(monotonic=lambda: host.t, sleep=host.sleep)
+    dev = cpu.FM1(host, host, lambda t, **k: SimpleNamespace(type=t, **k))
+    host.do("turn PRESET 6", "wait 50", "turn K1 5", "wait 50")
+    page = cpu.Page(dev)
+    was = page.on()
+    page.send(cpu.LINK, 0)
+    rows = cpu.linked(dev, 1.0, lambda s: None)
+    assert [r["label"] for r in rows] == ["not-linked", "linked-still", "linked-notes", "linked-knob"], rows
+    assert all(r["voices"] == 12 for r in rows), rows
+    assert sum(m[3] == cpu.SET for m in host.sent) > 60 and "A knob turning on the page" in (cpu.OUT / "last_linked.txt").read_text()
+    assert was[3] & 1 and page.on() == was, "the patch that was there did not come back"
+    host.p.stdin.close()
+print(f"cpu_test: {len(real)} of the firmware's answers, the readings, listening, the link: ok")

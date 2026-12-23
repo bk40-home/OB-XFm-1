@@ -1,9 +1,11 @@
 <!doctype html>
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
 <!-- Copyright (C) 2026 Kris Bishop (bk40-home) -->
-<!-- OB-X FM-1 in the browser (claude/obxfm1-stage6-panel-proposal, P2): OB-Xf's panel (panel.js) playing the firmware itself
-     (sim.js) over the firmware's own live link (link.js), with a small FM-1 under it (fm1.js). Serve it: .\flash.ps1 -Serve, or
-     python3 tools/serve.py (a page opened from disk can't load its parts). -->
+<!-- OB-X FM-1 in the browser (claude/obxfm1-stage6-panel-proposal, P2 and P3): OB-Xf's panel (panel.js) playing the firmware
+     itself (sim.js) over the firmware's own live link (link.js), with a small FM-1 under it (fm1.js) and the FM-1 tab (settings.js).
+     LINK FM-1: the same link to a real one (device.js). Then the FM-1 is what sounds and leads; the simulator runs along, muted,
+     for the screen, the scope, the lights and the voices (follow.js). Serve it: .\flash.ps1 -Serve, or python3 tools/serve.py (a
+     page opened from disk can't load its parts). -->
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -18,10 +20,34 @@
   .bar button { font: inherit; color: #eee; background: #24262a; border: 1px solid #6b717b; border-radius: 4px; padding: 4px 12px; cursor: pointer; }
   .bar select { font: inherit; color: #eee; background: #24262a; border: 1px solid #6b717b; border-radius: 4px; max-width: 12em; }
   #start { background: #7fc4ff; color: #061523; border-color: #7fc4ff; font-weight: 600; }
-  button:focus-visible, select:focus-visible, summary:focus-visible { outline: 2px solid #7fc4ff; outline-offset: 2px; }
+  button:focus-visible, select:focus-visible { outline: 2px solid #7fc4ff; outline-offset: 2px; }
   a { color: #7fc4ff; }
-  details { padding: 0 16px 16px; }
-  summary { cursor: pointer; color: #a4a9b2; padding: 4px 0 8px; }
+  #link[aria-pressed=true] { background: #ffb454; color: #1f1200; border-color: #ffb454; font-weight: 600; }
+  .bar button:disabled { opacity: .5; cursor: default; }
+  #source { min-width: 0; }
+  .tabs { display: flex; align-items: end; gap: 4px; padding: 0 16px; border-bottom: 1px solid #33363c; }
+  .tabs button { font: inherit; color: #a4a9b2; background: none; border: 1px solid transparent; border-bottom: 0; border-radius: 4px 4px 0 0; padding: 6px 14px; cursor: pointer; }
+  .tabs button[aria-selected=true] { color: #fff; background: #1a1c1f; border-color: #33363c; }
+  .page { padding: 12px 16px; }
+  .page p { margin: 0 0 8px; color: #a4a9b2; text-align: center; }
+  .fields { display: flex; flex-wrap: wrap; gap: 16px; }
+  .fields fieldset { flex: 1 1 340px; border: 1px solid #33363c; border-radius: 6px; padding: 8px 16px 14px; margin: 0; min-width: 0; }
+  .fields legend { color: #fff; padding: 0 6px; }
+  .field { display: grid; grid-template-columns: 9em minmax(0, 1fr); align-items: center; gap: 2px 12px; padding: 5px 0; }
+  .field small { grid-column: 2; color: #a4a9b2; }
+  .fields select, .fields input, .fields button, .ask select, .ask input { font: inherit; color: #eee; background: #24262a; border: 1px solid #6b717b; border-radius: 4px; padding: 5px 8px; box-sizing: border-box; width: 100%; }
+  .star { cursor: pointer; text-align: left; }
+  .star[aria-pressed=true] { color: #ffd35a; border-color: #ffd35a; }
+  .ask { width: min(27em, 92vw); box-sizing: border-box; background: #1a1c1f; color: #d6d9de; border: 1px solid #6b717b; border-radius: 8px; padding: 18px 20px; }
+  .ask::backdrop { background: #000a; }
+  .ask h2 { margin: 0 0 12px; font-size: 18px; color: #fff; }
+  .ask label { display: grid; grid-template-columns: 4em minmax(0, 1fr); align-items: center; gap: 12px; margin: 8px 0; }
+  .ask .say { min-height: 3em; margin: 10px 0; }
+  .ask .row { display: flex; flex-wrap: wrap; gap: 8px; }
+  .ask .row button { font: inherit; color: #eee; background: #24262a; border: 1px solid #6b717b; border-radius: 4px; padding: 6px 14px; cursor: pointer; }
+  .ask .row .main { background: #7fc4ff; color: #061523; border-color: #7fc4ff; font-weight: 600; }
+  .ask .row button:disabled { opacity: .5; }
+  input:focus-visible { outline: 2px solid #7fc4ff; outline-offset: 2px; }
   [hidden] { display: none !important; }
 </style>
 <main>
@@ -29,96 +55,249 @@
   <div id="panel"></div>
   <div class="bar">
     <button id="start" type="button">Start sound</button>
+    <button id="link" type="button" aria-pressed="false">Link FM-1</button>
+    <output id="source" aria-live="polite">Sound: this page</output>
     <output id="place" aria-live="off"></output>
     <output id="last" role="status">Click or press a key to start the sound.</output>
     <span class="cpu" id="cpu"></span>
     <button id="reset" type="button" title="Forget the banks and settings kept in this browser">Factory reset</button>
   </div>
-  <details id="fm1view" open>
-    <summary>The FM-1: screen, knobs, keys. The computer's keys play too (Z to M and Q to O)</summary>
+  <div class="tabs" role="tablist" aria-label="Under the panel">
+    <button type="button" role="tab" id="tabScreen" aria-controls="screenPage" aria-selected="true">Screen and keys</button>
+    <button type="button" role="tab" id="tabFm1" aria-controls="fm1Page" aria-selected="false" tabindex="-1">FM-1</button>
+  </div>
+  <div class="page" id="screenPage" role="tabpanel" aria-labelledby="tabScreen">
+    <p id="screenSays"></p>
     <div id="fm1"></div>
-  </details>
+  </div>
+  <div class="page" id="fm1Page" role="tabpanel" aria-labelledby="tabFm1" hidden></div>
   <div class="bar">
     <span>Shift: fine · Ctrl: whole steps · double-click: default</span>
     <a href="../library.html">Patch library</a>
     <span>Panel art: <a href="https://github.com/surge-synthesizer/OB-Xf">OB-Xf</a>, Surge Synth Team, GPL-3.0</span>
   </div>
 </main>
+<dialog class="ask" id="which" aria-labelledby="whichAsks">
+  <form method="dialog">
+    <h2 id="whichAsks">Keep the page's sound or the FM-1's?</h2>
+    <p class="say" id="whichSays"></p>
+    <div class="row">
+      <button value="page">The page's</button>
+      <button value="fm1">The FM-1's</button>
+      <button value="">Cancel</button>
+    </div>
+  </form>
+</dialog>
 <script type="module">
   const $ = (id) => document.getElementById(id), say = (t) => { $("last").textContent = t; };
   try {
-    const [{ createPanel }, { Link, ID, bankName }, { loadWords, startSim }, { createFm1 }, layout] = await Promise.all([
-      import("./panel.js"), import("./link.js"), import("./sim.js"), import("./fm1.js"), fetch("layout.json").then((r) => r.json())]);
+    const [{ createPanel }, { Link, bankName }, { Follow }, { createDevice, chosenPorts }, { createSettings, createSave },
+           { loadWords, startSim }, { createFm1, BUTTONS }, layout] = await Promise.all([
+      import("./panel.js"), import("./link.js"), import("./follow.js"), import("./device.js"), import("./settings.js"),
+      import("./sim.js"), import("./fm1.js"), fetch("layout.json").then((r) => r.json())]);
     const P = layout.params, at = Object.fromEntries(P.map((p, i) => [p.key, i]));
     const syncOf = { [at.LFO1Rate]: at.LFO1TempoSync, [at.LFO2Rate]: at.LFO2TempoSync };
-    let words = null, sim = null, starting = null;
+    let words = null, sim = null, starting = null, follow = null;       // follow: linked to an FM-1
 
-    // ---- the link: what plays, both ways
-    const link = new Link(P, {
-      send: (b) => sim?.sysex(b),
-      onWhole: show,
-      onOne: () => { panel.setAll(link.values.slice(0, P.length), true); place(); },
-      onRefused: (cmd, id, why) => say(why),
+    // ---- the two links. What the panel shows and its buttons work on is `lead()`: the FM-1's when linked, else the simulator's
+    const simLink = new Link(P, {
+      send: (b) => sim?.midi(b),
+      onWhole: () => { if (follow) follow.simWhole(); else show(); },
+      onOne(id, v) { if (follow) follow.simOne(id, v); values(); },
+      onRefused: (cmd, id, why) => { if (!follow) say(why); },
     });
-    function show(s) {
-      panel.setAll(s.q, true);
+    const usb = createDevice({
+      onFound: () => linkButton(),
+      onLost() { if (follow) unlink("The FM-1 is gone: this page plays again"); linkButton(); },
+      onMessage(b) { if (b[0] === 0xf0) fmLink.heard(b); else fromFm1(b); },
+      onPlayed: toFm1,
+    });
+    const fmLink = new Link(P, {
+      send: usb.send,
+      onWhole() { follow?.fmWhole(); show(); },
+      onOne(id, v) { follow?.fmOne(id, v); values(); },
+      onRefused: (cmd, id, why) => say(`The FM-1: ${why}`),
+    });
+    const lead = () => (follow ? fmLink : simLink);
+
+    function show() {
+      const s = lead().state;
+      if (!s) return;
       panel.setPatch({ bank: bankName(s.bank), slot: s.slot, slots: s.slots, name: s.name });
-      place();
+      values();
     }
-    function place() {
-      const s = link.state;
+    function values() {
+      const { state: s, values: v } = lead();
+      tab.show(lead());
+      if (!s) return;
+      panel.setAll(v.slice(0, P.length), true);
       $("place").textContent = `${bankName(s.bank)} ${String(s.slot + 1).padStart(3, "0")}${s.star ? " ★" : ""}${s.edited ? " edited" : ""} · ${s.tempo} BPM`;
     }
-    setInterval(() => link.tick(), 16);
+    const set = (id, v) => { if (follow) follow.set(id, v); else simLink.set(id, v); };
+    setInterval(() => { simLink.tick(); fmLink.tick(); follow?.tick(); }, 16);
     // a report that came while its control was in the hand is shown once the hand is off
-    setInterval(() => { if (link.values) panel.setAll(link.values.slice(0, P.length), true); }, 500);
+    setInterval(() => { const v = lead().values; if (v) panel.setAll(v.slice(0, P.length), true); if (follow) health(); }, 500);
+
+    // ---- under the panel: the small FM-1, and the FM-1 tab
+    const tabs = [["tabScreen", "screenPage"], ["tabFm1", "fm1Page"]];
+    function pick(name, focus) {
+      for (const [t, p] of tabs) {
+        $(t).setAttribute("aria-selected", t === name);
+        $(t).tabIndex = t === name ? 0 : -1;
+        $(p).hidden = t !== name;
+      }
+      if (focus) $(name).focus();
+    }
+    tabs.forEach(([t], i) => {
+      $(t).addEventListener("click", () => pick(t));
+      $(t).addEventListener("keydown", (e) => { if (e.key === "ArrowLeft" || e.key === "ArrowRight") { e.preventDefault(); pick(tabs[1 - i][0], true); } });
+    });
+    const tab = createSettings($("fm1Page"), P, { onSet(id, v) { set(id, v); values(); } });
+    tab.show(simLink);
+
+    let saveDown = false;
+    const fm1 = createFm1($("fm1"), { onInput(m) {
+      if (follow && m.type === "buttons") {          // linked: SAVE is the FM-1's, not the simulator's; both OCT: silence there too
+        const down = !!(m.mask >> BUTTONS.SAVE & 1), octs = 1 << BUTTONS["OCT-"] | 1 << BUTTONS["OCT+"];
+        if (saveDown && !down) save();
+        saveDown = down;
+        if ((m.mask & octs) === octs) quietFm1();
+        m = { ...m, mask: m.mask & ~(1 << BUTTONS.SAVE) };
+      }
+      sim?.input(m);
+    } });
+    const tap = (b) => { pick("tabScreen"); fm1.press(b); };
 
     // ---- the panel
-    const fm1 = createFm1($("fm1"), { onInput: (m) => sim?.input(m) });
-    const tap = (b) => { $("fm1view").open = true; fm1.press(b); };
     const panel = createPanel($("panel"), layout, {
       text: (id, q) => words?.(id, q, syncOf[id] !== undefined ? panel.values[syncOf[id]] : 0),
-      onChange(id, q) { link.set(id, q); say(`${P[id].name} ${panel.text(id, q)}`); },
+      onChange(id, q) { set(id, q); say(`${P[id].name} ${panel.text(id, q)}`); },
       onButton(what) {
-        const s = link.state;
-        if (what === "menu") { $("fm1view").open = !$("fm1view").open; return; }
+        const link = lead(), s = link.state;
+        if (what === "menu") { pick($("tabFm1").tabIndex ? "tabFm1" : "tabScreen"); return; }
         if (!s) return;
         if (what === "prev") link.step(-1);
         else if (what === "next") link.step(1);
         else if (what === "undo") { link.go(s.bank, s.slot); say("Back to the patch as it is in its slot"); }
         else if (what === "init") { link.play({ name: "Init", q: P.map((p) => p.init) }); say("Init"); }
-        else if (what === "save") { tap("SAVE"); say("SAVE is on the FM-1's screen below: KNOB 1 to 4, then SAVE again"); }
+        else if (what === "save") save();
       },
-      onSelect: (slot) => { if (link.state) link.go(link.state.bank, slot); },
-      onNumber: () => { tap("SEQ"); say("The bank browser is on the FM-1's screen below: KNOB 1 the bank, PRESETS the patch"); },
+      onSelect: (slot) => { const l = lead(); if (l.state) l.go(l.state.bank, slot); },
+      onNumber: () => { tap("SEQ"); say("The bank browser is on the screen below: KNOB 1 the bank, PRESETS the patch"); },
     });
     loadWords().then((w) => { words = w; panel.refresh(); }, (e) => say(e.message));
+    const askSave = createSave(P);
+    async function save() {
+      if (!lead().state) return;
+      const where = follow ? "the FM-1" : "this browser", to = await askSave(lead(), where);
+      if (to) say(`Saved to ${to} in ${where}`);
+    }
 
     // ---- the sound: a browser lets it start only from a click or a key, so the first one anywhere does
     function start() {
       if (sim) { if (sim.ac.state !== "running") sim.ac.resume(); return; }
       starting ??= (async () => {
         say("Starting…");
-        sim = await startSim({ master: 2800, status: say, onSysex: (b) => link.heard(b), onVoices: panel.setVoices,
+        sim = await startSim({ master: 2800, status: say, onSysex: (b) => simLink.heard(b), onMidi: (b) => toFm1(b, true), onVoices: panel.setVoices,
           onFrame(m) { fm1.frame(m); if (m.load !== undefined) $("cpu").textContent = `${m.load} % of this computer's time`; } });
+        sim.mute(!!follow);
         fm1.held().forEach(sim.input);
         const state = () => {
           const on = sim.ac.state === "running";
           $("start").hidden = on;
-          say(on ? "On" + (sim.ac.sampleRate === 44100 ? "" : `, at ${sim.ac.sampleRate} Hz`) : "Click to start the sound");
+          if (!follow) say(on ? "On" + (sim.ac.sampleRate === 44100 ? "" : `, at ${sim.ac.sampleRate} Hz`) : "Click to start the sound");
         };
         sim.ac.onstatechange = state;
         state();
-        link.start();
+        simLink.start();
       })().catch((e) => { starting = sim = null; say("Could not start: " + e.message); });
     }
     for (const t of ["pointerdown", "pointerup", "keydown"]) addEventListener(t, start, { capture: true });
 
+    // ---- the FM-1. Notes: the page's go to it (from the simulator, whose keys they are: its octave, its lights), its own keys' to
+    // the simulator. Each on the channel that the other listens to
+    const onChannel = (b, channel) => (channel && b[0] < 0xf0 ? Uint8Array.from([b[0] & 0xf0 | channel - 1, ...b.subarray(1)]) : b);
+    function toFm1(b, own = false) {
+      if (!follow || b[0] === 0xf0 || (own && chosenPorts().out === usb.name)) return;                  // (MIDI ports sends them already)
+      if ((b[0] & 0xf0) === 0xc0 || ((b[0] & 0xf0) === 0xb0 && b[1] === 0)) return;                     // (a program change: the simulator's step to it goes over)
+      usb.send(onChannel(b, fmLink.state?.channel));
+    }
+    function fromFm1(b) {
+      if (follow && (b[0] & 0xe0) === 0x80 && chosenPorts().in !== usb.name) sim?.midi(onChannel(b, simLink.state?.channel));
+    }
+    const quiet = (channel) => onChannel(Uint8Array.of(0xb0, 123, 0), channel);
+    const quietFm1 = () => usb.send(quiet(fmLink.state?.channel)), quietSim = () => sim?.midi(quiet(simLink.state?.channel));
+
+    function linkButton() {
+      $("link").textContent = follow ? "Unlink FM-1" : "Link FM-1";
+      $("link").setAttribute("aria-pressed", !!follow);
+      $("link").title = usb.here ? `${usb.name}, build ${usb.version || "?"}` : "";
+      $("source").textContent = follow ? "Sound: the FM-1" : usb.here ? "Sound: this page · FM-1 found" : "Sound: this page";
+      $("screenSays").textContent = (follow ? "The simulator runs along with the FM-1, muted: its screen, scope and lights. Knobs, buttons and keys work the FM-1; the volume is its own MASTER." :
+        "The simulator's FM-1: screen, knobs, keys.") + " The computer's keys play too (Z to M and Q to O).";
+      tab.show(lead());
+    }
+    const ask = () => new Promise((ok) => {
+      const d = $("which");
+      d.returnValue = "";
+      $("whichSays").textContent = `You have changed “${simLink.state.name}” on this page. The other one is lost unless it is saved in a slot.`;
+      d.addEventListener("close", () => ok(d.returnValue), { once: true });
+      d.showModal();
+    });
+    let slow = false;
+    let given = "";                         // the sound the FM-1 left here: linking again asks only about what was changed since
+    async function linkOn() {
+      say("Looking for the FM-1…");
+      await usb.open();
+      if (!await usb.find()) throw new Error("no FM-1 with OB-X FM-1 on it answers. Is it plugged in and on, and nothing else using it (cpu.ps1, a DAW)?");
+      let keep = null;
+      if (simLink.state?.edited && JSON.stringify(simLink.sound) !== given) {
+        const which = await ask();
+        if (!which) { say("Not linked"); return; }
+        if (which === "page") keep = simLink.sound;
+      }
+      if (!usb.here) throw new Error("the FM-1 is gone");
+      quietSim();
+      sim?.mute(true);
+      saveDown = false;
+      follow = new Follow(simLink, fmLink, { keep, onLost: () => say("The page's sound did not reach the FM-1: its own is kept") });
+      fmLink.start();
+      slow = false;
+      say("Linked");
+      linkButton();
+    }
+    function unlink(why) {
+      if (!follow) return;
+      quietFm1();
+      given = JSON.stringify(fmLink.sound);
+      fmLink.stop();
+      follow = null;
+      quietSim();
+      sim?.mute(false);
+      say(why);
+      linkButton();
+      show();
+    }
+    function health() {
+      const no = fmLink.quiet > 3000;
+      if (no && !fmLink.state) unlink("This FM-1's build does not know the link: install this one (.\\flash.ps1)");
+      else if (no !== slow) { slow = no; say(no ? "The FM-1 does not answer…" : "The FM-1 answers again"); }
+    }
+    $("link").addEventListener("click", async () => {
+      if (follow) { unlink("Unlinked: this page plays the sound on; the FM-1 keeps what it has"); return; }
+      $("link").disabled = true;
+      try { await linkOn(); } catch (e) { say("Not linked: " + e.message); }
+      $("link").disabled = false;
+    });
+    addEventListener("pagehide", () => unlink("Unlinked"));                                             // (else it lapses, 30 s later)
+    document.addEventListener("visibilitychange", () => { if (!document.hidden && follow) fmLink.ask(); });   // (a hidden page's clock nearly stops)
+    navigator.permissions?.query({ name: "midi", sysex: true }).then((p) => { if (p.state === "granted") usb.open(); }).catch(() => {});   // (allowed before)
+    linkButton();
+
     // (the second press is sim/parts/data.js's: it forgets the banks and settings and loads the page again)
     $("reset").addEventListener("click", () => { $("reset").dataset.armed = "1"; $("reset").textContent = "Press again to forget everything"; });
 
-    globalThis.obxPanel = panel;            // (for the tests)
-    globalThis.obxLink = link;
+    Object.assign(globalThis, { obxPanel: panel, obxLink: simLink, obxFm1: fmLink });            // (for the tests)
   } catch (e) {
     say("The panel did not load: " + e.message + ". Is it served? .\\flash.ps1 -Serve");
     throw e;

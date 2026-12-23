@@ -5,6 +5,9 @@
 
     cpu.py                 the readings: Bluetooth off, on, and connected (it waits for the phone); a table, compared with
                            the build before
+    cpu.py --linked        what the web panel's link costs (docs/panel, app/ui/ox_link.c): this program does what the page
+                           does, since Windows gives the port to one program: linked and still, and a knob turned 30 times
+                           a second under 12 held notes of the dearest voice. The patch that was there comes back
     cpu.py --now           one line of what the FM-1 is doing now
     cpu.py --listen        stays on: writes the figures to build/cpu/live.txt every second, and does what
                            build/cpu/ask.txt says (below), so the readings can be asked for from elsewhere
@@ -26,6 +29,8 @@ ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "build" / "cpu"
 OX = (0x7D, 0x4F, 0x58)
 FIGURES, TEST, BLUETOOTH, PEAK, ANSWER = 1, 2, 3, 4, 64
+PLAY, LINK, SET, GO, WHOLE = 20, 21, 22, 23, 82       # ox_link.c's and ox_library.c's
+RENEW, TURNS = 10.0, 30                               # s; a second: docs/panel/link.js
 TESTS = {"none": None, "off": 0, "voice": 1, "lfos": 2}
 BT = {0: "off", 1: "starting", 2: "on", 3: "failed"}
 COLUMNS = ["when", "build", "label", "test", "bt", "secs", "cpu", "cpu_max", "peak", "voices", "xruns", "left", "loop", "bt_msgs", "cores", "stack"]
@@ -67,21 +72,137 @@ class FM1:
         raise Lost("no answer: is this build on it (cpu.ps1 needs the one that answers), and nothing else using the port?")
 
 
+def summed(*body):
+    """a command of the library's or the link's: its last byte makes the sum 0 in 7 bits"""
+    return (*body, -sum(body) & 127)
+
+
+# ox_state.c test_patch with the LFOs, by the parameters' names: the page's link can't turn a knob on the CPU page's own test
+# (a turn ends it), so the same patch is played
+DEAREST = dict(Polyphony=11, Osc1PulseWave=1, Osc2PulseWave=1, Osc2Pitch=3107, OscPW=1600, OscCrossmod=500, OscSync=1, Osc1Mix=3200, Osc2Mix=3200,
+               RingModMix=1600, NoiseMix=400, FilterCutoff=2000, FilterResonance=2000, FilterMode=1200, Filter4PoleMode=1, FilterEnvAmount=1200,
+               FilterEnvAttack=2400, FilterEnvDecay=2800, FilterEnvSustain=2000, EnvToPitchAmount=300, EnvToPWAmount=1000, Volume=400)
+LFO_TO = ("Osc1Pitch", "Osc2Pitch", "FilterCutoff", "Osc1PW", "Osc2PW", "Volume")
+for _n, _rate in ((1, 2000), (2, 2200)):
+    DEAREST.update({f"LFO{_n}{k}": v for k, v in dict(Rate=_rate, ModAmount1=600, ModAmount2=1000, Wave1=800, Wave2=2800, Wave3=2800, PW=1000).items()})
+    DEAREST.update({f"LFO{_n}To{t}": 1 for t in LFO_TO})
+CHORD = [60 + 5 * i - (23 if i >= 6 else 0) for i in range(12)]                 # test_set's
+
+
+def dearest():
+    """-> its record in 7 bits, and the cutoff's number"""
+    sys.path.insert(0, str(ROOT / "tools" / "patch"))
+    import ox_params as P
+    at, q = {p[0]: i for i, p in enumerate(P.PARAMS)}, list(P.DEFAULT_Q)
+    for k, v in DEAREST.items():
+        q[at[k]] = v
+    rec, out = P.pack(q, "CPU TEST"), []
+    for i in range(0, len(rec), 7):
+        g = rec[i:i + 7]
+        out += [sum((b >> 7) << k for k, b in enumerate(g)), *(b & 127 for b in g)]
+    return out, at["FilterCutoff"]
+
+
+class Page:
+    """the web panel's side of the link, as docs/panel/link.js has it"""
+    def __init__(self, fm1):
+        self.fm1, self.renewed, self.turning, self.n = fm1, 0.0, None, 0
+
+    def send(self, *body):
+        self.fm1.out.send(self.fm1.message("sysex", data=[*OX, *summed(*body)]))
+
+    def on(self):
+        """linked -> the 82's data: bank slot slots-1 flags tempo tempo uni record"""
+        for _ in range(3):
+            self.send(LINK, 1)
+            self.renewed = time.monotonic()
+            end = time.monotonic() + 1.0
+            while time.monotonic() < end:
+                for m in self.fm1.inp.iter_pending():
+                    if m.type == "sysex" and tuple(m.data[:4]) == (*OX, WHOLE):
+                        return list(m.data[4:-1])
+                time.sleep(0.005)
+        raise Lost("this build does not know the link: install this one (flash.ps1)")
+
+    def rest(self, secs):
+        """in place of a sleep: the page's messages meanwhile"""
+        end = time.monotonic() + secs
+        while time.monotonic() < end:
+            if time.monotonic() - self.renewed > RENEW:
+                self.send(LINK, 1)
+                self.renewed = time.monotonic()
+            if self.turning is not None:            # up and down, 40 a turn as a knob's 1 %
+                self.n += 1
+                v = 1000 + 40 * abs(self.n % 100 - 50)
+                self.send(SET, self.turning, v >> 7, v & 127)
+            time.sleep(1.0 / TURNS)
+
+
+def linked(fm1, secs, say=print):
+    """four readings: the CPU page's test, then the link; the same with a page's patch and held notes, then a knob turning"""
+    rows, before, page, was = [], past(OUT / "readings.tsv"), Page(fm1), None
+    note = lambda kind, ch: [fm1.out.send(fm1.message(kind, channel=ch, note=n, velocity=100)) for n in CHORD]
+
+    def one(label, test, rest=None):
+        say(f"  reading: {label} ({secs:g} s) ...")
+        rows.append(reading(fm1, test, secs, label, rest=rest))
+        keep(rows[-1])
+
+    channel = 0
+    try:
+        was = page.on()
+        channel = max(0, (was[3] >> 2) - 1)
+        page.send(LINK, 0)
+        one("not-linked", TESTS["lfos"])
+        page.on()
+        one("linked-still", TESTS["lfos"], page.rest)
+        fm1.ask(TEST, 0)
+        rec, cutoff = dearest()
+        page.send(PLAY, *rec)
+        page.rest(0.3)
+        note("note_on", channel)
+        page.rest(2.0)
+        one("linked-notes", None, page.rest)
+        page.turning = cutoff
+        page.rest(1.0)
+        one("linked-knob", None, page.rest)
+    finally:                                            # as it was: its slot's patch, or the edited one
+        page.turning = None
+        note("note_off", channel)
+        fm1.ask(TEST, 0)
+        if was:
+            if was[3] & 1:
+                page.send(PLAY, *was[7:])
+            else:
+                page.send(GO, was[0], was[1])
+        page.send(LINK, 0)
+    still, knob = rows[1]["cpu"] - rows[0]["cpu"], rows[3]["cpu"] - rows[2]["cpu"]
+    text = (f"{datetime.now():%Y-%m-%d %H:%M}  build {rows[-1]['build']}  the web panel's link\n\n{table(rows, before, True)}\n\n"
+            f"Linked and still: {still:+.1f} %.  A knob turning on the page: {knob:+.1f} %.\n{verdict(rows)}\n")
+    if any(r["voices"] < 12 for r in rows):
+        text += "Fewer than 12 voices sounded in one of them: read again, hands off the keys.\n"
+    (OUT / "last_linked.txt").write_text(text, encoding="utf-8", newline="\n")
+    say("\n" + text + f"\nKept in {OUT}")
+    return rows
+
+
 def state(f):
     return "connected" if f["linked"] else BT.get(f["bt"], "?")
 
 
-def reading(fm1, test, secs, label, say=print):
-    """one reading -> a row. The test runs a moment before the peak is held from new. test None: whatever is playing"""
+def reading(fm1, test, secs, label, rest=None):
+    """one reading -> a row. The test runs a moment before the peak is held from new. test None: whatever is playing.
+    rest(s): waits, and may talk to the FM-1 meanwhile"""
+    rest = rest or time.sleep
     if test is not None:
         fm1.ask(TEST, test)
-        time.sleep(2.0)
+        rest(2.0)
     a = f = fm1.ask(PEAK)
-    time.sleep(1.5)                                     # the average is a second's: one that began after this
+    rest(1.5)                                     # the average is a second's: one that began after this
     got = []
     end = time.monotonic() + secs
     while time.monotonic() < end or not got:
-        time.sleep(min(1.0, secs))
+        rest(min(1.0, secs))
         f = fm1.ask(FIGURES)
         got.append(f)
         if test and f["test"] != test:
@@ -112,13 +233,15 @@ def keep(row):
         f.write("\t".join(str(row[c]).replace("\t", " ") for c in COLUMNS) + "\n")
 
 
-def table(rows, before):
+def table(rows, before, by_label=False):
     """the readings as text; before: older rows, the newest last, for the column BEFORE (the same test and Bluetooth state,
-    another build)"""
-    t = [f"{'TEST':6} {'BLUETOOTH':10} {'CPU %':>6} {'MOST':>6} {'PEAK':>6} {'BEFORE':>7} {'VOICES':>7} {'XRUNS':>6} {'LEFT':>5} {'LOOP/S':>7} {'BT MSGS':>8}"]
+    another build). by_label: the readings of the link, which are compared only with their own kind"""
+    name = f"{'READING':13} " if by_label else ""
+    t = [name + f"{'TEST':6} {'BLUETOOTH':10} {'CPU %':>6} {'MOST':>6} {'PEAK':>6} {'BEFORE':>7} {'VOICES':>7} {'XRUNS':>6} {'LEFT':>5} {'LOOP/S':>7} {'BT MSGS':>8}"]
     for r in rows:
-        old = [b for b in before if b["test"] == r["test"] and b["bt"] == r["bt"] and b["build"] != r["build"]]
-        t.append(f"{r['test']:6} {r['bt']:10} {r['cpu']:6.1f} {r['cpu_max']:6.1f} {r['peak']:6.1f} {old[-1]['cpu'] if old else '-':>7} "
+        old = [b for b in before if b["test"] == r["test"] and b["bt"] == r["bt"] and b["build"] != r["build"]
+               and (b["label"] == r["label"] if by_label else not b["label"].startswith("linked-"))]
+        t.append((f"{r['label']:13} " if by_label else "") + f"{r['test']:6} {r['bt']:10} {r['cpu']:6.1f} {r['cpu_max']:6.1f} {r['peak']:6.1f} {old[-1]['cpu'] if old else '-':>7} "
                  f"{r['voices']:7} {r['xruns']:6} {r['left']:5} {r['loop']:7} {r['bt_msgs']:8}")
     return "\n".join(t)
 
@@ -287,6 +410,7 @@ def main():
     a = argparse.ArgumentParser(description="The FM-1's CPU figures over USB-MIDI")
     a.add_argument("--now", action="store_true")
     a.add_argument("--listen", action="store_true")
+    a.add_argument("--linked", action="store_true")
     a.add_argument("--port")
     a.add_argument("--secs", type=float, default=10.0)
     a = a.parse_args()
@@ -314,6 +438,8 @@ def main():
     try:
         if a.now:
             print(line(fm1.ask(FIGURES)))
+        elif a.linked:
+            linked(fm1, max(1.0, a.secs))
         else:
             readings(fm1, max(1.0, a.secs))
         return 0

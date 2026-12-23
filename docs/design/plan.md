@@ -9,7 +9,7 @@ OB-Xf at `d7b28e5` (22 Dec 2026), on fm1-base at `f5a9d4f`. Signed off 22 Dec 20
 | 3 Voice (done) | Envelopes, mixer, noise, control: the first playable build, compared with OB-Xf |
 | 4 Modulation and voices (done) | LFOs, vibrato, voice variation, portamento, unison (with a UNI MAX setting), priority, legato |
 | 5 Screens (done) | Pages, HOME, bank browser, SAVE, favourites, tempo and MIDI clock, Bluetooth MIDI |
-| **6 Web** (this build: the library, and the panel with its simulator) | Patch library with `.fxp` and OB-Xd import; then an OB-Xf-style panel |
+| **6 Web** (this build: the library, and the panel with its simulator and its link to the FM-1) | Patch library with `.fxp` and OB-Xd import; then an OB-Xf-style panel |
 | 7 Release | |
 
 Not ported: HQ (2 x) mode, more than 12 voices. Later: effects and an arpeggiator as global extras, off by default.

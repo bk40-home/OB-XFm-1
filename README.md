@@ -4,7 +4,7 @@
 Built on [fm1-base](https://github.com/charlesvestal/fm1-base). GPL-3.0-only (`LICENSING.md`).
 
 **Status: stage 6 of 7.** The 620 factory patches with all of OB-Xf's voice (12 voices at most, on two cores), every parameter
-on the panel, eight banks of your own, Bluetooth MIDI, and a patch library page. An OB-Xf-style panel on the web plays the firmware in the browser; its link to an FM-1 comes next. The plan:
+on the panel, eight banks of your own, Bluetooth MIDI, and a patch library page. An OB-Xf-style panel on the web plays the firmware in the browser, or, linked, the FM-1 itself. The plan:
 `docs/design/plan.md`.
 
 > **Before the first install of this build:** it keeps its banks and settings in the part of the flash that M-Vsynth2, JT-80x0 and
@@ -16,7 +16,8 @@ on the panel, eight banks of your own, Bluetooth MIDI, and a patch library page.
 It needs the JieLi toolchain and AC79 SDK where M-Vsynth2 has them.
 
 `.\cpu.ps1` reads the CPU figures over USB: it runs the CPU page's test with Bluetooth off, on, and with a phone connected, prints a
-table beside the build before's and keeps it in `build/cpu`. `-Now`: one line. `-Listen`: it stays on and takes readings asked for
+table beside the build before's and keeps it in `build/cpu`. `-Linked`: what the web panel's link costs (close the panel's page first).
+`-Now`: one line. `-Listen`: it stays on and takes readings asked for
 through `build/cpu/ask.txt` (`tools/cpu.py` lists the few words it knows). Once: `py -m pip install mido python-rtmidi`.
 
 ## Playing it
@@ -64,7 +65,7 @@ and sends nothing anywhere. Without an FM-1: **Sandbox**.
 - Lift the keys to Send: it waits while something sounds. If the cable or the power goes before the read-back, the bank being written
   stays as it was.
 - What the FM-1 has no room for stays in the file and is said in the details: HQ, more than 12 voices, the velocity / pressure matrix.
-- The page and `cpu.ps1` cannot use the FM-1 at the same time (Windows gives a MIDI port to one program).
+- The pages and `cpu.ps1` cannot use the FM-1 at the same time (Windows gives a MIDI port to one program).
 
 After a change to `library/`, the parameters or the factory banks: `python3 tools/gen_library_page.py` (it needs
 [fm1-kit](https://github.com/bk40-home/fm1-kit) beside this repo).
@@ -77,9 +78,20 @@ firmware, which runs in the page. Click, then play with the keys below or the co
 - Drag up and down; Shift is fine, Ctrl whole steps, double-click the default. Values read as on the FM-1. Dimmed controls are OB-Xf's
   that the FM-1 does not have.
 - The small FM-1 below is the whole firmware: what is turned there moves the panel, and the other way round.
-- PREV / NEXT the patches, 1 to 16 (with GROUP) the bank's slots, UNDO the patch as it is in its slot, INIT OB-Xf's Init. SAVE and BROWSE
-  open those screens on the small FM-1, MENU folds it away.
-- Banks and settings stay in this browser; **Factory reset** forgets them. The link to a real FM-1 comes next.
+- PREV / NEXT the patches, 1 to 16 (with GROUP) the bank's slots, UNDO the patch as it is in its slot, INIT OB-Xf's Init. SAVE asks for
+  a name and one of your slots. BROWSE opens the bank browser on the small FM-1. MENU changes between the two tabs under the panel.
+- The **FM-1** tab has what OB-Xf's panel has no place for: the star, HOME's four knobs, tempo, UNI MAX.
+- Banks and settings stay in this browser; **Factory reset** forgets them.
+
+**Link FM-1**, with the FM-1 on USB: the panel and the FM-1 follow each other.
+
+- **The sound is the FM-1's.** The simulator runs along with it, muted, so the screen, the scope, the lights and the voice LEDs on the page
+  move with what is played, on the page or on the FM-1's own keys. They are the simulator's drawing, not a picture of the FM-1's audio.
+- If you have changed the sound on the page, it asks: **keep the page's sound or the FM-1's?** Otherwise the FM-1's is taken.
+- SAVE writes to the FM-1 and reads the slot back. While something sounds it waits; lift the keys.
+- A keyboard chosen under **MIDI ports** plays the FM-1 too. Notes that reach the FM-1 by Bluetooth or its TRS input sound, but do not
+  show on the page. Theme, Bluetooth, clock, velocity curve and MIDI channel are not linked: set them on the FM-1.
+- Unlink, close the page or pull the cable: the FM-1 keeps what it has, and the page plays by itself again.
 
 `docs/panel/sim/` is built from `app/`: `.\flash.ps1 -Sim` (or `sh tools/build_sim.sh`; it needs Emscripten) after a change there. The tests
 say when it is behind. The link's messages: `app/ui/ox_link.c`.
@@ -96,7 +108,8 @@ app/dsp/      the sound, no FM-1 code, builds anywhere: ox_osc, ox_filter, ox_en
 app/patch/    OB-Xf's parameters, the patch record, the factory banks, the user banks in flash (docs/PATCHES.md)
 app/ui/       the pages (ox_pages: no FM-1 code), the screens, the settings, the panel; ox_library and ox_link: the web pages' messages
 app/web.c     what the browser's simulator has besides; app/web/emu: its worklet's part
-docs/panel/   the web panel: panel.js draws layout.json with OB-Xf's art, link.js the live link, sim.js and sim/ the firmware in the
+docs/panel/   the web panel: panel.js draws layout.json with OB-Xf's art, link.js the live link, device.js the FM-1 on USB, follow.js the simulator kept the same as it,
+              settings.js the FM-1 tab and SAVE, sim.js and sim/ the firmware in the
               browser, fm1.js the small FM-1
 library/      the library page's adapter (files, transfers) and its pretend FM-1; docs/library.html is built from them and fm1-kit
 base/         fm1-base, a submodule (its own submodule: felucca-bsp)

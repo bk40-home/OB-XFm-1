@@ -19,6 +19,7 @@ for (let t = 0; t < 200; t++) {
 }
 assert.deepEqual([0, 4, 5, 12].map(bankName), ["F1", "F5", "U1", "U8"]);
 
+const GLOBAL1 = 32;                                        // (ox_state.c V_GLOBAL1)
 const fw = firmware(path.resolve(process.argv[2]), "link");
 let clock = 0, lose = 0, sent = [], got = [], ones = [], wholes = 0, refused = [];
 const link = new Link(P, {
@@ -35,6 +36,7 @@ const reset = () => { sent = []; got = []; ones = []; refused = []; wholes = 0; 
 // what the firmware has, asked for afresh by another page's eyes
 async function truth() {
   let s = null;
+  clock += 500;                                                  // (what was sent before is no longer on its way)
   const off = fw.listen((b) => { const m = parse(b); if (m?.cmd === CMD.IS) s = { bank: m.data[0], slot: m.data[1], flags: m.data[3], ...unpack(P, m.data.slice(7)) }; });
   fw.send(frame(CMD.ON, [1]));
   await settle();
@@ -151,7 +153,49 @@ clock += RENEW_MS; link.tick(); await settle(); await settle();
 s = await truth();
 assert.deepEqual([link.state.bank, link.state.slot, link.state.name, link.values.slice(0, N)], [s.bank, s.slot, s.name, s.q]);
 
-// 8. the page closed: 30 s later the FM-1 says no more; the page back: it does. Said off: at once
+// ... a whole that was on its way while a value went out: the value stays, and goes out again
+link.go(0, 3); await settle(); link.ask(); await settle();
+const before = frame(CMD.IS, [...got.map((b) => parse(b)).filter((m) => m?.cmd === CMD.IS).at(-1).data]);
+link.set(at.FilterCutoff, 1717); await flush();
+link.heard(before);
+assert.equal(link.values[at.FilterCutoff], 1717, "an old whole took the new value back");
+await flush(); assert.equal((await truth()).q[at.FilterCutoff], 1717);
+
+// 8. the MIDI channel it listens to: said with the whole, also when it changes on the FM-1
+assert.equal(link.state.channel, 0);
+fw.run("tap HOME"); await settle();
+for (let v = 0; v < 40 && (await fw.look("view")) !== GLOBAL1; v++) { fw.run("turn ALGO 1"); await settle(20); }
+reset(); link.ask(); await settle(); fw.run("turn K3 5"); await settle();
+assert.equal(link.state.channel, 5); assert.ok(wholes >= 2);
+fw.run("turn K3 -5"); await settle();
+assert.equal(link.state.channel, 0);
+
+// 9. save: written, read back, gone to; the names of a bank; what plays is not asked twice; busy while a key sounds
+const tick = setInterval(() => { clock += 5; link.tick(); }, 5);
+link.play({ name: "Init", q: P.map((p) => p.init) }); await settle();
+link.set(at.FilterCutoff, 1234); link.set(ID.HOME + 1, at.Tune); await settle();
+await link.save(7, 41, { ...link.sound, name: "From the page" }); await settle();
+s = await truth();
+assert.deepEqual([s.bank, s.slot, s.name, s.flags, s.q[at.FilterCutoff], s.home[1]], [7, 41, "From the page", 0, 1234, at.Tune]);
+await link.save(7, 41, { ...link.sound, star: true }); await settle();
+assert.equal((await truth()).flags, 2, "its star is lost");
+const names = await link.names(7);
+assert.equal(names.length, 128); assert.deepEqual([names[41], names[40], names.filter(Boolean).length], ["From the page", null, 1]);
+await assert.rejects(link.save(0, 3, link.sound), /refused/);
+let busy = 0;
+fw.run("key 5 down 90"); await settle(200);
+const late = link.save(7, 42, link.sound, { onBusy: () => { if (++busy === 2) { fw.run("key 5 up"); for (const x of ["press OCT-", "press OCT+", "release OCT-", "release OCT+"]) fw.run(x); } } });
+await late; await settle();
+assert.ok(busy >= 2); assert.equal((await truth()).slot, 42);
+fw.run("key 5 down 90"); await settle(200);
+await assert.rejects(link.save(7, 43, link.sound, { cancelled: () => true }), /not saved/);
+fw.run("key 5 up"); fw.run("wait 3000"); await settle();
+lose = 1; await assert.rejects(link.save(7, 43, link.sound), /no answer/); lose = 0;
+assert.equal(link.waits.size, 0);
+clearInterval(tick);
+link.ask(); await settle();
+
+// 10. the page closed: 30 s later the FM-1 says no more; the page back: it does. Said off: at once
 fw.run("wait 31000"); await settle(); reset();
 fw.run("turn PRESET 1"); await settle();
 assert.equal(got.length, 0, "it still speaks");
@@ -161,4 +205,4 @@ link.stop(); await settle(); reset();
 fw.run("turn PRESET 1"); await settle();
 assert.equal(got.length, 0);
 fw.close();
-console.log(`link_test: ${live.length} parameters both ways, no echo; places, tempo, UNI MAX, star; refused, lost and late messages: ok`);
+console.log(`link_test: ${live.length} parameters both ways, no echo; places, tempo, UNI MAX, star; refused, lost and late messages; channel; save: ok`);

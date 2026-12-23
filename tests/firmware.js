@@ -6,7 +6,7 @@ const assert = require("node:assert/strict"), fs = require("node:fs"), path = re
 const ROOT = path.join(__dirname, "..");
 const hex = b => Buffer.from(b).toString("hex");
 
-/* dir: build/DIR keeps its files. run(line): a line of the script; expect: one that is checked */
+/* dir: build/DIR keeps its files. run(line): a line of the script; expect: one that is checked; look: what it is now */
 function firmware(bin, dir) {
   const out = path.join(ROOT, "build", dir);
   fs.mkdirSync(out, {recursive: true});
@@ -29,6 +29,7 @@ function firmware(bin, dir) {
     listen(f) { listeners.add(f); return () => listeners.delete(f); },
     close() { clearInterval(pump); cmd("wait 1"); ps.stdin.end(); },
     run: cmd,
+    look: async what => { const l = await new Promise(z => { waits.push(z); cmd("expect " + what + " -99999"); }); return +l.match(/(-?\d+)\D*$/)[1]; },     /* what it is (its FAIL says so) */
     expect: async (what, v) => { const l = await new Promise(z => { waits.push(z); cmd("expect " + what + " " + v); }); assert.match(l, /^\s*ok/, l); },
   };
   cmd("wait 1200");

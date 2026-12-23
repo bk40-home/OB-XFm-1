@@ -7,17 +7,24 @@
 //   link.start()  link.stop()  link.heard(bytes)  link.tick()
 //   link.set(id, value)   one thing: a parameter by its number, or ID.HOME + knob, ID.TEMPO, ID.UNI, ID.STAR
 //   link.go(bank, slot)   link.step(by)   link.play({ name, q, home })
-//   link.state            { bank, slot, slots, edited, star, tempo, uni, name, q, home }, null until the first answer
+//   link.state            { bank, slot, slots, edited, star, tempo, uni, channel, name, q, home }, null until the first answer
+//                         (channel: the MIDI channel it listens to, 0 all, 1 .. 16)
 //   link.values           what the other side has, by id: to put right a control that ignored a report while it was held
+//   link.sound            { name, q, home }: what plays there, for another link's play() or save()
+//   link.quiet            for how many ms it has not answered; 0: it does
+//   await link.save(bank, slot, patch, { onBusy(), cancelled() })      written, read back the same, and gone to; else it throws
+//   await link.names(bank, slots)                                      the names in a bank, null where a slot is empty
 //
 // What is set goes out at most every GAP_MS, the newest value of each. What is set before the first answer waits for it, and is
 // then put on top of the sound that is there.
 
 export const N = 104, FACTORY_BANKS = 5, NONE = 255;
 export const ID = { HOME: N, TEMPO: N + 4, UNI: N + 5, STAR: N + 6, EDITED: N + 7, COUNT: N + 8 };
-export const CMD = { PLAY: 20, ON: 21, SET: 22, GO: 23, STEP: 24, IS: 82, ONE: 83, ACK: 95 };
+export const CMD = { READ: 17, WRITE: 18, PLAY: 20, ON: 21, SET: 22, GO: 23, STEP: 24, SLOT: 81, IS: 82, ONE: 83, ACK: 95 };
 export const WHY = ["", "not understood", "refused", "busy: lift the keys", "a flash error"];
 export const GAP_MS = 33, RENEW_MS = 10000, ANSWER_MS = 1000;
+const CROSS_MS = 400;              // a whole this soon after a value went out may have been on its way already, without it
+const SAVE_MS = 4000, BUSY_MS = 300, BUSY_TRIES = 50;       // (a bank's flash written: under a second; as the library page waits)
 
 const HEAD = [0xf0, 0x7d, 0x4f, 0x58];
 export function frame(cmd, data = []) {
@@ -35,9 +42,10 @@ export function parse(m) {
 
 // the 160-byte record (docs/PATCHES.md) in 7 bits: 7 bytes after a byte with their top bits
 const REC = { size: 160, name: 2, nameLen: 32, home: 34, params: 38 };
-export function pack(params, { name, q, home = [NONE, NONE, NONE, NONE] }) {
+export function pack(params, { name, q, home = [NONE, NONE, NONE, NONE], star = false }) {
   const r = new Uint8Array(REC.size);
   r[0] = 1;
+  r[1] = +star;
   for (let i = 0; i < Math.min(name.length, REC.nameLen); i++) r[REC.name + i] = name.charCodeAt(i);
   r.set(home, REC.home);
   let acc = 0, n = 0, o = REC.params;
@@ -77,6 +85,9 @@ export class Link {
   constructor(params, { send, onWhole = () => {}, onOne = () => {}, onRefused = () => {}, now = () => performance.now() }) {
     Object.assign(this, { params, send, onWhole, onOne, onRefused, now, on: false, state: null, values: null });
     this.waiting = new Map();             // id -> the value to send
+    this.gone = new Map();                // id -> when its value went out last
+    this.waits = new Set();               // answers looked for: { take(message), by, ms, ok, no }
+    this.askedAt = null;                  // the first 21 since the last answer
     this.sentAt = -Infinity;
     this.renewAt = this.answerBy = Infinity;
   }
@@ -86,20 +97,25 @@ export class Link {
     this.on = false;
     this.state = this.values = null;
     this.waiting.clear();
+    this.gone.clear();
+    this.askedAt = null;
+    for (const w of [...this.waits]) this.settle(w, w.no, new Error("the link was closed"));
   }
   ask() {
+    this.askedAt ??= this.now();
     this.send(frame(CMD.ON, [1]));
     this.renewAt = this.now() + RENEW_MS;
     this.answerBy = this.now() + ANSWER_MS;
   }
   set(id, value) {
     this.waiting.set(id, value);
-    if (this.values) this.values[id] = value;
+    if (this.values) this.keep(id, value);
     this.tick();
   }
   // another sound: what was still to be sent belongs to the one before. Its 82 is looked for, as start()'s is
   other(cmd, data) {
     this.waiting.clear();
+    this.gone.clear();
     this.send(frame(cmd, data));
     this.answerBy = this.now() + ANSWER_MS;
   }
@@ -107,13 +123,53 @@ export class Link {
   step(by) { this.other(CMD.STEP, [by & 127]); }
   play(patch) { this.other(CMD.PLAY, pack(this.params, patch)); }
 
+  get sound() { return this.values && { name: this.state.name, q: this.values.slice(0, N), home: this.values.slice(ID.HOME, ID.TEMPO) }; }
+  get quiet() { return this.askedAt === null ? 0 : this.now() - this.askedAt; }
+
+  // ---- slots: the library page's messages (app/ui/ox_library.c). take(message): undefined, or what the wait was for
+  settle(w, fn, x) { this.waits.delete(w); fn(x); }
+  wait(take, ms, why) { return new Promise((ok, no) => this.waits.add({ take, ms, by: this.now() + ms, ok, no, why })); }
+  acked(cmd, bank, slot) {
+    return this.wait((m) => (m.cmd === CMD.ACK && m.data[0] === cmd && m.data[1] === bank && m.data[2] === slot ? m.data[3] : undefined), SAVE_MS, "no answer");
+  }
+  read(bank, from, n) {                    // n records as they come over the wire, null: empty
+    const got = new Map();
+    const all = this.wait(({ cmd, data: d }) => {
+      if (cmd === CMD.ACK && d[0] === CMD.READ && d[1] === bank && d[2] === from) throw new Error(WHY[d[3]] ?? "error " + d[3]);
+      if (cmd !== CMD.SLOT || d[0] !== bank || d[1] < from || d[1] >= from + n) return undefined;
+      got.set(d[1], d.length > 2 ? d.slice(2) : null);
+      return got.size === n ? Array.from({ length: n }, (_, i) => got.get(from + i)) : undefined;
+    }, SAVE_MS, "the read stopped");
+    this.send(frame(CMD.READ, [bank, from, n >= 128 ? 0 : n]));
+    return all;
+  }
+  async names(bank, slots = 128) { return (await this.read(bank, 0, slots)).map((r) => r && unpack(this.params, r).name); }
+  async save(bank, slot, patch, { onBusy = () => {}, cancelled = () => false } = {}) {
+    const rec = pack(this.params, patch);
+    for (let n = 0, st = 3; st; n++) {
+      const ack = this.acked(CMD.WRITE, bank, slot);
+      this.send(frame(CMD.WRITE, [bank, slot, ...rec]));
+      st = await ack;
+      if (!st) break;
+      if (st !== 3) throw new Error(WHY[st] ?? "error " + st);
+      if (n >= BUSY_TRIES) throw new Error("still sounding: lift the keys and the pedal, then save again");
+      onBusy();
+      await this.wait(() => undefined, BUSY_MS, null);
+      if (cancelled()) throw new Error("not saved");
+    }
+    const [back] = await this.read(bank, slot, 1);          // (the read is also what makes the FM-1 keep it)
+    if (!back || back.length !== rec.length || rec.some((b, i) => b !== back[i])) throw new Error("the slot does not read back the same");
+    this.go(bank, slot);
+  }
+
   tick() {
     if (!this.on) return;
     const t = this.now();
+    for (const w of [...this.waits]) if (t >= w.by) { if (w.why) this.settle(w, w.no, new Error(w.why)); else this.settle(w, w.ok); }
     if (t >= this.renewAt || t >= this.answerBy) this.ask();
     if (!this.values || !this.waiting.size || t - this.sentAt < GAP_MS) return;
     this.sentAt = t;
-    for (const [id, v] of this.waiting) this.send(frame(CMD.SET, [id, v >> 7, v & 127]));
+    for (const [id, v] of this.waiting) { this.send(frame(CMD.SET, [id, v >> 7, v & 127])); this.gone.set(id, t); }
     this.waiting.clear();
   }
 
@@ -121,10 +177,23 @@ export class Link {
     const m = this.on && parse(bytes);
     if (!m) return;
     const d = m.data;
+    for (const w of [...this.waits]) {
+      try {
+        const x = w.take(m);
+        if (x !== undefined) this.settle(w, w.ok, x);
+        else if (w.why && m.cmd === CMD.SLOT) w.by = this.now() + w.ms;      // (a bank on its way)
+      } catch (e) { this.settle(w, w.no, e); }
+    }
     if (m.cmd === CMD.IS) {
       const p = unpack(this.params, d.subarray(7));
-      const s = { bank: d[0], slot: d[1], slots: d[2] + 1, edited: !!(d[3] & 1), star: !!(d[3] & 2), tempo: d[4] << 7 | d[5], uni: d[6], ...p };
+      const s = { bank: d[0], slot: d[1], slots: d[2] + 1, edited: !!(d[3] & 1), star: !!(d[3] & 2), channel: d[3] >> 2, tempo: d[4] << 7 | d[5], uni: d[6], ...p };
+      const was = this.state;              // the same sound, but older than what was just sent: that goes out again
+      if (was && was.bank === s.bank && was.slot === s.slot && was.name === s.name) {
+        for (const [id, t] of this.gone) if (this.now() - t < CROSS_MS && !this.waiting.has(id)) this.waiting.set(id, this.values[id]);
+      }
+      this.gone.clear();
       this.answerBy = Infinity;
+      this.askedAt = null;
       this.values = [...p.q, ...p.home, s.tempo, s.uni, +s.star, +s.edited];
       this.state = s;
       for (const [id, v] of this.waiting) this.keep(id, v);
@@ -132,6 +201,7 @@ export class Link {
     } else if (m.cmd === CMD.ONE && this.values && d[0] < ID.COUNT) {
       const v = d[1] << 7 | d[2];
       if (this.waiting.has(d[0])) return;  // (set here since: that goes out next)
+      this.gone.delete(d[0]);
       this.keep(d[0], v);
       this.onOne(d[0], v);
     } else if (m.cmd === CMD.ACK && d[3] && (d[0] === CMD.PLAY || (d[0] >= CMD.ON && d[0] <= CMD.STEP))) {

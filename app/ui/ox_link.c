@@ -6,8 +6,9 @@
  *               22 id value      set one thing (value: 14 bits, the high 7 first)
  *               23 bank slot     go to a slot, as the browser does (an empty one is Init)
  *               24 by            PRESET's steps: 1 .. 63 on, 127 .. 64 one and more back
- *   FM-1        82 bank slot slots-1 flags tempo(14 bits) uni record    what plays; flags: 1 edited, 2 the slot is starred.
- *                                After each 21, and when another patch or place is there
+ *   FM-1        82 bank slot slots-1 flags tempo(14 bits) uni record    what plays; flags: 1 edited, 2 the slot is starred,
+ *                                and from bit 2 the MIDI channel (0: all, else 1 .. 16), so that the page's keys are heard.
+ *                                After each 21, and when another patch, place or channel is there
  *               83 id value      one thing has changed here
  *               95 cmd id 0 what a 22, 23 or 24 not done (LIB_*); done is not said. 21 0 is answered with LIB_DONE
  * id: a parameter's number; from LINK_HOME: HOME's four knobs, the tempo, UNI MAX (its place in the list), the star, edited (only said).
@@ -19,7 +20,7 @@ enum { LINK_HOME = OX_NPARAM, LINK_TEMPO = LINK_HOME + 4, LINK_UNI, LINK_STAR, L
 #define LINK_FEW 8u                         /* more changes than this at once: the whole */
 _Static_assert(LINK_N <= 128, "an id is 7 bits");
 static struct {
-    uint32_t t, who;                        /* when the page was heard last; the name and the place it knows */
+    uint32_t t, who;                        /* when the page was heard last; the name, the place and the channel it knows */
     uint16_t v[LINK_N];
     uint8_t on, whole;                      /* whole: an 82 is owed */
 } lk;
@@ -101,14 +102,14 @@ static void link_service(uint32_t now)      /* each pass, never a wait: what fin
     if (!lk.on) return;
     if (now - lk.t > LINK_HOLD) { lk.on = 0; return; }
     link_now(v);
-    who = hsh(hstr(HASH0, patch.name), (uint32_t)set.bank << 8 | set.slot);
+    who = hsh(hstr(HASH0, patch.name), (uint32_t)set.midi_ch << 16 | (uint32_t)set.bank << 8 | set.slot);
     for (i = 0; i < LINK_N; i++) n += v[i] != lk.v[i];
     if (lk.whole || who != lk.who || n > LINK_FEW) {
         if (plat_sysex_room() < sizeof d + 10u) return;
         d[0] = set.bank;
         d[1] = set.slot;
         d[2] = (uint8_t)(ox_prog_slots(set.bank) - 1u);
-        d[3] = (uint8_t)(v[LINK_EDITED] | v[LINK_STAR] << 1);
+        d[3] = (uint8_t)(v[LINK_EDITED] | v[LINK_STAR] << 1 | (uint32_t)set.midi_ch << 2);
         d[4] = (uint8_t)(set.tempo >> 7);
         d[5] = set.tempo & 0x7Fu;
         d[6] = set.uni;

@@ -29,7 +29,7 @@ for t in app/tests/*.txt; do
     echo "== $t"
     app/build/host/obxfm1_host "$t" app/build/host
 done
-app/build/host/obxfm1_host app/tests/remote.txt app/build/host | python3 tests/cpu_test.py
+app/build/host/obxfm1_host app/tests/remote.txt app/build/host | python3 tests/cpu_test.py app/build/host/obxfm1_host
 # the library page's own code, with the firmware at the other end of its wire (needs Node and fm1-kit beside this repo)
 KIT="${FM1_KIT:-../fm1-kit}"
 if command -v node > /dev/null && [ -f "$KIT/library/model.js" ]; then
@@ -44,6 +44,7 @@ fi
 if command -v node > /dev/null; then
     node tests/panel_test.mjs
     node tests/link_test.mjs app/build/host/obxfm1_host          # the live link, the page's side against the firmware
+    node tests/follow_test.mjs app/build/host/obxfm1_host        # the simulator kept the same as an FM-1
     node tests/sim_test.mjs                                      # the simulator the page has (docs/panel/sim)
     [ "$(sh tools/sim_sources.sh)" = "$(cat docs/panel/sim/sources.txt)" ] || echo "note: docs/panel/sim is older than app/: sh tools/build_sim.sh, or flash.ps1 -Sim"
     if [ -f "${OBXF:-../OB-Xf}/assets/binary/VectorTheme/theme.xml" ]; then
@@ -52,7 +53,7 @@ if command -v node > /dev/null; then
         for f in build/panel/art/*.svg; do cmp "$f" "docs/panel/art/${f##*/}"; done
     fi
 else
-    echo "panel_test, link_test, sim_test: left out (they need Node)"
+    echo "panel_test, link_test, follow_test, sim_test: left out (they need Node)"
 fi
 echo "$NOW" > "$SUM"
 echo "tests: all passed"
