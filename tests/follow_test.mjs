@@ -50,9 +50,9 @@ assert.deepEqual([fm.state.bank, fm.state.slot, fm.state.tempo], [0, 9, 120]);
 assert.equal(sentFm, 0, "the FM-1 was changed by linking");
 
 // 2. a hand on the FM-1, on the simulator, on the page: each reaches the other
-dev.run("tap HOME"); dev.run("turn K1 5"); await alike("a knob on the FM-1");
+dev.run("turn K1 5"); await alike("a knob on the FM-1");
 const cut = fm.values[at.FilterCutoff];
-web.run("tap HOME"); web.run("turn K1 -9"); await sleep(300); await alike("a knob on the simulator");
+web.run("turn K1 -9"); await sleep(300); await alike("a knob on the simulator");
 assert.ok(fm.values[at.FilterCutoff] < cut, "the simulator's knob did not reach the FM-1");
 for (let i = 0; i < 60; i++) { follow.set(live[rnd(live.length - 1)], rnd(48)); await sleep(8); }
 follow.set(ID.TEMPO, 133); follow.set(ID.HOME, at.Tune); await alike("the page");

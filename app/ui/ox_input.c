@@ -28,20 +28,29 @@ static void notes(uint32_t keys)
     in.keys = keys;
 }
 
-static void browse(int32_t by)              /* the browser's cursor; the patch under it plays */
+static void browse(int32_t by, int skip)    /* the list's cursor, round; the patch under it plays. skip: over empty slots */
 {
-    uint32_t b, s;
-    const int32_t n = (int32_t)br_n();
+    const int32_t n = (int32_t)br_n, d = by < 0 ? -1 : 1;
+    int32_t i = ui.br_pos, tries;
+    uint32_t b = 0, s = 0;
     if (!n) return;
-    ui.br_slot = (uint32_t)(((int32_t)ui.br_slot + by % n + n) % n);
-    if (br_at((int32_t)ui.br_slot, &b, &s)) load(b, s);
-}
-static void program(int32_t by)             /* PRESET: the patches there are, bank after bank */
-{
-    uint32_t b = set.bank, s = set.slot;
-    if (ui.view == V_BANK) { browse(by); return; }
-    ox_prog_next(&prog, &b, &s, by);
+    for (; by; by -= d)
+        for (tries = n; tries; tries--) {
+            i = i < 0 ? (d > 0 ? 0 : n - 1) : (i + d + n) % n;
+            if (br_at(i, &b, &s) && (!skip || ox_prog_rec(&prog, b, s))) break;
+        }
+    if (skip && !ox_prog_rec(&prog, b, s)) { app_say("NO PATCHES IN THIS BANK", 0); return; }
+    br_keep();
+    ui.br_pos = i;
+    ui.msg_t = 0;                           /* (what the foot said was of the patch before) */
     load(b, s);
+}
+static void program(int32_t by)             /* PRESET: the list's next, on every view; on another than its own it shows for 2 s */
+{
+    if (ui.view == V_BANK) { browse(by, 0); return; }
+    if (!br_over()) br_make();
+    browse(by, 1);
+    ui.br_over = plat_ms() | 1u;
 }
 
 static int32_t step(int32_t v, int32_t e, int32_t lo, int32_t hi) { return clamp(v + e, lo, hi); }
@@ -80,20 +89,22 @@ static void knob(uint32_t k, int32_t e, int fine)
         break;
     case V_CPU:
         if (k) return;
-        test_set((uint32_t)step(ui.test, e > 0 ? 1 : -1, 0, 2));
+        test_set((uint32_t)step(ui.test, e > 0 ? 1 : -1, 0, 3));
         break;
     case V_BANK:
-        if (k == 0u) {                      /* F1 .. F5, U1 .. U8, the favourites; nothing loads until the cursor moves */
-            ui.br_bank = (uint32_t)step((int32_t)ui.br_bank, e, 0, OX_BANKS);
-            if (ui.br_bank == OX_BANKS) fav_scan();
-            ui.br_slot = ui.br_bank == set.bank ? set.slot : 0u;
-            if (ui.br_bank == OX_BANKS) put(v, ""); else num(v, br_n());
-            if (ui.br_bank == OX_BANKS) say_knob("FAVOURITES", v);
-            else { char t[24]; bank_long(t, ui.br_bank); say_knob(t, ""); }
-        } else if (k == 1u) {
-            uint32_t b, s;
-            if (br_at((int32_t)ui.br_slot, &b, &s)) star_set(b, s, e > 0);      /* (an unstarred one stays listed until the list is opened again) */
-        }
+        if (k == 1u && set.br_src != SRC_ALL) { app_say("CATEGORIES: SOURCE ALL ONLY", 0); return; }
+        if (k < 2u) {                       /* nothing loads until the cursor moves */
+            if (k) set.br_cat = (uint8_t)step(set.br_cat, e, 0, OX_FACTORY_CATS);
+            else set.br_src = (uint8_t)step(set.br_src, e, 0, NSRC - 1);
+            set_touch();
+            br_make();
+            if (!k) src_name(v);
+            say_knob(k ? "CATEGORY" : "SOURCE", k ? cat_name() : v);
+        } else if (k == 2u) {
+            uint32_t b = set.bank, s = set.slot;
+            br_at(ui.br_pos, &b, &s);
+            star_set(b, s, e > 0);          /* (an unstarred one stays listed until the list is made again) */
+        } else br_swap(e < 0 ? 2u : 1u);
         return;
     case V_SAVE:
         if (k == 0u) ui.sv_bank = (uint32_t)step((int32_t)ui.sv_bank, e, OX_FACTORY_BANKS, OX_BANKS - 1);
@@ -117,11 +128,13 @@ static void section(uint32_t s)             /* its last page; pressed again, the
     do v = v + 1u < V_WALK ? v + 1u : V_PAGE; while (section_of(v) != s);
     view_set(v);
 }
+#define UNUSED (1u << B_ARP | 1u << B_SEQ | 1u << B_PLAY | 1u << B_REC)
 static void buttons(uint32_t btn)
 {
     const uint32_t down = btn & ~in.btn, octs = 1u << B_OCTDN | 1u << B_OCTUP;
-    uint32_t s;
+    uint32_t s, pinned = 0;
     in.btn = btn;
+    if (down & ~octs && br_over()) { ui.br_over = 0; pinned = 1; }
     if (down & octs) {
         if ((btn & octs) == octs) { in.octave = 0; send(NOTES_END, 0, 0); app_say("ALL NOTES OFF", 0); }
         else {
@@ -131,15 +144,19 @@ static void buttons(uint32_t btn)
             app_say("OCTAVE", t);
         }
     }
-    if (down >> B_HOME & 1u) view_set(V_HOME);
-    if (down >> B_SEQ & 1u) view_set(V_BANK);
+    if (down >> B_HOME & 1u) view_set(ui.view == V_HOME || pinned ? V_BANK : V_HOME);     /* HOME; there, or over the list, the list */
     if (down >> B_SAVE & 1u) {
         if (ui.view != V_SAVE) { test_set(0); view_set(V_SAVE); }
         else if (save_write() == 0) view_set(V_HOME);
     }
     for (s = 0; s < OX_NSECTIONS; s++)
         if (down >> SECTION_BTN[s] & 1u) section(s);
-    if (down & (1u << B_FX | 1u << B_ARP | 1u << B_PLAY | 1u << B_REC)) {
+    if (down >> B_FX & 1u) {                /* (a trial, until the effects have pages) */
+        ui.fx ^= 1u;
+        fx_now();
+        app_say(ui.fx ? "EFFECTS ON: TRIAL" : "EFFECTS OFF", 0);
+    }
+    if (down & UNUSED) {
         if (ui.view == V_SAVE) view_set(V_HOME);
         app_say("NOT USED YET", 0);
     }
@@ -147,7 +164,7 @@ static void buttons(uint32_t btn)
 
 static void input(void)
 {
-    const uint32_t used = ~(1u << B_FX | 1u << B_ARP | 1u << B_PLAY | 1u << B_REC);
+    const uint32_t used = ~UNUSED;
     const uint32_t s = section_of(ui.view), pc = midi_pc;
     int32_t e;
     uint32_t k, lit;
@@ -156,18 +173,18 @@ static void input(void)
     buttons(plat_buttons());
     if (pc) {                               /* MIDI: bank select (CC 0) and program change */
         midi_pc = 0;
-        if (ox_prog_rec(&prog, pc >> 8 & 0xFFu, pc & 0x7Fu)) load(pc >> 8 & 0xFFu, pc & 0x7Fu);
-        if (ui.view == V_BANK) { ui.br_bank = set.bank; ui.br_slot = set.slot; }
+        if (ox_prog_rec(&prog, pc >> 8 & 0xFFu, pc & 0x7Fu)) { load(pc >> 8 & 0xFFu, pc & 0x7Fu); br_follow(); }
     }
     if ((e = plat_enc(EN_PRESET)) != 0 && ui.view != V_SAVE) program(e);
-    if ((e = plat_enc(EN_ALGO)) != 0)
+    if ((e = plat_enc(EN_ALGO)) != 0)       /* (a knob is the view's own: the list over it goes) */
         view_set(ui.view >= V_WALK ? V_HOME : (uint32_t)(((int32_t)ui.view + e % V_WALK + V_WALK) % V_WALK));
     for (k = 0; k < 4u; k++)
-        if ((e = plat_enc(EN_K1 + (int)k)) != 0) knob(k, e, 0);
+        if ((e = plat_enc(EN_K1 + (int)k)) != 0) { ui.br_over = 0; knob(k, e, 0); }
     if ((e = plat_enc(EN_SELECT)) != 0) {   /* the knob touched last, by its smallest step */
-        if (ui.view == V_BANK) browse(e);
+        ui.br_over = 0;
+        if (ui.view == V_BANK) browse(e, 0);
         else knob(ui.view == V_SAVE ? 3u : ui.view == V_CPU ? 0u : ui.col, e, 1);
     }
-    lit = s < OX_NSECTIONS ? 1u << SECTION_BTN[s] : 1u << (ui.view == V_BANK ? B_SEQ : ui.view == V_SAVE ? B_SAVE : B_HOME);
-    plat_lights((in.btn & used) | lit, in.keys, used & ((1u << NB) - 1u), 0, 2);
+    lit = s < OX_NSECTIONS ? 1u << SECTION_BTN[s] : 1u << (ui.view == V_SAVE ? B_SAVE : B_HOME);
+    plat_lights((in.btn & used) | lit | (uint32_t)ui.fx << B_FX, in.keys, used & ((1u << NB) - 1u), 0, 2);
 }

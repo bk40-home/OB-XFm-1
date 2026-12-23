@@ -7,6 +7,7 @@
 //   link.start()  link.stop()  link.heard(bytes)  link.tick()
 //   link.set(id, value)   one thing: a parameter by its number, or ID.HOME + knob, ID.TEMPO, ID.UNI, ID.STAR
 //   link.go(bank, slot)   link.step(by)   link.play({ name, q, home })
+//   link.list()           the patch list on its screen
 //   link.state            { bank, slot, slots, edited, star, tempo, uni, channel, name, q, home }, null until the first answer
 //                         (channel: the MIDI channel it listens to, 0 all, 1 .. 16)
 //   link.values           what the other side has, by id: to put right a control that ignored a report while it was held
@@ -21,7 +22,7 @@
 
 export const N = 104, FACTORY_BANKS = 5, NONE = 255;
 export const ID = { HOME: N, TEMPO: N + 4, UNI: N + 5, STAR: N + 6, EDITED: N + 7, COUNT: N + 8 };
-export const CMD = { READ: 17, WRITE: 18, PLAY: 20, ON: 21, SET: 22, GO: 23, STEP: 24, SLOT: 81, IS: 82, ONE: 83, ACK: 95 };
+export const CMD = { READ: 17, WRITE: 18, PLAY: 20, ON: 21, SET: 22, GO: 23, STEP: 24, LIST: 25, SLOT: 81, IS: 82, ONE: 83, ACK: 95 };
 export const WHY = ["", "not understood", "refused", "busy: lift the keys", "a flash error"];
 export const GAP_MS = 33, RENEW_MS = 10000, ANSWER_MS = 1000;
 const CROSS_MS = 400;              // a whole this soon after a value went out may have been on its way already, without it
@@ -122,6 +123,7 @@ export class Link {
   }
   go(bank, slot) { this.other(CMD.GO, [bank, slot]); }
   step(by) { this.other(CMD.STEP, [by & 127]); }
+  list() { this.other(CMD.LIST, []); }
   play(patch) { this.other(CMD.PLAY, pack(this.params, patch)); }
 
   get sound() { return this.values && { name: this.state.name, q: this.values.slice(0, N), home: this.values.slice(ID.HOME, ID.TEMPO) }; }

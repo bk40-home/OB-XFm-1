@@ -189,7 +189,7 @@
         else if (what === "save") save();
       },
       onSelect: (slot) => { const l = lead(); if (l.state) l.go(l.state.bank, slot); },
-      onNumber: () => { tap("SEQ"); say("The bank browser is on the screen below: KNOB 1 the bank, PRESETS the patch"); },
+      onNumber: () => { pick("tabScreen"); simLink.list(); say("The patch list is on the screen below: PRESETS the patch, KNOB 1 the source, KNOB 2 the category"); },
     });
     loadWords().then((w) => { words = w; panel.refresh(); }, (e) => say(e.message));
     const askSave = createSave(P);

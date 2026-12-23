@@ -11,13 +11,14 @@
  * What plays what: README.md. */
 #include "ox_clock.h"
 #include "ox_factory.h"
+#include "ox_fx.h"
 #include "ox_limit.h"
 #include "ox_pages.h"
 #include "ox_prog.h"
 #include "ox_synth.h"
 
 #define BUDGET 139320u                  /* plat_ticks24 in a block: 256 / 44100 s at 24 MHz */
-#define LATEST (BUDGET - BUDGET / 8u)   /* no voice is begun after this */
+#define LATEST (BUDGET - BUDGET / 8u)   /* no voice is begun after this, less what the effects take */
 #define LOUD 2.0f                       /* OB-Xf's level to ours: + 6 dB, the limiter above it */
 #define CEILING 0.94f
 #define METER_BLOCKS 172u               /* a second */
@@ -41,6 +42,9 @@ static volatile uint32_t cpu_avg, cpu_peak, now_voices, now_left, now_limit;   /
 static volatile uint32_t load_top, peak_held;    /* the dearest block since the screen took it; and since peak_reset, 0.1 % */
 static volatile uint32_t peak_wait;     /* blocks left out of it (a patch and a chord starting) */
 static int two_cores;
+/* the effects: the main loop's settings, handed over as a patch is; what they cost, the dearest block lately */
+static ox_fx_set_t fx_new;
+static volatile uint32_t fx_go, fx_ticks, fx_tail;
 /* the tempo: the TEMPO setting's until a MIDI clock comes in, then the clock's, kept when it stops until TEMPO is turned */
 static ox_clock_t midi_clock;
 static volatile float bpm_now = 120.0f;
@@ -74,9 +78,18 @@ static void patch_send_as(const ox_patch_t *p)
     __asm__ volatile("" ::: "memory");
     patch_go = 1;
 }
+static void fx_send(const ox_fx_set_t *s)
+{
+    fx_go = 0;
+    __asm__ volatile("" ::: "memory");
+    fx_new = *s;
+    __asm__ volatile("" ::: "memory");
+    fx_go = 1;
+}
+static int sounding(void) { return now_voices || fx_tail; }    /* a voice or a tail: no time to write the flash */
 static void patch_send(void) { patch_send_as(&patch); }
 
-static int late(void) { return plat_ticks24() - block_t0 > LATEST; }
+static int late(void) { return plat_ticks24() - block_t0 > LATEST - fx_ticks; }
 static void second(uint32_t of) { ox_synth_share(&synth, 1u, of, half[1], late); }
 
 /* when a MIDI message landed, and now: 24 MHz. (The simulator's plat_ticks24 is the computer's own clock: its script's instead) */
@@ -126,6 +139,12 @@ static void main_in(void)
         ox_synth_patch(&synth, &patch_new);
         patch_go = 0;
     }
+    if (fx_go) {
+        const int was = ox_fx_on();
+        ox_fx_set(&fx_new);
+        fx_go = 0;
+        if (!was && ox_fx_on()) fx_ticks = BUDGET / 5u;         /* (not known yet) */
+    }
     if (synth.uni_max != uni_max) ox_synth_uni_max(&synth, uni_max);
     while (ring_out != ring_in) {
         const uint32_t e = note_ring[ring_out % NOTE_RING], note = e >> 8 & 0x7Fu;
@@ -136,6 +155,17 @@ static void main_in(void)
     }
 }
 
+static void effects(float *mix, uint32_t n)
+{
+    uint32_t t;
+    if (ox_fx_on()) {
+        t = plat_ticks24();
+        ox_fx_run(mix, n, CEILING);
+        t = plat_ticks24() - t;
+        fx_ticks = t >= fx_ticks ? t < BUDGET / 2u ? t : BUDGET / 2u : fx_ticks - (fx_ticks - t) / 64u;
+    } else fx_ticks = 0;
+    fx_tail = (uint32_t)ox_fx_tail();
+}
 static void meter(uint32_t ticks)
 {
     static uint32_t n, sum, peak;
@@ -186,6 +216,7 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
     for (i = 0; i < 2u * n; i++)
         mix[i] = (mix[i] + (of == 2u ? half[1][i] : 0.0f)) * LOUD;
     ox_limit_run(&limiter, mix, n, CEILING);
+    effects(mix, n);
     scope_in(mix, n);
     for (i = 0; i < n; i++) {
         gain += (target - gain) * 0.004f;
@@ -223,6 +254,7 @@ void app_init(void)
 {
     ox_synth_init(&synth, 0x0B5Fu);
     ox_limit_init(&limiter);
+    ox_fx_init();
     ox_clock_init(&midi_clock, 24000000u);
     ox_prog_init(&prog, &PROG_IO);
     set_load();
@@ -231,6 +263,7 @@ void app_init(void)
     midi_ch = set.midi_ch;
     uni_max = UNI_MAX[set.uni];
     ox_prog_get(&prog, set.bank, set.slot, &patch);
+    br_follow();
     patch_send();
     two_cores = plat_cpu2_set(1) == 0;
 }
@@ -279,6 +312,13 @@ int app_expect(const char *what, int *got)
         uint32_t b, s;
         for (b = 0, *got = 0; b < OX_BANKS; b++) for (s = 0; s < ox_prog_slots(b); s++) *got += starred(b, s);
     }
+    else if (!strcmp(what, "fx")) *got = ox_fx_on();
+    else if (!strcmp(what, "tail")) *got = (int)fx_tail;
+    else if (!strcmp(what, "source")) *got = set.br_src;
+    else if (!strcmp(what, "category")) *got = set.br_cat;
+    else if (!strcmp(what, "listed")) *got = (int)br_n;
+    else if (!strcmp(what, "over")) *got = br_over();
+    else if (!strcmp(what, "back")) *got = ui.br_side;
     else if (!strcmp(what, "home1")) *got = patch.home[0];
     else if (!strcmp(what, "unsaved")) *got = set_t0 != 0u;
     else return 0;

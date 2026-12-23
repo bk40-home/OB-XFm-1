@@ -18,6 +18,8 @@ static ox_prog_t prog;
 #define SET_MAGIC 0x3153584Fu               /* "OXS1": another layout, another number */
 #define TEMPO_LO 30u
 #define TEMPO_HI 300u
+/* where the list takes its patches from: every bank (or one of OB-Xf's categories: the factory's alone), the favourites, a user bank */
+enum { SRC_ALL, SRC_FAVS, SRC_USER, NSRC = SRC_USER + OX_USER_BANKS };
 static const uint8_t UNI_MAX[] = {0, 2, 3, 4, 6};   /* 0: OFF */
 typedef struct {
     uint32_t magic;
@@ -28,7 +30,7 @@ typedef struct {
     uint8_t bt_off, theme;
     int8_t vel_curve;                       /* touch_curve's -5 .. 5 */
     uint8_t bank, slot;                     /* the program at power-on */
-    uint8_t rsv[2];
+    uint8_t br_src, br_cat;                 /* the list's SOURCE and CATEGORY (0 in a record from before they were there) */
     uint8_t fav[(OX_FACTORY_N + 7) / 8];    /* the factory's favourites (a user patch keeps its own star) */
 } set_t;
 static set_t set;
@@ -43,6 +45,7 @@ static void set_load(void)
         set.tempo > TEMPO_HI || set.clock_int > 1u || set.midi_ch > 16u || set.uni >= sizeof UNI_MAX || set.bt_off > 1u ||
         set.theme >= NTHEMES || set.vel_curve < -5 || set.vel_curve > 5 || set.slot >= ox_prog_slots(set.bank))
         set = DEF;
+    if (set.br_src >= NSRC || set.br_cat > OX_FACTORY_CATS) set.br_src = set.br_cat = 0;
 }
 static void bt_set(int on)
 {
@@ -53,7 +56,7 @@ static void bt_set(int on)
 }
 static void set_service(uint32_t now)
 {
-    if (!set_t0 || now - set_t0 < 4000u || now_voices) return;
+    if (!set_t0 || now - set_t0 < 4000u || sounding()) return;
     set_t0 = plat_store_save(OBJ_SET, &set, sizeof set) == 0 ? 0u : now | 1u;      /* (else again in 4 s) */
 }
 
@@ -65,8 +68,12 @@ static struct {
     uint32_t col, col_t;                    /* the knob in hand, and when it moved */
     uint8_t fresh;                          /* draw everything */
     uint8_t edited;                         /* the patch is not the program's any more */
-    uint8_t test;                           /* the CPU test: 0, 1 the voice, 2 and the LFOs */
-    uint32_t br_bank, br_slot;              /* the browser; br_bank OX_BANKS: the favourites, br_slot in their list */
+    uint8_t test;                           /* the CPU test: 0, 1 the voice, 2 and the LFOs, 3 and the effects */
+    uint8_t fx;                             /* the effects' trial (FX): 1 on */
+    int32_t br_pos;                         /* the list's cursor; -1: what plays is not in it, a step on is its first */
+    uint32_t br_over;                       /* PRESET was turned then, on another view: the list lies over it; 0 not */
+    uint32_t br_t;                          /* the last step in the list */
+    uint8_t br_side;                        /* KNOB 4, br_other: 0 nothing there, 1 the sound from before, 2 the one after */
     uint32_t sv_bank, sv_slot, sv_pos;
     char sv_name[OX_NAME_LEN + 1];
     char msg[40];                           /* at the foot for a while */
@@ -173,16 +180,82 @@ static void star_set(uint32_t bank, uint32_t slot, int on)
     }
     app_say(on ? "STARRED" : "STAR REMOVED", 0);
 }
-#define FAVS 256u
-static uint16_t fav_list[FAVS] PLAT_POOL;   /* bank << 8 | slot */
-static uint32_t fav_n;
-static void fav_scan(void)
+
+/* ---- the list: what PRESET steps through, on every view. SOURCE and CATEGORY only choose from the banks: a patch's bank and slot
+ * (MIDI's, the favourites', the pages') are the same in all of them */
+#define BR_MOST (OX_FACTORY_N + OX_USER_BANKS * OX_SLOTS)
+static uint16_t br_list[BR_MOST] PLAT_POOL;     /* bank << 8 | slot */
+static uint32_t br_n;
+static int br_at(int32_t i, uint32_t *bank, uint32_t *slot)     /* row i; 0: there is none */
+{
+    if (i < 0 || i >= (int32_t)br_n) return 0;
+    *bank = (uint32_t)br_list[i] >> 8;
+    *slot = br_list[i] & 127u;
+    return 1;
+}
+static void br_find(void)                   /* the cursor to what plays */
+{
+    const uint32_t at = (uint32_t)set.bank << 8 | set.slot;
+    for (ui.br_pos = (int32_t)br_n - 1; ui.br_pos >= 0 && br_list[ui.br_pos] != at; ui.br_pos--) {}
+}
+static void br_make(void)
 {
     uint32_t b, s;
-    for (b = 0, fav_n = 0; b < OX_BANKS; b++)
-        for (s = 0; s < ox_prog_slots(b) && fav_n < FAVS; s++)
-            if (starred(b, s)) fav_list[fav_n++] = (uint16_t)(b << 8 | s);
+    for (b = 0, br_n = 0; b < OX_BANKS; b++)
+        for (s = 0; s < ox_prog_slots(b); s++) {
+            const int in = set.br_src == SRC_FAVS ? starred(b, s)
+                         : set.br_src >= SRC_USER ? b == OX_FACTORY_BANKS + set.br_src - (uint32_t)SRC_USER
+                         : set.br_cat ? b < OX_FACTORY_BANKS && ox_factory_cat[ox_factory_bank_first[b] + s] == set.br_cat - 1u
+                         : ox_prog_rec(&prog, b, s) != 0;
+            if (in) br_list[br_n++] = (uint16_t)(b << 8 | s);
+        }
+    br_find();
 }
+static void br_follow(void)                 /* another place, not by the list (MIDI, a page, SAVE, power-on): it goes along */
+{
+    ui.br_side = 0;
+    br_make();
+    if (ui.br_pos >= 0) return;
+    set.br_src = SRC_ALL;
+    set.br_cat = 0;
+    br_make();
+}
+/* KNOB 4 left: the sound from before the list was used, edits and all; right: the one after again. Steps less than 30 s apart are
+ * one use of it, unless the sound was edited in between: an edited one is always kept */
+typedef struct { ox_patch_t p; uint8_t bank, slot, edited; } br_sound_t;
+static br_sound_t br_other PLAT_POOL;
+static void br_hear(br_sound_t *to)
+{
+    to->p = patch; to->bank = set.bank; to->slot = set.slot; to->edited = ui.edited;
+}
+static void br_keep(void)                   /* before a step loads */
+{
+    if (ui.br_side != 1u || ui.edited || plat_ms() - ui.br_t > 30000u) br_hear(&br_other);
+    ui.br_side = 1;
+    ui.br_t = plat_ms();
+}
+static void br_swap(uint32_t side)
+{
+    static br_sound_t was PLAT_POOL;
+    const int32_t pos = ui.br_pos;
+    if (!ui.br_side || ui.br_side == side) return;
+    test_set(0);
+    br_hear(&was);
+    patch = br_other.p; set.bank = br_other.bank; set.slot = br_other.slot; ui.edited = br_other.edited;
+    br_other = was;
+    ui.br_side = (uint8_t)side;
+    set_touch();
+    patch_send();
+    br_find();
+    if (ui.br_pos < 0) ui.br_pos = pos;
+    app_say(side == 2u ? "BEFORE:" : "NOW:", patch.name);
+}
+static int br_over(void) { return ui.br_over && plat_ms() - ui.br_over < 2000u; }
+static char *src_name(char *b)
+{
+    return set.br_src == SRC_ALL ? put(b, "ALL") : set.br_src == SRC_FAVS ? put(b, "FAVS") : num(put(b, "U"), set.br_src - (uint32_t)SRC_USER + 1u);
+}
+static const char *cat_name(void) { return set.br_cat ? ox_factory_cat_name[set.br_cat - 1u] : "ALL"; }
 
 /* ---- SAVE */
 static const char CHARS[] = " ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-+.,&'()#!/:";
@@ -220,6 +293,7 @@ static int save_write(void)
     set.slot = (uint8_t)ui.sv_slot;
     set_touch();
     ui.edited = 0;
+    br_follow();
     place(t, set.bank, set.slot);
     app_say("SAVED TO", t);
     return 0;
@@ -252,6 +326,17 @@ static void test_patch(ox_patch_t *p, int lfos)
         for (k = OX_P_LFO1_TO_OSC1_PITCH; k <= OX_P_LFO1_TO_VOLUME; k++) q[k] = 1;
     }
 }
+/* the effects at fixed settings, until they have their pages: FX on or off, and the CPU test's (all three, every filter of theirs) */
+static void fx_now(void)
+{
+    static const ox_fx_set_t OFF = {{0}};
+    static const ox_fx_set_t TRIAL = {{[OX_FX_CHORUS_TYPE] = 1, [OX_FX_CHORUS] = 90, [OX_FX_DELAY_TYPE] = 0, [OX_FX_DELAY_TIME] = 76,
+        [OX_FX_DELAY_BACK] = 45, [OX_FX_DELAY] = 35, [OX_FX_REVERB] = 45, [OX_FX_SIZE] = 80, [OX_FX_HIDAMP] = 40, [OX_FX_LODAMP] = 20}};
+    static const ox_fx_set_t FULL = {{[OX_FX_CHORUS_TYPE] = 6, [OX_FX_CHORUS] = 127, [OX_FX_DELAY_TYPE] = 0, [OX_FX_DELAY_TIME] = 86,
+        [OX_FX_DELAY_BACK] = 90, [OX_FX_DELAY] = 90, [OX_FX_REVERB] = 90, [OX_FX_SIZE] = 100, [OX_FX_HIDAMP] = 60, [OX_FX_LODAMP] = 60,
+        [OX_FX_LOWPASS] = 60, [OX_FX_HIPASS] = 60}};
+    fx_send(ui.test == 3u ? &FULL : ui.test || !ui.fx ? &OFF : &TRIAL);
+}
 static void test_set(uint32_t t)
 {
     static ox_patch_t p PLAT_POOL;
@@ -260,8 +345,9 @@ static void test_set(uint32_t t)
     send(NOTES_END, 0, 0);
     ui.test = (uint8_t)t;
     peak_reset();
+    fx_now();
     if (!t) { patch_send(); return; }
-    test_patch(&p, t == 2u);
+    test_patch(&p, t >= 2u);
     patch_send_as(&p);
     for (i = 0; i < 12u; i++)               /* 60, 65 .. 85, then 67 .. 92 between them */
         send(NOTE_START, 60u + 5u * i - (i >= 6u ? 23u : 0u), 100u);
@@ -272,7 +358,8 @@ static void view_set(uint32_t v)
 {
     if (ui.view == V_CPU && v != V_CPU) test_set(0);
     if (v == V_SAVE) save_open();
-    if (v == V_BANK) { ui.br_bank = set.bank; ui.br_slot = set.slot; }
+    if (v == V_BANK) br_make();
+    ui.br_over = 0;
     if (v == V_CPU) peak_reset();
     ui.view = v;
     ui.col_t = 0;

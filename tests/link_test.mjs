@@ -80,7 +80,7 @@ link.play({ name: "Init", q: P.map((p) => p.init) }); await settle(); await sett
 assert.equal(link.state.name, "Init");
 const seen = new Set();
 for (let view = 1; view <= 30; view++) {                         // the pages, by ALGORITHM (from HOME)
-  if (view === 1) { fw.run("tap HOME"); await settle(); }
+  if (view === 1) await fw.expect("view", 0);
   fw.run("turn ALGO 1");
   link.ask();                                                    // (the simulator's 30 s go by faster than this page's)
   for (const k of [1, 2, 3, 4]) for (const by of [1, -1]) { ones = []; fw.run(`turn K${k} ${by}`); await settle(); for (const [id] of ones) if (id < N) seen.add(id); }
@@ -123,6 +123,10 @@ assert.deepEqual(refused.map((r) => r[0]), [CMD.GO]);
 link.go(0, 5); await settle(); reset();
 fw.run("turn PRESET 1"); await settle();
 assert.equal(wholes, 1); assert.equal(link.state.slot, 6);
+// ... the patch list on its screen, from any view
+await fw.expect("source", 0); await fw.expect("listed", 620);
+reset(); link.list(); await settle(); await fw.expect("view", 35); assert.equal(refused.length, 0);
+fw.run("tap HOME"); await settle(); await fw.expect("view", 0);
 reset(); fw.run("tap SAVE"); fw.run("wait 100"); fw.run("tap SAVE"); await settle(300);
 assert.ok(wholes >= 1); assert.deepEqual([link.state.bank, link.state.slot], [5, 0]);
 // ... a user patch's star is in flash: not while something sounds

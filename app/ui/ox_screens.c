@@ -200,7 +200,7 @@ static void setting(uint32_t k, char *v)    /* the value of the view's knob k, i
         if (k == 0u) put(v, THEMES[set.theme].name);
         else if (k == 1u) put(v, bt_word());
         else { if (set.vel_curve) *v++ = set.vel_curve > 0 ? '+' : '-'; num(v, (uint32_t)(set.vel_curve < 0 ? -set.vel_curve : set.vel_curve)); }
-    } else put(v, ui.test == 0u ? "OFF" : ui.test == 1u ? "VOICE" : "+ LFOS");
+    } else put(v, ui.test == 0u ? "OFF" : ui.test == 1u ? "VOICE" : ui.test == 2u ? "+ LFOS" : "+ FX");
 }
 static const char *setting_name(uint32_t k)
 {
@@ -298,59 +298,85 @@ static void v_cpu(void)
     head();
     band_panel(hsh(HASH0, t), 0u, p_cpu);
     setting(0, v);
-    cell_choice(0, "TEST", 3, ui.test, v);
+    cell_choice(0, "TEST", 4, ui.test, v);
     cell_read(1, "CPU %", (cpu_avg + 5u) / 10u, cpu_avg >= 600u);
     cell_read(2, "PEAK %", (peak_held + 5u) / 10u, peak_held >= 870u);
     cell_read(3, "VOICES", now_voices, 0);
     foot();
 }
 
-/* ---- SEQ: the banks */
-static uint32_t br_n(void) { return ui.br_bank == OX_BANKS ? fav_n : ox_prog_slots(ui.br_bank); }
-static int br_at(int32_t i, uint32_t *bank, uint32_t *slot)     /* row i of the list; 0: there is none */
+/* ---- the list: nine rows over another view after PRESET; opened by HOME, seven and what the knobs do */
+static void list_cell(uint32_t c, const char *label, const char *val, int on)
 {
-    if (i < 0 || i >= (int32_t)br_n()) return 0;
-    *bank = ui.br_bank == OX_BANKS ? (uint32_t)fav_list[i] >> 8 : ui.br_bank;
-    *slot = ui.br_bank == OX_BANKS ? (uint32_t)fav_list[i] & 127u : (uint32_t)i;
-    return 1;
+    const int32_t x = 60 * (int32_t)c + 30;
+    if (c) fill(60 * (int32_t)c, 6, 1, 28, T.grid);
+    text(x, 3, 58, &FONT_XS, label, T.dim, 1);
+    text(x, 18, 58, text_w(&FONT_B, val) <= 56 ? &FONT_B : &FONT_XS, val, !on ? T.dim : hot(c) ? T.accent : T.text, 1);
 }
-static void v_bank(void)
+static void v_bank(int over)
 {
-    static uint32_t k_bar;
-    const int favs = ui.br_bank == OX_BANKS;
+    static uint32_t k_bar, k_strip;
+    const int32_t half = over ? 4 : 3, h = 22 * (2 * half + 1), at = ui.br_pos < 0 ? 0 : ui.br_pos;
+    const int user = set.br_src >= SRC_USER;
     char s[32], name[OX_NAME_LEN + 1];
+    uint32_t b = set.bank, sl = set.slot, key;
     int32_t r;
-    if (favs) put(s, "FAVOURITES"); else bank_long(s, ui.br_bank);
-    band_head("SEQ", T.theme, s, 0, 0, voice_bits(), OX_VOICES);
-    for (r = -4; r <= 4; r++) {
-        uint32_t *const kr = &k_row[r + 4], b = 0, sl = 0, key;
-        const int in = br_at((int32_t)ui.br_slot + r, &b, &sl), full = in && ox_prog_name(&prog, b, sl, name) == 0;
-        const int cur = r == 0, playing = in && b == set.bank && sl == set.slot, st = in && starred(b, sl);
-        key = hsh(hsh(hsh(hstr(HASH0, full ? name : ""), b << 8 | sl), (uint32_t)in << 4 | (uint32_t)full << 3 | (uint32_t)cur << 2 | (uint32_t)playing << 1 | (uint32_t)st), fav_n);
+    if (user) num(put(s, "USER "), set.br_src - (uint32_t)SRC_USER + 1u);
+    else put(s, set.br_src == SRC_FAVS ? "FAVOURITES" : set.br_cat ? cat_name() : "All patches");
+    band_head("LIST", T.theme, s, 0, 0, voice_bits(), OX_VOICES);
+    for (r = -half; r <= half; r++) {
+        uint32_t *const kr = &k_row[r + half];
+        const int in = br_at(at + r, &b, &sl), full = in && ox_prog_name(&prog, b, sl, name) == 0;
+        const int cur = r == 0 && ui.br_pos >= 0, playing = in && b == set.bank && sl == set.slot, st = in && starred(b, sl);
+        key = hsh(hsh(hsh(hstr(HASH0, full ? name : ""), b << 8 | sl), (uint32_t)in << 4 | (uint32_t)full << 3 | (uint32_t)cur << 2 | (uint32_t)playing << 1 | (uint32_t)st), br_n);
         if (key == *kr) continue;
         *kr = key;
-        cv_begin(240, 22, T.bg);
+        cv_begin(234, 22, T.bg);            /* (the bar beside it stays) */
         if (in) {
+            const int32_t x = user ? 36 : 52;
             if (cur) rframe(4, 1, 226, 20, 4, T.theme, T.fill);
             if (playing) fill(1, 5, 2, 12, T.accent);
-            if (favs) place(s, b, sl); else num3(s, sl + 1u);
+            if (user) num3(s, sl + 1u); else place(s, b, sl);
             text(9, 4, 44, &FONT_XS, s, cur ? T.theme : T.dim, 0);
-            if (full) text(favs ? 52 : 36, 3, (st ? 208 : 224) - (favs ? 52 : 36), &FONT_B, name, T.text, 0);
-            else text(36, 4, 150, &FONT_XS, cur ? "empty: the Init patch" : "empty", cur ? T.dim : T.line, 0);
+            if (full) text(x, 3, (st ? 208 : 224) - x, &FONT_B, name, T.text, 0);
+            else text(x, 4, 150, &FONT_XS, cur ? "empty: the Init patch" : "empty", cur ? T.dim : T.line, 0);
             if (st) star(219, 11, T.accent);
-        } else if (cur) text(117, 4, 220, &FONT_XS, "No favourites yet: KNOB 2 stars a patch", T.dim, 1);
-        cv_blit(0, 25u + (uint32_t)(r + 4) * 22u);
+        } else if (!r) text(117, 4, 220, &FONT_XS, "No favourites yet: STAR a patch", T.dim, 1);
+        cv_blit(0, 25u + (uint32_t)(r + half) * 22u);
     }
-    r = br_n() > 1u ? (int32_t)(ui.br_slot * 172u / (br_n() - 1u)) : 0;
+    r = br_n > 1u ? at * (h - 26) / ((int32_t)br_n - 1) : 0;
     if (ui.fresh || k_bar != (uint32_t)r) {
         k_bar = (uint32_t)r;
-        cv_begin(4, 198, T.bg);
-        fill(0, 0, 3, 198, T.surf);
+        cv_begin(4, (uint32_t)h, T.bg);
+        fill(0, 0, 3, h, T.surf);
         fill(0, r, 3, 26, T.dim);
         cv_blit(235, 25);
     }
-    if (ui.msg_t && plat_ms() - ui.msg_t < 2500u) band_foot(ui.msg, T.accent, "", T.dim);
-    else band_foot("K1 BANK   K2 STAR", T.dim, "PRESET OR SELECT: SLOT", T.dim);
+    if (!over) {
+        char src[8];
+        int st;
+        b = set.bank; sl = set.slot;
+        br_at(ui.br_pos, &b, &sl);
+        st = starred(b, sl);
+        src_name(src);
+        key = hsh(hsh(hstr(HASH0, src), (uint32_t)set.br_cat << 8 | (uint32_t)ui.br_side << 1 | (uint32_t)st), ui.col < 4u && hot(ui.col) ? ui.col : 4u);
+        if (ui.fresh || k_strip != key) {
+            k_strip = key;
+            cv_begin(240, 38, T.surf);
+            list_cell(0, "SOURCE", src, 1);
+            list_cell(1, "CATEGORY", set.br_src == SRC_ALL ? cat_name() : "-", set.br_src == SRC_ALL);
+            list_cell(2, "STAR", st ? "ON" : "OFF", st);
+            list_cell(3, "BACK", ui.br_side == 2u ? "BEFORE" : ui.br_side ? "NOW" : "-", ui.br_side != 0u);
+            cv_blit(0, 182);
+        }
+    }
+    if (ui.msg_t && plat_ms() - ui.msg_t < 2500u) { band_foot(ui.msg, T.accent, "", T.dim); return; }
+    ui.msg_t = 0;
+    s[0] = 0;
+    if (ui.br_pos >= 0) put(num(s, (uint32_t)ui.br_pos + 1u), " OF ");
+    for (r = 0; s[r]; r++) {}
+    num(s + r, br_n);
+    band_foot(over ? "HOME: STAY IN THE LIST" : "HOME: CLOSE", T.dim, s, T.dim);
 }
 
 /* ---- SAVE */
@@ -389,13 +415,16 @@ static void v_save(void)
 /* ---- everything */
 static void draw(void)
 {
+    static int was;
+    const int over = br_over();
+    if (over != was) { was = over; ui.fresh = 1; }
     if (ui.fresh) { uint32_t i; screen_new(); for (i = 0; i < 9u; i++) k_row[i] = 0; }
-    if (ui.view == V_HOME) v_home();
+    if (over || ui.view == V_BANK) v_bank(over);
+    else if (ui.view == V_HOME) v_home();
     else if (ui.view < V_KNOBS) v_page();
     else if (ui.view == V_KNOBS) v_knobs();
     else if (ui.view < V_CPU) v_global();
     else if (ui.view == V_CPU) v_cpu();
-    else if (ui.view == V_BANK) v_bank();
     else v_save();
     ui.fresh = 0;
 }
@@ -406,7 +435,7 @@ static void view_say(void)                  /* the view and its knobs, for the s
     uint32_t k;
     if (!ann_on()) return;
     if (section_of(ui.view) < OX_NSECTIONS) { p = put(p, SECTION[section_of(ui.view)]); p = put(p, ", "); }
-    if (ui.view == V_BANK) p = bank_long(put(p, "BANKS, "), ui.br_bank == OX_BANKS ? set.bank : ui.br_bank);
+    if (ui.view == V_BANK) { p = src_name(put(p, "PATCH LIST, ")); p = put(p, ", "); if (set.br_src == SRC_ALL) { p = put(p, cat_name()); p = put(p, ", "); } p = put(p, patch.name); }
     else if (ui.view == V_SAVE) p = place(put(p, "SAVE TO "), ui.sv_bank, ui.sv_slot);
     else if (ui.view == V_HOME) { p = put(p, "HOME, "); p = put(p, patch.name); p = put(p, ", "); p = place(p, set.bank, set.slot); if (ui.edited) p = put(p, ", EDITED"); }
     else p = put(p, view_title());

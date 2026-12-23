@@ -14,6 +14,7 @@ OB-X FM-1 as a whole is **GPL-3.0-only** (`LICENSE`).
 | `docs/panel/art/Jersey20.ttf` | OFL-1.1 | [Soft Type Jersey](https://github.com/scfried/soft-type-jersey), Copyright 2023 The Soft Type Project Authors |
 | The 620 factory patches: `app/patch/gen/ox_factory.*`, and in the firmware, `app.wasm` and `docs/library.html` | CC0 or public domain, as each file says | OB-Xf's `assets/installer/Surge Synth Team/OB-Xf/Patches`; authors and licences one by one: `app/patch/gen/ox_factory.tsv`. The one without a licence is left out |
 | `docs/library.html` | GPL-3.0-only | Built from `library/` and [fm1-kit](https://github.com/bk40-home/fm1-kit) (GPL-3.0-only) |
+| `app/fx/mv_*` | GPL-3.0-only | The chorus, delay and plate of [JT-80x0](https://github.com/bk40-home/M-vance) (`firmware/src`, `15f8788`), Copyright (C) 2026 Kris Bishop, ported from his JT-8000 (Jteensy8000); the plate after hexefx's by Piotr Zapart (MIT), a Dattorro tank |
 | `ox_exp2f` in `app/dsp/ox_math.h` | MPL-2.0 | [fm1-base](https://github.com/charlesvestal/fm1-base)'s `include/fastmath.h`, Copyright (C) 2026 Charles Vestal |
 | `docs/licences/*.txt` | their own | The GPL's and the MPL's texts, for the web pages |
 | The rest of `app/`, `docs/`, `library/`, `tools/`, `tests/`, the scripts | GPL-3.0-only | Copyright (C) 2026 Kris Bishop (bk40-home) |

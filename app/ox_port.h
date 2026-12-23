@@ -4,4 +4,6 @@
  * no FM-1 code, so it can go to another board (the Teensy) as it is. */
 #pragma once
 #include "plat.h"
+#define MV_POOL PLAT_POOL                /* the same for M-vance's (app/fx) */
+#define MV_DLY_MS 900u                  /* its delay's lines: 159 KB (1303 ms, M-vance's, does not fit beside our tables) */
 #define OX_BIG PLAT_POOL                /* big zeroed buffers: the pool, not .bss */

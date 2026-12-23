@@ -39,11 +39,12 @@ wait 50
 expect bank 0
 expect slot 0
 # an empty user slot is the Init patch: one voice a key. OCT moved while a key is held: its note still ends
-tap SEQ
+tap HOME
 wait 50
-spin K1 5
+expect view 35
+spin K1 2
 wait 50
-turn PRESET 1
+spin PRESET 2
 wait 50
 expect bank 5
 expect slot 1
@@ -160,6 +161,13 @@ expect test 2
 expect voices 12
 expect left 0
 shot test.png
+turn K1 1
+wait 2500
+expect test 3
+expect fx 1
+expect voices 12
+expect left 0
+expect peak_db_max 0
 tap HOME
 wait 1500
 expect test 0

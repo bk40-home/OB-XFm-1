@@ -5,7 +5,8 @@
  *   computer    21 on            1: linked, for LINK_HOLD ms from now (the page says it again every 10 s); 0: not
  *               22 id value      set one thing (value: 14 bits, the high 7 first)
  *               23 bank slot     go to a slot, as the browser does (an empty one is Init)
- *               24 by            PRESET's steps: 1 .. 63 on, 127 .. 64 one and more back
+ *               24 by            the banks' next patch: 1 .. 63 on, 127 .. 64 one and more back
+ *               25               the patch list on the screen
  *   FM-1        82 bank slot slots-1 flags tempo(14 bits) uni record    what plays; flags: 1 edited, 2 the slot is starred,
  *                                and from bit 2 the MIDI channel (0: all, else 1 .. 16), so that the page's keys are heard.
  *                                After each 21, and when another patch, place or channel is there
@@ -14,7 +15,7 @@
  * id: a parameter's number; from LINK_HOME: HOME's four knobs, the tempo, UNI MAX (its place in the list), the star, edited (only said).
  * No echo: lk.v is what the page knows. Each pass sends what differs from it, and what the page sets goes into it as well; so a
  * value refused comes back as it really is, by itself. Not linked: one comparison a pass. Main loop only. */
-enum { LINK_ON = 21, LINK_SET, LINK_GO, LINK_STEP, LINK_IS = 82, LINK_ONE };
+enum { LINK_ON = 21, LINK_SET, LINK_GO, LINK_STEP, LINK_LIST, LINK_IS = 82, LINK_ONE };
 enum { LINK_HOME = OX_NPARAM, LINK_TEMPO = LINK_HOME + 4, LINK_UNI, LINK_STAR, LINK_EDITED, LINK_N };
 #define LINK_HOLD 30000u
 #define LINK_FEW 8u                         /* more changes than this at once: the whole */
@@ -58,7 +59,7 @@ static uint32_t link_set(uint32_t id, uint32_t v)       /* LIB_* */
         set_touch();
     } else if (id == LINK_STAR) {
         if (v > 1u || !ox_prog_rec(&prog, set.bank, set.slot)) return LIB_REFUSED;
-        if (set.bank >= OX_FACTORY_BANKS && now_voices) return LIB_BUSY;    /* (it is kept in the bank: flash) */
+        if (set.bank >= OX_FACTORY_BANKS && sounding()) return LIB_BUSY;    /* (it is kept in the bank: flash) */
         star_set(set.bank, set.slot, (int)v);
         if ((uint32_t)starred(set.bank, set.slot) != v) return LIB_FLASH;
     } else return LIB_REFUSED;
@@ -67,7 +68,7 @@ static uint32_t link_set(uint32_t id, uint32_t v)       /* LIB_* */
 static void link_load(uint32_t bank, uint32_t slot)
 {
     load(bank, slot);
-    if (ui.view == V_BANK) { ui.br_bank = bank; ui.br_slot = slot; }
+    br_follow();
     lk.whole = 1;                           /* (the same slot again: the edits are gone) */
 }
 
@@ -90,7 +91,8 @@ static int link_sysex(const uint8_t *d, uint32_t n)     /* cmd, data, sum */
         uint32_t b = set.bank, s = set.slot;
         ox_prog_next(&prog, &b, &s, d[1] < 64u ? (int32_t)d[1] : (int32_t)d[1] - 128);
         link_load(b, s);
-    } else lib_ack(cmd, 0, 0, LIB_BAD);
+    } else if (cmd == LINK_LIST && n == 2u) view_set(V_BANK);
+    else lib_ack(cmd, 0, 0, LIB_BAD);
     return 1;
 }
 

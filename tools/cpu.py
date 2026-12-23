@@ -14,7 +14,7 @@
     --port NAME            a MIDI port by part of its name      --secs N   a reading's length (10)
 
 Kept in build/cpu/ (git ignores it): readings.tsv, a line a reading; last.txt, the last table; listen.log.
-ask.txt, a line each, taken away when read:   reading [voice|lfos|none] [SECONDS] [LABEL]    test off|voice|lfos
+ask.txt, a line each, taken away when read:   reading [voice|lfos|fx|none] [SECONDS] [LABEL]    test off|voice|lfos|fx
                                               bluetooth on|off    now    stop
 Nothing else is understood. Needs mido and python-rtmidi, as flash.ps1 does."""
 import argparse
@@ -31,10 +31,11 @@ OX = (0x7D, 0x4F, 0x58)
 FIGURES, TEST, BLUETOOTH, PEAK, ANSWER = 1, 2, 3, 4, 64
 PLAY, LINK, SET, GO, WHOLE = 20, 21, 22, 23, 82       # ox_link.c's and ox_library.c's
 RENEW, TURNS = 10.0, 30                               # s; a second: docs/panel/link.js
-TESTS = {"none": None, "off": 0, "voice": 1, "lfos": 2}
+TESTS = {"none": None, "off": 0, "voice": 1, "lfos": 2, "fx": 3}
 BT = {0: "off", 1: "starting", 2: "on", 3: "failed"}
 COLUMNS = ["when", "build", "label", "test", "bt", "secs", "cpu", "cpu_max", "peak", "voices", "xruns", "left", "loop", "bt_msgs", "cores", "stack"]
 AIM, LATE = 60.0, 87.5        # %, what the render should stay under; where voices begin to be left out
+AIM_FX, PEAK_FX = 80.0, 90.0  # the same with every effect on (Kris, 23 Dec 2026)
 
 
 def parse(data):
@@ -209,10 +210,11 @@ def reading(fm1, test, secs, label, rest=None):
             raise ValueError("the CPU page was left while it was read: the test stopped")
     states = {state(g) for g in got}
     return dict(when=datetime.now().strftime("%Y-%m-%d %H:%M:%S"), build=f"{f.get('build', 0):08x}", label=label or "-",
-                test={None: "none", 0: "off", 1: "voice", 2: "lfos"}[test], bt=states.pop() if len(states) == 1 else "changed",
+                test={None: "none", 0: "off", 1: "voice", 2: "lfos", 3: "fx"}[test], bt=states.pop() if len(states) == 1 else "changed",
                 secs=secs, cpu=round(sum(g["cpu"] for g in got) / len(got) / 10, 1), cpu_max=max(g["cpu"] for g in got) / 10,
                 peak=f["peak"] / 10, voices=min(g["voices"] for g in got), xruns=f["xruns"] - a["xruns"], left=f["left"] - a["left"],
-                loop=min(g["loop"] for g in got), bt_msgs=f["btin"] - a["btin"], cores=f["cores"], stack=f["stack"])
+                loop=min(g["loop"] for g in got), bt_msgs=f["btin"] - a["btin"], cores=f["cores"], stack=f["stack"],
+                fx=max(g.get("fx", 0) for g in got) / 10)
 
 
 def past(path):
@@ -247,16 +249,20 @@ def table(rows, before, by_label=False):
 
 
 def verdict(rows):
-    worst = max(r["cpu_max"] for r in rows)
-    out = [f"Worst average {worst:.1f} %: " + ("within the 60 % aim." if worst <= AIM else "OVER the 60 % aim.")]
+    out = []
+    for name, some, aim in (("Worst average", [r for r in rows if r["test"] != "fx"], AIM), ("With every effect on", [r for r in rows if r["test"] == "fx"], AIM_FX)):
+        if some:
+            worst = max(r["cpu_max"] for r in some)
+            out.append(f"{name} {worst:.1f} %: " + (f"within the {aim:.0f} % aim." if worst <= aim else f"OVER the {aim:.0f} % aim.")
+                       + (f" The effects' part, the dearest block: {max(r['fx'] for r in some):.1f} %." if aim == AIM_FX else ""))
     if any(r["left"] for r in rows):
         out.append("Voices were LEFT OUT: the render ran out of time.")
     if any(r["xruns"] for r in rows):
         out.append("There were XRUNS: a block came late.")
     if any(r["cores"] != 2 for r in rows):
         out.append("It ran on ONE CORE: power it off and on, and read again.")
-    if any(r["peak"] > LATE for r in rows):
-        out.append("The peak reached the point where voices are left out.")
+    if any(r["peak"] > (PEAK_FX if r["test"] == "fx" else LATE) for r in rows):
+        out.append("The peak is over its limit (87.5 %, where voices are left out; 90 with the effects).")
     if any(r["bt"] == "connected" and not r["bt_msgs"] for r in rows):
         out.append("Connected, but no notes came in from the phone: that reading does not count its MIDI.")
     return "\n".join(out)
@@ -272,11 +278,11 @@ def wait_for(fm1, ok, secs):
 
 
 def readings(fm1, secs, say=print, patience=120):
-    """the three states, each with the voice alone and with the LFOs"""
+    """the three states, each with the voice alone, with the LFOs, and with every effect as well"""
     first, before, rows = fm1.ask(FIGURES), past(OUT / "readings.tsv"), []
 
-    def two(what):
-        for t in ("voice", "lfos"):
+    def each(what):
+        for t in ("voice", "lfos", "fx"):
             say(f"  reading: {what}, {t} ({secs:g} s) ...")
             rows.append(reading(fm1, TESTS[t], secs, "auto"))
             keep(rows[-1])
@@ -284,16 +290,16 @@ def readings(fm1, secs, say=print, patience=120):
     try:
         fm1.ask(BLUETOOTH, 0)
         wait_for(fm1, lambda f: state(f) == "off", 5)
-        two("Bluetooth off")
+        each("Bluetooth off")
         fm1.ask(BLUETOOTH, 1)
         if wait_for(fm1, lambda f: f["bt"] == 2, 15):
-            two("Bluetooth on")
+            each("Bluetooth on")
             say(f"\nNow connect the phone to the FM-1 and keep playing notes ({patience} s to connect; Ctrl+C to leave this one out).")
             try:
                 if wait_for(fm1, lambda f: f["linked"], patience):
                     say("Connected. Play!")
                     time.sleep(3)
-                    two("phone connected")
+                    each("phone connected")
                 else:
                     say("No phone connected: that reading is left out.")
             except KeyboardInterrupt:
@@ -311,7 +317,7 @@ def readings(fm1, secs, say=print, patience=120):
 
 def line(f):
     return (f"{datetime.now():%H:%M:%S}  CPU {f['cpu'] / 10:.1f} %  peak {f['peak'] / 10:.1f} %  voices {f['voices']}  xruns {f['xruns']}  "
-            f"left out {f['left']}  cores {f['cores']}  loop {f['loop']}/s  test {['off', 'voice', 'lfos'][f['test']]}  Bluetooth {state(f)}  "
+            f"left out {f['left']}  cores {f['cores']}  loop {f['loop']}/s  test {['off', 'voice', 'lfos', 'fx'][f['test']]}  Bluetooth {state(f)}  "
             f"BT messages {f['btin']}")
 
 
@@ -327,7 +333,7 @@ def obey(fm1, order, log):
         log("test " + w[1] + ": " + line(fm1.ask(TEST, TESTS[w[1]])))
     elif len(w) == 2 and w[0] == "bluetooth" and w[1] in ("on", "off"):
         log("bluetooth " + w[1] + ": " + line(fm1.ask(BLUETOOTH, int(w[1] == "on"))))
-    elif w and w[0] == "reading" and len(w) <= 4 and (len(w) < 2 or w[1] in ("none", "voice", "lfos")) and (len(w) < 3 or re.fullmatch(r"\d{1,3}", w[2])):
+    elif w and w[0] == "reading" and len(w) <= 4 and (len(w) < 2 or w[1] in ("none", "voice", "lfos", "fx")) and (len(w) < 3 or re.fullmatch(r"\d{1,3}", w[2])):
         test, secs = w[1] if len(w) > 1 else "lfos", max(1, min(300, int(w[2]) if len(w) > 2 else 10))
         before = past(OUT / "readings.tsv")
         log(f"reading {test}, {secs} s ...")

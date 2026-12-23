@@ -11,7 +11,7 @@
  *               95 cmd bank slot what  to 18, 19, 20, and to a 17 that fails: LIB_* below
  * What is written is laid aside in flash (ox_prog_put) and kept, a bank at once, when something is read, another bank is written
  * or nothing has come for a while: a power cut or a cable pulled before that leaves the bank as it was. The page reads back
- * all it wrote. BUSY while voices sound: writing the flash would stop them. Main loop only. */
+ * all it wrote. BUSY while voices or the effects sound: writing the flash would stop them. Main loop only. */
 enum { LIB_WHO = 16, LIB_READ, LIB_WRITE, LIB_EMPTY, LIB_PLAY, LIB_IS = 80, LIB_SLOT = 81, LIB_ACK = 95 };
 enum { LIB_DONE, LIB_BAD, LIB_REFUSED, LIB_BUSY, LIB_FLASH };
 #define LIB_REC7 183u                       /* OX_REC_SIZE bytes, packed */
@@ -106,7 +106,7 @@ static int lib_sysex(const uint8_t *d, uint32_t n)  /* cmd, data, sum */
         if (cmd == LIB_WRITE && lib_record(d + 3, &p)) { lib_ack(cmd, bank, slot, LIB_BAD); return 1; }
         if (bank < OX_FACTORY_BANKS || slot >= ox_prog_slots(bank)) { lib_ack(cmd, bank, slot, LIB_REFUSED); return 1; }
         test_set(0);
-        if (now_voices) {
+        if (sounding()) {
             if (lib.t) lib.t = plat_ms() | 1u;
             lib_ack(cmd, bank, slot, LIB_BUSY);
             return 1;

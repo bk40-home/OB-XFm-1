@@ -25,14 +25,15 @@ through `build/cpu/ask.txt` (`tools/cpu.py` lists the few words it knows). Once:
 | | |
 | --- | --- |
 | Keys | play, with velocity; OCT- / OCT+ the octave, both together: all notes off |
-| PRESET | the patches, bank after bank: five factory banks (F1 .. F5), then your own (U1 .. U8); empty slots are passed over |
-| HOME | the patch, a scope, four knobs: cutoff, resonance, filter envelope, amp release, or the patch's own choice (GLO, HOME KNOBS) |
+| PRESET | the next patch of the list, on every page; the list shows for 2 seconds. Empty slots are passed over |
+| HOME | the patch, a scope, four knobs: cutoff, resonance, filter envelope, amp release, or the patch's own choice (GLO, HOME KNOBS). HOME again, or while the list shows: the patch list stays open; once more closes it |
+| The patch list | PRESET or SELECT: the patch, which plays. KNOB 1 SOURCE: ALL (the five factory banks F1 .. F5, then yours), FAVS, U1 .. U8. KNOB 2 CATEGORY, with ALL: one of OB-Xf's 19, the factory's patches in it. KNOB 3 STAR: right stars, left unstars. KNOB 4 BACK: left, the sound from before you went through the list, unsaved edits and all; right, the new one again. An empty slot is OB-Xf's Init patch. PRESET stays in the source and category chosen, also after a power cycle; a program change to, or a save in, a place that is not in the list sets it to ALL |
 | ALGORITHM | every page in turn |
 | LFO, EDIT, ENV, SEL, GLO | a section: the page it showed last; again: its next one |
 | KNOB 1 .. 4 | the page's four; turned fast they go further. SELECT: the knob touched last, by its smallest step (a cent, 0.025 %) |
-| SEQ | the bank browser: KNOB 1 the bank (past U8: FAVOURITES), PRESET or SELECT the slot, which plays; KNOB 2 right stars it, left unstars it. An empty slot is OB-Xf's Init patch |
 | SAVE | KNOB 1 the bank, KNOB 2 the slot (it says what it replaces), KNOB 3 the cursor in the name, KNOB 4 or SELECT the character. SAVE again writes; any other button leaves |
-| FX, ARP, PLAY, REC | nothing yet |
+| FX | for now: chorus, delay and reverb at fixed settings, on or off (off at power-on) |
+| ARP, SEQ, PLAY, REC | nothing yet |
 
 | Section | Pages |
 | --- | --- |
@@ -50,7 +51,7 @@ through `build/cpu/ask.txt` (`tools/cpu.py` lists the few words it knows). Once:
 - MIDI in, over USB, TRS and Bluetooth: notes, sustain, pitch wheel, mod wheel (vibrato), clock, program change with bank select
   (CC 0: 0 .. 4 the factory banks, 5 .. 12 yours).
 - **CPU** (GLO's last page): the render in % of a block, average and peak since the page opened. TEST plays the dearest voice there
-  is on 12 held notes, + LFOS with both LFOs on everything; leaving the page brings your patch back.
+  is on 12 held notes, + LFOS with both LFOs on everything, + FX with every effect as well; leaving the page brings your patch back.
 
 ## The patch library
 
@@ -84,7 +85,7 @@ firmware, which runs in the page. Click, then play with the keys below or the co
   that the FM-1 does not have.
 - The small FM-1 below is the whole firmware: what is turned there moves the panel, and the other way round.
 - PREV / NEXT the patches, 1 to 16 (with GROUP) the bank's slots, UNDO the patch as it is in its slot, INIT OB-Xf's Init. SAVE asks for
-  a name and one of your slots. BROWSE opens the bank browser on the small FM-1. MENU changes between the two tabs under the panel.
+  a name and one of your slots. BROWSE opens the patch list on the small FM-1. MENU changes between the two tabs under the panel.
 - The **FM-1** tab has what OB-Xf's panel has no place for: the star, HOME's four knobs, tempo, UNI MAX.
 - A patch from the library's **Edit** plays here; **Keep in library** shows as long as it is that patch, edited or saved. UNDO goes back
   to it as the library has it. Load another patch and the button goes.
@@ -112,6 +113,7 @@ beside this repo, or `OBXF`, and a C compiler) after a change there or to the pa
 app/          the firmware: app.c, fm1.toml (build settings)
 app/dsp/      the sound, no FM-1 code, builds anywhere: ox_osc, ox_filter, ox_env, ox_lfo (each on its own), ox_sound (a patch
               in the engine's units), ox_voice, ox_alloc (which voices a key gets), ox_synth (12 voices), ox_limit
+app/fx/       the effects: JT-80x0's chorus, delay and plate (mv_*: M-vance's files), behind ox_fx
 app/patch/    OB-Xf's parameters, the patch record, the factory banks, the user banks in flash (docs/PATCHES.md)
 app/ui/       the pages (ox_pages: no FM-1 code), the screens, the settings, the panel; ox_library and ox_link: the web pages' messages
 app/web.c     what the browser's simulator has besides; app/web/emu: its worklet's part

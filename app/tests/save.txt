@@ -60,35 +60,38 @@ wait 50
 tap HOME
 wait 50
 expect edited 1
-# the browser: a star on a user patch and on a factory one, the list of them
-tap SEQ
+# the list (HOME on HOME): a star on a user patch and on a factory one, the list of them
+tap HOME
 wait 50
-turn K2 1
+expect view 35
+expect source 0
+expect listed 622
+turn K3 1
 wait 50
 expect favs 1
-spin K1 -6
-wait 50
-spin PRESET 9
+spin PRESET 10
 wait 50
 expect bank 0
-turn K2 1
+expect slot 9
+turn K3 1
 wait 50
 expect favs 2
 spin PRESET 1
 wait 50
 shot bank.png
-spin K1 20
+turn K1 1
 wait 50
+expect listed 2
 shot favs.png
-turn PRESET 1
+spin PRESET 2
 wait 50
 expect bank 6
 expect slot 4
 # a second star removed, a star that a new save does not copy
-turn K2 -1
+turn K3 -1
 wait 50
 expect favs 1
-turn K2 1
+turn K3 1
 wait 50
 tap SAVE
 wait 50

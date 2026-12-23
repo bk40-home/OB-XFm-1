@@ -1,0 +1,168 @@
+# The patch list: over any view after PRESET, open by HOME; source, category, BACK; it goes along with MIDI (sh tests/run_tests.sh)
+wait 1200
+expect listed 620
+# PRESET on a page: the next patch, the list over it for 2 s, then the page again
+spin ALGO 15
+wait 50
+expect view 15
+turn PRESET 1
+wait 50
+expect slot 1
+expect over 1
+expect view 15
+shot list_over.png
+wait 2100
+expect over 0
+expect view 15
+shot list_gone.png
+# a knob there is the page's: the list goes at once
+turn PRESET 1
+wait 50
+expect over 1
+turn K1 -5
+wait 50
+expect over 0
+expect edited 1
+# an edited sound, PRESET by mistake: HOME keeps the list open, KNOB 4 has it back with its edits, then the other again
+turn PRESET 1
+wait 50
+expect edited 0
+expect slot 3
+expect back 1
+tap HOME
+wait 50
+expect view 35
+turn K4 -1
+wait 50
+expect slot 2
+expect edited 1
+expect back 2
+shot list_back.png
+turn K4 1
+wait 50
+expect slot 3
+expect edited 0
+turn K4 1
+wait 50
+expect slot 3
+turn K4 -1
+# from there the list goes on, and the edited sound is the one kept
+turn PRESET 2
+wait 50
+expect slot 4
+expect edited 0
+turn K4 -1
+wait 50
+expect slot 2
+expect edited 1
+# a category: Pads, F3 1 .. 64. Nothing loads until PRESET; its first is one step away; round at its end
+spin K2 9
+wait 50
+expect category 9
+expect listed 64
+expect slot 2
+turn PRESET 1
+wait 50
+expect bank 2
+expect slot 0
+shot list_pads.png
+turn PRESET -1
+wait 50
+expect bank 2
+expect slot 63
+# HOME closes it, and PRESET stays in the category
+tap HOME
+wait 50
+expect view 0
+turn PRESET 1
+wait 50
+expect bank 2
+expect slot 0
+expect over 1
+wait 2100
+# General MIDI, the last: all 128
+tap HOME
+wait 50
+expect view 35
+spin K2 30
+wait 50
+expect category 19
+expect listed 128
+# an empty user bank: PRESET elsewhere finds nothing and changes nothing; no categories there
+spin K1 4
+wait 50
+expect source 4
+expect listed 128
+turn K2 -1
+wait 50
+expect category 19
+tap HOME
+wait 50
+turn PRESET 1
+wait 50
+expect bank 2
+expect slot 0
+shot list_empty.png
+wait 2100
+# a program change: to a patch that is not in the list sets it to ALL
+midi B0 00 03
+midi C0 07
+wait 50
+expect bank 3
+expect slot 7
+expect source 0
+expect category 0
+expect listed 620
+expect back 0
+# SELECT steps too when the list is open; SEQ is not the list's any more
+tap HOME
+wait 50
+turn SELECT 1
+wait 50
+expect slot 8
+tap HOME
+wait 50
+tap SEQ
+wait 50
+expect view 0
+# source, category and patch are kept
+tap HOME
+wait 50
+spin K2 1
+wait 50
+turn PRESET 1
+wait 4500
+expect unsaved 0
+reboot
+wait 1500
+expect category 1
+expect listed 45
+expect slot 0
+expect bank 0
+# one patch of your own: after its SAVE, PRESET goes on through every bank, and is not held in that one
+turn K1 -5
+tap SAVE
+wait 50
+tap SAVE
+wait 100
+expect bank 5
+expect slot 0
+expect source 0
+expect category 0
+expect listed 621
+turn PRESET 1
+wait 50
+expect bank 0
+expect slot 0
+turn PRESET -1
+wait 50
+expect bank 5
+# ... and its bank alone: every slot, empty ones too when the list is open
+tap HOME
+wait 50
+spin K1 2
+wait 50
+expect listed 128
+turn PRESET 1
+wait 50
+expect slot 1

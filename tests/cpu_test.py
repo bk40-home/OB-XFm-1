@@ -16,7 +16,7 @@ import cpu
 
 frames = [bytes.fromhex(m) for m in re.findall(r"sysex< F0 ([0-9A-F ]+) F7", sys.stdin.read())]
 real = [cpu.parse(f) for f in frames]
-KEYS = {"build", "ms", "cpu", "peak", "voices", "xruns", "left", "cores", "stack", "loop", "test", "bt", "linked", "btin"}
+KEYS = {"build", "ms", "cpu", "peak", "voices", "xruns", "left", "cores", "stack", "loop", "test", "bt", "linked", "btin", "fx"}
 assert len(real) >= 5 and all(r and set(r) == KEYS for r in real), real
 assert real[0]["test"] == 0 and any(r["test"] == 2 and r["voices"] == 12 for r in real) and any(r["bt"] == 0 for r in real)
 assert cpu.parse(b"\x7d\x53\x52\x01") is None and cpu.parse(b"") is None
@@ -39,8 +39,8 @@ class Fake:
         if f["bt"] == 2 and d[3] == cpu.FIGURES:
             if self.phone: f["linked"] = 1; f["btin"] += 4
         f["voices"] = 12 if f["test"] else 0
-        f["cpu"] = [10, 500, 540][f["test"]] + 5 * f["bt"] + 20 * f["linked"]
-        f["peak"] = f["cpu"] + 15
+        f["cpu"] = [10, 500, 540, 700][f["test"]] + 5 * f["bt"] + 20 * f["linked"]
+        f["peak"], f["fx"] = f["cpu"] + 15, 160 * (f["test"] == 3)
         text = " ".join(f"{k}={v}" for k, v in f.items()).encode()
         self.q += [SimpleNamespace(type="note_on"), SimpleNamespace(type="sysex", data=(*cpu.OX, 64, *text))]
 
@@ -63,13 +63,13 @@ with tempfile.TemporaryDirectory() as d:
     cpu.OUT = Path(d) / "cpu"
     dev = Fake()
     rows = cpu.readings(fm1(dev), 0.05, dev.says, patience=2)
-    assert [r["bt"] for r in rows][0::2] == ["off", "on", "connected"] and [r["test"] for r in rows] == ["voice", "lfos"] * 3, rows
-    assert rows[1]["cpu"] == 54.0 and rows[5]["cpu"] == 57.0 and rows[5]["bt_msgs"] > 0 and all(r["xruns"] == 0 for r in rows)
-    assert dev.f["test"] == 0 and dev.f["bt"] == 2 and "within the 60 %" in (cpu.OUT / "last.txt").read_text()
+    assert [r["bt"] for r in rows][0::3] == ["off", "on", "connected"] and [r["test"] for r in rows] == ["voice", "lfos", "fx"] * 3, rows
+    assert rows[1]["cpu"] == 54.0 and rows[7]["cpu"] == 57.0 and rows[7]["bt_msgs"] > 0 and all(r["xruns"] == 0 for r in rows)
+    assert dev.f["test"] == 0 and dev.f["bt"] == 2 and all(s in (cpu.OUT / "last.txt").read_text() for s in ("within the 60 %", "within the 80 %", "block: 16.0 %"))
     dev.f["build"] += 1                                             # another build: compared with this one
     rows = cpu.readings(fm1(dev), 0.05, dev.says, patience=2)
     assert re.search(r"lfos +off +54.0 +54.0 +55.5 +54.0", (cpu.OUT / "last.txt").read_text()), (cpu.OUT / "last.txt").read_text()
-    assert len(cpu.past(cpu.OUT / "readings.tsv")) == 12
+    assert len(cpu.past(cpu.OUT / "readings.tsv")) == 18
 
     said, dev, n = [], Fake(), [0]                                  # --listen: orders, nonsense, the cable out and in
     script = {2: "reading voice 1 a/b\nformat c:\ntest 9\n", 5: "bluetooth off\nnow\n", 9: "stop\n"}

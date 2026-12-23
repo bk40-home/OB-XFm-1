@@ -1,0 +1,36 @@
+# The effects' trial: FX on and off, their tail, and nothing written to the flash while it sounds (sh tests/run_tests.sh)
+wait 1200
+expect fx 0
+wav fx.wav
+key 7 down 100
+wait 300
+tap FX
+wait 100
+expect fx 1
+expect tail 1
+key 7 up
+turn PRESET 1
+wait 1500
+expect voices 0
+expect tail 1
+expect unsaved 1
+shot fx.png
+wait 4000
+expect unsaved 1
+wait 12000
+expect tail 0
+expect unsaved 0
+# on another page too; off: gone, and the synth alone
+spin ALGO 3
+wait 50
+tap FX
+wait 100
+expect fx 0
+expect tail 0
+expect view 3
+key 7 down 100
+wait 200
+expect fx 0
+key 7 up
+wait 1500
+wavstop
