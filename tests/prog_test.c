@@ -104,6 +104,18 @@ int main(void)
     CHECK(ox_prog_name(&g, OX_FACTORY_BANKS + 1u, 6, n) == 0 && !strcmp(n, p.name));
     CHECK(ox_prog_name(&g, OX_FACTORY_BANKS + 1u, 7, n) == -1 && !n[0]);
 
+    /* many at once: 128 slots for one erase of a bank; read as before until the end */
+    erases = 0;
+    for (s = 0; s < OX_SLOTS; s++) {
+        ox_factory_get(&p, (int)s);
+        CHECK(ox_prog_put(&g, OX_FACTORY_BANKS + 2u, s, &p) == 0 && !ox_prog_rec(&g, OX_FACTORY_BANKS + 2u, s));
+    }
+    CHECK(ox_prog_is_open(&g) && ox_prog_end(&g) == 0 && !ox_prog_is_open(&g) && erases == 5 && ox_prog_end(&g) == 0);
+    for (s = 0; s < OX_SLOTS; s++) CHECK(ox_prog_get(&g, OX_FACTORY_BANKS + 2u, s, &p) == 0 && (ox_factory_get(&p, (int)s), ox_prog_name(&g, OX_FACTORY_BANKS + 2u, s, n), !strcmp(n, p.name)));
+    for (s = 0; s < OX_SLOTS; s++) CHECK(ox_prog_put(&g, OX_FACTORY_BANKS + 2u, s, 0) == 0);     /* all emptied again */
+    CHECK(ox_prog_end(&g) == 0 && !ox_prog_rec(&g, OX_FACTORY_BANKS + 2u, 0) && !ox_prog_rec(&g, OX_FACTORY_BANKS + 2u, 127));
+    CHECK(ox_prog_put(&g, 0, 0, &p) == OX_PROG_RANGE && !ox_prog_is_open(&g));
+
     b = 0; s = 0;                           /* the walk: the 620, the two user patches, round */
     ox_prog_next(&g, &b, &s, 619);
     CHECK(b == 4 && s == ox_prog_slots(4) - 1u);
@@ -113,6 +125,58 @@ int main(void)
     CHECK(b == 0 && s == 0);
     ox_prog_next(&g, &b, &s, -1);
     CHECK(b == OX_FACTORY_BANKS + 1u && s == 6);
-    if (!bad) printf("prog_test: 700 saves, the power cut in %ld of them: ok\n", cuts);
+
+    /* batches at random (puts, emptied slots, the same slot twice, another bank, a save in between), the power cut in half:
+     * every bank is what it was after some end, never a mixture */
+    memset(want, 0, sizeof want);
+    have = 0;
+    ox_prog_init(&g, &IO);
+    static long bcuts;
+    for (t = 0; t < 400; t++) {
+        static uint8_t was[OX_SLOTS][OX_REC_SIZE];
+        static uint32_t ub;
+        static int n_put;
+        ub = (uint32_t)rand() % OX_USER_BANKS;
+        n_put = 1 + rand() % (t % 5 ? 12 : 128);
+        volatile int cut = 0;
+        memcpy(was, want[ub], sizeof was);
+        left = t % 2 ? rand() % (20 + 5 * n_put) : -1;
+        static uint32_t used[OX_SLOTS / 32u];
+        memset(used, 0, sizeof used);
+        if (setjmp(dark)) cut = 1;
+        else {
+            for (int k = 0; k < n_put; k++) {
+                const uint32_t us = (uint32_t)rand() % OX_SLOTS;
+                if (used[us >> 5] >> (us & 31u) & 1u) continue;
+                used[us >> 5] |= 1u << (us & 31u);
+                const int empty = rand() % 4 == 0;
+                ox_factory_get(&p, rand() % OX_FACTORY_N);
+                if (empty) memset(want[ub][us], 0, OX_REC_SIZE); else ox_patch_pack(want[ub][us], &p);
+                CHECK(ox_prog_put(&g, OX_FACTORY_BANKS + ub, us, empty ? 0 : &p) == 0);
+            }
+            CHECK(ox_prog_end(&g) == 0);
+        }
+        left = -1;
+        if (cut) {
+            bcuts++;
+            ox_prog_init(&g, &IO);
+            if (!matches(&g)) { memcpy(want[ub], was, sizeof was); CHECK(matches(&g)); }
+        } else CHECK(matches(&g));
+        if (bad) break;
+    }
+    CHECK(bcuts > 50);
+    ox_factory_get(&p, 9);                  /* what ends a batch by itself */
+    CHECK(ox_prog_put(&g, OX_FACTORY_BANKS, 1, &p) == 0 && ox_prog_put(&g, OX_FACTORY_BANKS + 3u, 2, &p) == 0);
+    ox_patch_pack(want[0][1], &p);
+    CHECK(matches(&g));
+    ox_patch_pack(want[3][2], &p);
+    ox_factory_get(&p, 10);
+    CHECK(ox_prog_put(&g, OX_FACTORY_BANKS + 3u, 2, &p) == 0 && matches(&g));       /* (the same slot again) */
+    ox_patch_pack(want[3][2], &p);
+    ox_factory_get(&p, 11);
+    CHECK(ox_prog_save(&g, OX_FACTORY_BANKS + 5u, 7, &p) == 0);
+    ox_patch_pack(want[5][7], &p);
+    CHECK(matches(&g));
+    if (!bad) printf("prog_test: 700 saves, the power cut in %ld of them; 400 batches, cut in %ld: ok\n", cuts, bcuts);
     return bad != 0;
 }

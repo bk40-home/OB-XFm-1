@@ -57,3 +57,13 @@ g++ $D $I -c tools/compare/dump_text.cpp -o "$OUT/params/dump_text.o"
 g++ "$OUT/params/dump_text.o" "$OUT/juce_core.o" "$OUT/juce_core_CompilationTime.o" -lpthread -ldl -lrt -o "$OUT/params/dump_text"
 "$OUT/params/dump_text" < "$OUT/params/ours.txt" > "$OUT/params/theirs.txt"
 python3 tools/compare/check_text.py "$OUT/params/ours.txt" "$OUT/params/theirs.txt"
+# OB-Xd's files through OB-Xf's own importer: what tests/library_test.js holds the library page to
+mkdir -p "$OUT/obxd/data" "$OUT/obxd/fxp"
+g++ $D $I -I"$O/src/state" -c tools/compare/dump_obxd.cpp -o "$OUT/obxd/dump_obxd.o"
+g++ $D $I -I"$O/src/state" -c "$O/src/state/ObxdImporter.cpp" -o "$OUT/obxd/ObxdImporter.o"
+g++ "$OUT/obxd/dump_obxd.o" "$OUT/obxd/ObxdImporter.o" "$OUT/juce_core.o" "$OUT/juce_core_CompilationTime.o" -lpthread -ldl -lrt -o "$OUT/obxd/dump_obxd"
+"$OUT/obxd/dump_obxd" "$OUT/obxd/data"
+for f in obxd_bank.fxb obxd_one.fxp obxd_want.tsv; do
+    cmp "$OUT/obxd/data/$f" "tests/data/$f" || { echo "OB-Xf's importer changed: copy $OUT/obxd/data/* to tests/data, then sh tests/run_tests.sh"; exit 1; }
+done
+echo "dump_obxd: tests/data is what OB-Xf's importer gives"

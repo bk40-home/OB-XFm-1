@@ -6,13 +6,15 @@
  *               3 on         Bluetooth on or off (GLOBAL 2's setting, and kept as it is)
  *               4            the held peak starts again
  *   FM-1        64 text      the answer to each: "name=value name=value ..", ASCII; cpu and peak in 0.1 %
- * Nothing is sent unasked. Main loop only. */
+ * Nothing is sent unasked. 16 and up: the library page's (ox_library.c). Main loop only. */
 static char *pair(char *p, const char *name, uint32_t v) { p = put(p, name); *p++ = '='; p = num(p, v); return put(p, " "); }
 
 int app_sysex(const uint8_t *d, uint32_t n)     /* (plat.h APP_SYSEX: the bytes between F0 and F7) */
 {
     char f[260], *p = f;
-    if (n < 4u || d[0] != 0x7Du || d[1] != 0x4Fu || d[2] != 0x58u || d[3] < 1u || d[3] > 4u) return 0;
+    if (n < 4u || d[0] != 0x7Du || d[1] != 0x4Fu || d[2] != 0x58u) return 0;
+    if (d[3] >= LIB_WHO && d[3] <= LIB_PLAY) return lib_sysex(d + 3, n - 3u);
+    if (d[3] < 1u || d[3] > 4u) return 0;
     if (d[3] == 2u && n == 5u && d[4] <= 2u) {
         if (ui.view != V_CPU) view_set(V_CPU);
         test_set(d[4]);

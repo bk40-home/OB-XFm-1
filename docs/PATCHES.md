@@ -42,8 +42,8 @@ rates on the same division.
 | 38..141 | The 104 parameters' q, in ParameterList's order, each in its bits (12, 13, or 1 to 6 for a choice), least significant bit first: 832 bits |
 | 142..159 | Zero. Kept for OB-Xf's velocity / pressure matrix (decision 7): 8 rows of source 3 + target 5 + depth 10 bits |
 
-`app/patch/ox_patch.c` packs and unpacks it; `tools/patch/ox_params.py` does the same in Python (the library page
-will use that). Neither has any FM-1 code, so both go to the Teensy 4.1 as they are.
+`app/patch/ox_patch.c` packs and unpacks it; `tools/patch/ox_params.py` does the same in Python and
+`library/adapter-obxfm1.js` in the library page. None has any FM-1 code, so the C goes to the Teensy 4.1 as it is.
 
 ## Factory banks
 
@@ -76,7 +76,10 @@ nothing is erased until the first save.
 | a slot never used | writes the record where it is, its first byte last. No erase | the slot empty |
 | a slot that holds a patch (a star, too) | writes the whole bank, changed, into the free place, reads it back, then saves the map | the old bank |
 
-`tests/prog_test.c` does 700 saves and cuts the power in 200 of them. A bank's place changes at each such save, which spreads the
+Many slots at once (the library page): `ox_prog_put` lays them aside in the free place, `ox_prog_end` adds the slots not put and
+saves the map. A bank of 128 costs one erase of a bank, not 128; until the end it reads as it was, and a power cut leaves it so.
+
+`tests/prog_test.c` does 700 saves and cuts the power in 200 of them, then 400 batches, cut in 195. A bank's place changes at each such save, which spreads the
 wear over the nine.
 
 | Store object | At | |
@@ -99,5 +102,15 @@ That area is the one M-Vsynth2 and JT-80x0 save into. **Back up their banks firs
 | `sh tools/compare/run.sh [OB-Xf]` | Also: the table against OB-Xf's own parameter list (IDs, order, ranges, defaults) |
 | `sh tests/run_tests.sh` | The record's and the banks' own checks (`tests/patch_test.c`, `prog_test.c`), no OB-Xf needed |
 
-`fxp.py` writes `.fxp` files too (`fxp.write`), as OB-Xf's own: what the library page will send back. An OB-Xd file
-(fxID `Obxd`) is refused for now; its import, after OB-Xf's `ObxdImporter.cpp`, comes with the library page (stage 6).
+`fxp.py` writes `.fxp` files too (`fxp.write`), as OB-Xf's own. It refuses an OB-Xd file (fxID `Obxd`): the library page reads those.
+
+## The library page
+
+`docs/library.html`: `library/adapter-obxfm1.js` on fm1-kit's page. Its SysEx is described in `app/ui/ox_library.c`.
+
+- **OB-Xd** `.fxp` and `.fxb` are converted after OB-Xf's `ObxdImporter.cpp`. `tests/data` holds made-up OB-Xd programs and what
+  OB-Xf's own importer, compiled, makes of them (`tools/compare/dump_obxd.cpp`, in `run.sh`); `tests/library_test.js` compares. A bank's
+  programs keep their slots; its unused ones ("Default") are empty slots.
+- **A saved `.fxp`** has OB-Xf's own values if the patch came from a file (not rounded to the FM-1's steps), its author, licence,
+  category and matrix. Two attributes are ours, and OB-Xf passes over them: `fm1_home` (HOME's knobs) and `fm1_fav` (the star).
+  A patch read back from the FM-1 has none of the author, licence, category or matrix: keep the files.

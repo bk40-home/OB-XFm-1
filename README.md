@@ -3,8 +3,8 @@
 [OB-Xf](https://github.com/surge-synthesizer/OB-Xf), the Surge Synth Team's open-source polysynth, on the M-VAVE FM-1.
 Built on [fm1-base](https://github.com/charlesvestal/fm1-base). GPL-3.0-only (`LICENSING.md`).
 
-**Status: stage 5 of 7.** The 620 factory patches with all of OB-Xf's voice (12 voices at most, on two cores), every parameter
-on the panel, eight banks of your own, Bluetooth MIDI. Still to come: the patch library page (stage 6). The plan:
+**Status: stage 6 of 7.** The 620 factory patches with all of OB-Xf's voice (12 voices at most, on two cores), every parameter
+on the panel, eight banks of your own, Bluetooth MIDI, and a patch library page. Still to come: an OB-Xf-style panel on the web. The plan:
 `docs/design/plan.md`.
 
 > **Before the first install of this build:** it keeps its banks and settings in the part of the flash that M-Vsynth2, JT-80x0 and
@@ -51,6 +51,24 @@ through `build/cpu/ask.txt` (`tools/cpu.py` lists the few words it knows). Once:
 - **CPU** (GLO's last page): the render in % of a block, average and peak since the page opened. TEST plays the dearest voice there
   is on 12 held notes, + LFOS with both LFOs on everything; leaving the page brings your patch back.
 
+## The patch library
+
+Open `docs/library.html` in Chrome or Edge, plug the FM-1 in, **Connect** and allow MIDI. One file, nothing to install; it works offline
+and sends nothing anywhere. Without an FM-1: **Sandbox**.
+
+- **Open files / Folder** takes OB-Xf's `.fxp`, OB-Xd's `.fxp` and `.fxb`, and zips of them. An OB-Xd patch is converted as OB-Xf
+  itself converts it. The 620 factory patches are built in.
+- Drag patches from above into U1 .. U8, then **Send**: only what changed is written, and each slot is read back and compared.
+  Double-click plays a patch on the FM-1 without saving it.
+- **Save...** gives a bank as a zip of `.fxp` files that OB-Xf opens. Save your banks before trying another firmware.
+- Lift the keys to Send: it waits while something sounds. If the cable or the power goes before the read-back, the bank being written
+  stays as it was.
+- What the FM-1 has no room for stays in the file and is said in the details: HQ, more than 12 voices, the velocity / pressure matrix.
+- The page and `cpu.ps1` cannot use the FM-1 at the same time (Windows gives a MIDI port to one program).
+
+After a change to `library/`, the parameters or the factory banks: `python3 tools/gen_library_page.py` (it needs
+[fm1-kit](https://github.com/bk40-home/fm1-kit) beside this repo).
+
 ## Layout
 
 ```
@@ -59,7 +77,8 @@ app/dsp/      the sound, no FM-1 code, builds anywhere: ox_osc, ox_filter, ox_en
               in the engine's units), ox_voice, ox_alloc (which voices a key gets), ox_synth (12 voices), ox_limit
 app/patch/    OB-Xf's parameters, the patch record, the factory banks, the user banks in flash (docs/PATCHES.md)
 app/ui/       the pages (ox_pages: no FM-1 code), the screens, the settings, the panel
+library/      the library page's adapter (files, transfers) and its pretend FM-1; docs/library.html is built from them and fm1-kit
 base/         fm1-base, a submodule (its own submodule: felucca-bsp)
-tools/        gen_blep.py (tables from OB-Xf), gen_knob.py (the knob's picture), cpu.py (the CPU figures over USB), patch/ (.fxp files), compare/ (our sound beside OB-Xf's own code)
-tests/        run_tests.sh: the patch record, the user banks with the power cut, the pages, the synth on its own, the simulator
+tools/        gen_blep.py (tables from OB-Xf), gen_knob.py (the knob's picture), cpu.py (the CPU figures over USB), gen_library_page.py, patch/ (.fxp files), compare/ (our sound beside OB-Xf's own code)
+tests/        run_tests.sh: the patch record, the user banks with the power cut, the pages, the synth on its own, the simulator, the library page against it
 ```

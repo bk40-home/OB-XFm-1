@@ -10,6 +10,7 @@ void ox_prog_init(ox_prog_t *g, const ox_prog_io_t *io)
     uint32_t i, used = 0;
     int ok;
     g->io = io;
+    g->open = 0;
     ok = io->map_load(&g->map) == 0 && g->map.magic == MAGIC;
     for (i = 0; ok && i < OX_USER_BANKS; i++) {
         const uint32_t p = g->map.place[i];
@@ -70,47 +71,90 @@ static int same(const uint8_t *a, const uint8_t *b, uint32_t n)
     return n == 0;
 }
 
-int ox_prog_save(ox_prog_t *g, uint32_t bank, uint32_t slot, const ox_patch_t *p)
+/* the record at `at`, which is erased, and read back */
+static int lay(const ox_prog_io_t *io, uint32_t at, const uint8_t *rec, uint32_t n)
+{
+    if (io->write(at, rec, n)) return OX_PROG_WRITE;
+    return same(io->at(at), rec, n) ? 0 : OX_PROG_VERIFY;
+}
+static int is_put(const ox_prog_t *g, uint32_t slot) { return (g->put[slot >> 3] & 1u << (slot & 7u)) != 0u; }
+
+int ox_prog_is_open(const ox_prog_t *g) { return g->open; }
+
+int ox_prog_put(ox_prog_t *g, uint32_t bank, uint32_t slot, const ox_patch_t *p)
 {
     const ox_prog_io_t *io = g->io;
-    uint8_t rec[OX_REC_SIZE], page[256];    /* (RAM: the flash is not readable while it is written) */
-    uint32_t i, was, to, used = 0;
-    const uint8_t *old;
+    uint8_t rec[OX_REC_SIZE];
+    uint32_t i, used = 0;
+    int rc;
     if (bank < OX_FACTORY_BANKS || bank >= OX_BANKS || slot >= OX_SLOTS) return OX_PROG_RANGE;
-    ox_patch_pack(rec, p);
-    was = g->map.place[bank - OX_FACTORY_BANKS];
-    old = raw(g, bank, slot);
-
-    if (old) {                              /* never used: where it is */
-        for (i = 0; i < OX_REC_SIZE && old[i] == 0xFFu; i++) {}
-        if (i == OX_REC_SIZE) {
-            const uint32_t at = was * OX_BANK_BYTES + slot * OX_REC_SIZE;
-            if (io->write(at + 1u, rec + 1, OX_REC_SIZE - 1u)) return OX_PROG_WRITE;
-            if (!same(io->at(at + 1u), rec + 1, OX_REC_SIZE - 1u)) return OX_PROG_VERIFY;
-            if (io->write(at, rec, 1u)) return OX_PROG_WRITE;
-            return same(io->at(at), rec, OX_REC_SIZE) ? 0 : OX_PROG_VERIFY;
-        }
+    if (g->open && (g->to_bank != bank - OX_FACTORY_BANKS || is_put(g, slot)) && (rc = ox_prog_end(g)) != 0) return rc;
+    if (!g->open) {
+        for (i = 0; i < OX_USER_BANKS; i++)
+            if (g->map.place[i] != NOWHERE) used |= 1u << g->map.place[i];
+        for (i = 0; used >> i & 1u; i++) {} /* (eight banks, nine places) */
+        g->to = (uint8_t)i;
+        g->to_bank = (uint8_t)(bank - OX_FACTORY_BANKS);
+        for (i = 0; i < sizeof g->put; i++) g->put[i] = 0;
+        for (i = 0; i < OX_BANK_BYTES; i += OX_SECTOR)
+            if (io->erase(g->to * OX_BANK_BYTES + i)) return OX_PROG_ERASE;
+        g->open = 1;
     }
-    for (i = 0; i < OX_USER_BANKS; i++)
-        if (g->map.place[i] != NOWHERE) used |= 1u << g->map.place[i];
-    for (to = 0; used >> to & 1u; to++) {}  /* (eight banks, nine places) */
-    for (i = 0; i < OX_BANK_BYTES; i += OX_SECTOR)
-        if (io->erase(to * OX_BANK_BYTES + i)) return OX_PROG_ERASE;
+    if (p) {
+        ox_patch_pack(rec, p);
+        rc = lay(io, g->to * OX_BANK_BYTES + slot * OX_REC_SIZE, rec, OX_REC_SIZE);
+        if (rc) { g->open = 0; return rc; }
+    }
+    g->put[slot >> 3] = (uint8_t)(g->put[slot >> 3] | 1u << (slot & 7u));
+    return 0;
+}
+
+int ox_prog_end(ox_prog_t *g)
+{
+    const ox_prog_io_t *io = g->io;
+    uint8_t page[256];                      /* (RAM: the flash is not readable while it is written) */
+    uint32_t i, k, was;
+    if (!g->open) return 0;
+    g->open = 0;
+    was = g->map.place[g->to_bank];
     for (i = 0; i < OX_BANK_BYTES; i += sizeof page) {
-        const uint32_t at = to * OX_BANK_BYTES + i, mine = slot * OX_REC_SIZE;
-        uint32_t k, blank = 1u;
-        old = was == NOWHERE ? 0 : io->at(was * OX_BANK_BYTES + i);
-        for (k = 0; k < sizeof page; k++) {
-            page[k] = i + k >= mine && i + k < mine + OX_REC_SIZE ? rec[i + k - mine] : old ? old[k] : 0xFFu;
+        const uint32_t at = g->to * OX_BANK_BYTES + i;
+        const uint8_t *old = was == NOWHERE ? 0 : io->at(was * OX_BANK_BYTES + i), *now;
+        uint32_t blank = 1u;
+        for (k = 0; k < sizeof page; k++) { /* 0xFF over a slot that was put: a write leaves it as it is */
+            page[k] = old && !is_put(g, (i + k) / OX_REC_SIZE) ? old[k] : 0xFFu;
             if (page[k] != 0xFFu) blank = 0;
         }
         if (!blank && io->write(at, page, sizeof page)) return OX_PROG_WRITE;
-        if (!same(io->at(at), page, sizeof page)) return OX_PROG_VERIFY;
+        now = io->at(at);
+        for (k = 0; k < sizeof page; k++)
+            if (!is_put(g, (i + k) / OX_REC_SIZE) && now[k] != page[k]) return OX_PROG_VERIFY;
     }
-    g->map.place[bank - OX_FACTORY_BANKS] = (uint8_t)to;
+    g->map.place[g->to_bank] = g->to;
     if (io->map_save(&g->map) == 0) return 0;
-    g->map.place[bank - OX_FACTORY_BANKS] = (uint8_t)was;
+    g->map.place[g->to_bank] = (uint8_t)was;
     return OX_PROG_MAP;
+}
+
+int ox_prog_save(ox_prog_t *g, uint32_t bank, uint32_t slot, const ox_patch_t *p)
+{
+    const ox_prog_io_t *io = g->io;
+    uint8_t rec[OX_REC_SIZE];
+    const uint8_t *old;
+    uint32_t i;
+    int rc;
+    if (bank < OX_FACTORY_BANKS || bank >= OX_BANKS || slot >= OX_SLOTS) return OX_PROG_RANGE;
+    if ((rc = ox_prog_end(g)) != 0) return rc;
+    old = raw(g, bank, slot);
+    for (i = 0; old && i < OX_REC_SIZE && old[i] == 0xFFu; i++) {}
+    if (old && i == OX_REC_SIZE) {          /* never used: where it is, its first byte last */
+        const uint32_t at = g->map.place[bank - OX_FACTORY_BANKS] * OX_BANK_BYTES + slot * OX_REC_SIZE;
+        ox_patch_pack(rec, p);
+        rc = lay(io, at + 1u, rec + 1, OX_REC_SIZE - 1u);
+        return rc ? rc : lay(io, at, rec, 1u);
+    }
+    rc = ox_prog_put(g, bank, slot, p);
+    return rc ? rc : ox_prog_end(g);
 }
 
 void ox_prog_next(const ox_prog_t *g, uint32_t *bank, uint32_t *slot, int32_t by)

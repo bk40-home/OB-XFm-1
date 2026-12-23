@@ -19,5 +19,5 @@ tagline = "OB-Xf for the M-VAVE FM-1"
 repo = "https://github.com/bk40-home/OB-XFm-1"
 credits = "Built from OB-Xf (Surge Synth Team), after OB-Xd by Vadim Filatov, on fm1-base and felucca-bsp."
 author = "Kris Bishop"
-description = "OB-Xf, the Surge Synth Team's open-source polysynth, on the M-VAVE FM-1. 620 factory patches, eight banks of your own, every parameter on the panel. In development: the patch library page is to come."
+description = "OB-Xf, the Surge Synth Team's open-source polysynth, on the M-VAVE FM-1. 620 factory patches, eight banks of your own, every parameter on the panel, and a patch library page that opens OB-Xf and OB-Xd files."
 tags = ["synth"]

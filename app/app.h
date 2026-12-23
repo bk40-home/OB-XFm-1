@@ -25,7 +25,7 @@ void app_frame(void);
 void app_input_only(void);
 void app_say(const char *a, const char *b);
 
-#define APP_SYSEX                       /* the CPU's figures to the computer (ui/ox_remote.c) */
+#define APP_SYSEX                       /* the CPU's figures (ui/ox_remote.c), the library page's transfers (ui/ox_library.c) */
 int app_sysex(const uint8_t *p, uint32_t n);
 
 #define APP_HOST_EXPECT

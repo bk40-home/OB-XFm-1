@@ -9,13 +9,19 @@
  *   ox_prog_get(&g, bank, slot, &p)       0; -1 empty (p = Init)
  *   ox_prog_name(&g, bank, slot, name)    the name alone (OX_NAME_LEN + 1 bytes); 0, -1 empty
  *   ox_prog_save(&g, bank, slot, &p)      a user bank's slot; 0, or OX_PROG_*
+ *   ox_prog_put(&g, bank, slot, &p)       many at once (the library page): the slot laid aside, p 0: emptied; 0, or OX_PROG_*
+ *   ox_prog_end(&g)                       those kept: until then the bank reads as it was; 0 (none open, too), or OX_PROG_*
+ *   ox_prog_is_open(&g)                   1: slots laid aside and not kept yet
  *   ox_prog_next(&g, &bank, &slot, by)    `by` patches on (or back), empty slots skipped, bank after bank, round
  *   ox_prog_free(&g, &bank, &slot)        the first empty user slot; 0, -1 all full
  *
  * A bank is five 4 KiB sectors; there is room for nine, so one place is always free. A save into a slot that holds something
  * writes the whole bank, changed, into the free place, reads it back, then saves the map (which place holds which bank):
  * a power cut before that leaves the old bank. A save into a slot never used is written where it is, its first byte last:
- * a cut before that leaves it empty. */
+ * a cut before that leaves it empty.
+ * ox_prog_put writes into that free place too, a bank of slots for one erase of it; ox_prog_end adds the slots not put and saves
+ * the map. A put into another bank, one into the same slot again, or a save ends the one before by itself. One that fails
+ * leaves the bank as it was before the first put. */
 #pragma once
 #include <stdint.h>
 #include "ox_factory.h"
@@ -47,6 +53,9 @@ typedef struct {                            /* offsets from the start of the are
 typedef struct {
     const ox_prog_io_t *io;
     ox_prog_map_t map;
+    uint8_t open;                           /* slots laid aside: */
+    uint8_t to_bank, to;                    /* of which user bank (0 ..), in which place */
+    uint8_t put[OX_SLOTS / 8u];             /* which slots, a bit each */
 } ox_prog_t;
 
 void ox_prog_init(ox_prog_t *g, const ox_prog_io_t *io);
@@ -55,5 +64,8 @@ const uint8_t *ox_prog_rec(const ox_prog_t *g, uint32_t bank, uint32_t slot);
 int ox_prog_get(const ox_prog_t *g, uint32_t bank, uint32_t slot, ox_patch_t *p);
 int ox_prog_name(const ox_prog_t *g, uint32_t bank, uint32_t slot, char *name);
 int ox_prog_save(ox_prog_t *g, uint32_t bank, uint32_t slot, const ox_patch_t *p);
+int ox_prog_put(ox_prog_t *g, uint32_t bank, uint32_t slot, const ox_patch_t *p);
+int ox_prog_end(ox_prog_t *g);
+int ox_prog_is_open(const ox_prog_t *g);
 void ox_prog_next(const ox_prog_t *g, uint32_t *bank, uint32_t *slot, int32_t by);
 int ox_prog_free(const ox_prog_t *g, uint32_t *bank, uint32_t *slot);

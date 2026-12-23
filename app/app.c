@@ -5,7 +5,8 @@
  *   ui/ox_pages     the parameters' pages, names and values (a unit of its own, no FM-1 code)
  *   ui/ox_draw.c    the screen's parts      ui/ox_state.c    settings, program, banks, views
  *   ui/ox_graph.c   the pages' pictures     ui/ox_screens.c  the views drawn
- *   ui/ox_remote.c  the CPU's figures by USB  ui/ox_input.c    keys, buttons, knobs
+ *   ui/ox_library.c the library page's transfers  ui/ox_input.c  keys, buttons, knobs
+ *   ui/ox_remote.c  the CPU's figures by USB
  * What plays what: README.md. */
 #include "ox_clock.h"
 #include "ox_factory.h"
@@ -213,6 +214,7 @@ static int hot_in(uint32_t a, uint32_t b);
 #include "ui/ox_state.c"
 #include "ui/ox_screens.c"
 #include "ui/ox_input.c"
+#include "ui/ox_library.c"
 #include "ui/ox_remote.c"
 
 void app_init(void)
@@ -248,6 +250,7 @@ void app_frame(void)
     if (ann_on() && ann_where()) view_say();
     ann_tick(now);
     set_service(now);
+    lib_service(now);
     draw();
 }
 
