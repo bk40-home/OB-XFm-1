@@ -63,10 +63,10 @@ static void set_service(uint32_t now)
     set_t0 = plat_store_save(OBJ_SET, &set, sizeof set) == 0 ? 0u : now | 1u;      /* (else again in 4 s) */
 }
 
-/* ---- the views, in ALGORITHM's order: HOME, the patch's pages, GLO's own; then the two that are not in the walk; and the effects' and the
- * sequencer's, which ALGORITHM has before GLO's and after them, by the buttons' places */
+/* ---- the views, in ALGORITHM's order: HOME, the patch's pages, GLO's own; then the two that are not in the walk; and the effects',
+ * the sequencer's and the arpeggiator's, which ALGORITHM has by the buttons' places: walk() */
 #define NFX 6u
-enum { V_HOME, V_PAGE, V_KNOBS = V_PAGE + OX_NPAGES, V_GLOBAL1, V_GLOBAL2, V_CPU, V_BANK, V_SAVE, V_FX, V_SEQ = V_FX + NFX, V_CLICK, V_END };
+enum { V_HOME, V_PAGE, V_KNOBS = V_PAGE + OX_NPAGES, V_GLOBAL1, V_GLOBAL2, V_CPU, V_BANK, V_SAVE, V_FX, V_SEQ = V_FX + NFX, V_CLICK, V_ARP, V_END = V_ARP + 2 };
 static struct {
     uint32_t view;
     uint32_t last[OX_NSECTIONS];            /* the view a section showed last */
@@ -86,16 +86,20 @@ static struct {
 
 static uint32_t section_of(uint32_t view)
 {
-    return view >= V_PAGE && view < V_KNOBS ? ox_page[view - V_PAGE].section : view >= V_KNOBS && view <= V_CPU ? OX_S_GLO : view >= V_SEQ ? OX_S_SEQ : view >= V_FX ? OX_S_FX : OX_NSECTIONS;
+    return view >= V_PAGE && view < V_KNOBS ? ox_page[view - V_PAGE].section : view >= V_KNOBS && view <= V_CPU ? OX_S_GLO : view >= V_ARP ? OX_S_ARP : view >= V_SEQ ? OX_S_SEQ : view >= V_FX ? OX_S_FX : OX_NSECTIONS;
 }
-static uint32_t walk(uint32_t view, int32_t by)     /* ALGORITHM's steps from a view, round */
+static uint32_t walk(uint32_t view, int32_t by)     /* ALGORITHM's steps from a view, round: HOME and the patch's to SEL, FX, GLO, ARP, SEQ */
 {
-    const int32_t n = V_CPU + 1 + (int32_t)NFX + V_END - V_SEQ;
-    int32_t glo = V_PAGE, at;
-    while (section_of((uint32_t)glo) != OX_S_GLO) glo++;
-    at = view >= V_SEQ ? n - V_END + (int32_t)view : view >= V_FX ? (int32_t)view - V_FX + glo : (int32_t)view < glo ? (int32_t)view : (int32_t)view + (int32_t)NFX;
-    at = ((at + by) % n + n) % n;
-    return (uint32_t)(at >= n - V_END + V_SEQ ? at - n + V_END : at < glo ? at : at < glo + (int32_t)NFX ? at - glo + V_FX : at - (int32_t)NFX);
+    uint32_t glo = V_PAGE, i, n = 0, at = 0;
+    while (section_of(glo) != OX_S_GLO) glo++;
+    const uint32_t run[5][2] = {{V_HOME, glo}, {V_FX, V_SEQ}, {glo, V_CPU + 1}, {V_ARP, V_END}, {V_SEQ, V_ARP}};     /* from, up to */
+    for (i = 0; i < 5u; i++) {
+        if (view >= run[i][0] && view < run[i][1]) at = n + view - run[i][0];
+        n += run[i][1] - run[i][0];
+    }
+    at = (uint32_t)((((int32_t)at + by) % (int32_t)n + (int32_t)n) % (int32_t)n);
+    for (i = 0; at >= run[i][1] - run[i][0]; i++) at -= run[i][1] - run[i][0];
+    return run[i][0] + at;
 }
 static uint32_t knob_id(uint32_t k)         /* the parameter under knob k, OX_NONE none */
 {
@@ -340,12 +344,13 @@ static void test_patch(ox_patch_t *p, int lfos)
     }
 }
 static void fx_now(void);                   /* (ox_effects.c) */
+static void arp_off(void);                  /* (ox_arpeggio.c) */
 static void test_set(uint32_t t)
 {
     static ox_patch_t p PLAT_POOL;
     uint32_t i;
     if (t == ui.test) return;
-    if (t) ox_seq_play(&seq, 0);
+    if (t) { ox_seq_play(&seq, 0); arp_off(); }
     send(NOTES_END, 0, 0);
     ui.test = (uint8_t)t;
     peak_reset();

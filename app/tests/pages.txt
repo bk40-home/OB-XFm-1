@@ -166,6 +166,14 @@ expect view 34
 shot v34.png
 turn ALGO 1
 wait 120
+expect view 45
+shot v45.png
+turn ALGO 1
+wait 120
+expect view 46
+shot v46.png
+turn ALGO 1
+wait 120
 expect view 43
 shot v43.png
 turn ALGO 1

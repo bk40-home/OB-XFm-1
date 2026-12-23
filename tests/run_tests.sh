@@ -22,6 +22,8 @@ build/patch/synth_test
 cc -std=c99 -O2 -Wall -Wextra -Werror -Wdouble-promotion -pedantic -DMV_POOL= -DMV_DLY_MS=900u -Iapp/fx -Iapp/dsp \
    tests/fx_test.c app/fx/*.c app/dsp/ox_limit.c -lm -o build/patch/fx_test
 cc -std=c99 -O2 -Wall -Wextra -Werror -Wdouble-promotion -pedantic -Iapp/seq tests/seq_test.c app/seq/*.c -lm -o build/patch/seq_test
+cc -std=c99 -O2 -Wall -Wextra -Werror -Wdouble-promotion -pedantic -Iapp/seq tests/arp_test.c app/seq/*.c -lm -o build/patch/arp_test
+build/patch/arp_test
 build/patch/seq_test
 build/patch/fx_test
 cc -std=c99 -O2 -Wall -Wextra -Werror -Wdouble-promotion -Wconversion -pedantic -Iapp/patch -Iapp/patch/gen \

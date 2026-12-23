@@ -24,7 +24,7 @@ static void sq_service(uint32_t now)
     if (!sq_t0 || since(sq_t0) < 4000u || sounding()) return;
     sq_t0 = plat_store_save(OBJ_SEQ, &sqs, sizeof sqs) == 0 ? 0u : now | 1u;
 }
-static uint32_t sq_id(uint32_t k) { return ui.view >= V_SEQ && ui.view < V_END ? SQ_PAGE[ui.view - V_SEQ][k & 3u] : OX_NONE; }
+static uint32_t sq_id(uint32_t k) { return ui.view >= V_SEQ && ui.view < V_ARP ? SQ_PAGE[ui.view - V_SEQ][k & 3u] : OX_NONE; }
 
 static char *note_name(char *b, uint32_t n)             /* 60: C4 */
 {

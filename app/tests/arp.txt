@@ -1,0 +1,128 @@
+# The arpeggiator: ARP tapped and held, its pages, HOLD, with the sequencer, all notes off, kept over a power-off (sh tests/run_tests.sh)
+wait 1200
+expect arp 0
+wav arp.wav
+# held half a second: its pages; held again: the next, round
+press ARP
+wait 600
+release ARP
+wait 100
+expect view 45
+expect arp 0
+shot arp_off.png
+press ARP
+wait 600
+release ARP
+wait 50
+expect view 46
+shot arp_hold.png
+press ARP
+wait 600
+release ARP
+wait 50
+expect view 45
+# a tap: on. Three keys, one voice at a time; the first at once
+tap ARP
+wait 100
+expect arp 1
+expect view 45
+key 0 down 100
+wait 30
+expect arpnote 53
+key 4 down 90
+key 7 down 90
+wait 400
+expect arpheld 3
+expect arpsteps >2
+shot arp_up.png
+turn K1 2
+wait 50
+expect arpmode 2
+turn K3 1
+wait 100
+shot arp_updn.png
+turn K1 11
+wait 300
+expect arpmode 13
+expect voices >2
+shot arp_chord.png
+turn K1 -13
+wait 50
+expect arpmode 0
+key 0 up
+key 4 up
+key 7 up
+wait 100
+expect arpheld 0
+expect arpnote 0
+# HOLD: it plays on; nothing is written to the flash meanwhile
+press ARP
+wait 600
+release ARP
+wait 50
+expect view 46
+turn K1 1
+wait 50
+expect arphold 1
+key 0 down 100
+key 7 down 100
+wait 100
+key 0 up
+key 7 up
+wait 6000
+expect arpheld 2
+expect unsaved 1
+# both OCT: all of it ends
+press OCT-
+press OCT+
+wait 50
+release OCT-
+release OCT+
+wait 300
+expect arpheld 0
+# REC with it on: the keys as played are what is recorded, and the line plays past it
+tap SEQ
+tap REC
+wait 2100
+expect seqrun 1
+key 0 down 100
+wait 200
+key 0 up
+wait 100
+expect seqevents 2
+expect arpheld 1
+tap REC
+wait 50
+# off: its note ends, the sequencer plays on; the keys are the voices' again
+tap ARP
+wait 100
+expect arp 0
+expect arpnote 0
+expect seqrun 1
+tap PLAY
+wait 2500
+expect voices 0
+key 3 down 100
+wait 100
+expect voices >0
+expect arpheld 0
+key 3 up
+# the CPU test puts it out
+tap ARP
+wait 50
+expect arp 1
+sysex F0 7D 4F 58 02 01 F7
+wait 300
+expect arp 0
+expect voices >7
+sysex F0 7D 4F 58 02 00 F7
+wait 300
+# on, and its settings, over a power-off
+tap ARP
+wait 7000
+expect unsaved 0
+reboot
+wait 1500
+expect arp 1
+expect arphold 1
+wavstop
