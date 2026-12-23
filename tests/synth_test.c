@@ -128,21 +128,43 @@ int main(void)
     CHECK(ups >= 4 && ups <= 5 && hi > 0.99f && hi < 1.001f && lo < -0.99f && lo > -1.001f);
     CHECK(ox_lfo_beat(0.5f) == 1.0f && ox_lfo_beat(1.0f) == 16.0f);
 
-    ox_limit_t l;
+    static ox_limit_t l;
+    enum { LATE = 2 * OX_LIMIT_LATE };                  /* (values, both channels) */
     ox_limit_init(&l);
     for (int i = 0; i < 512; i++) a[i] = b[i] = 0.9f * sinf((float)i * 0.05f);
     ox_limit_run(&l, a, 256, 0.94f);
-    CHECK(!memcmp(a, b, sizeof a));                     /* under the ceiling: the same bits */
+    CHECK(!memcmp(a + LATE, b, (512 - LATE) * sizeof *a));     /* under the ceiling: the same bits, late */
+    ox_limit_init(&l);
     top = 0.0f;
     for (int t = 0; t < 40; t++) {
         for (int i = 0; i < 512; i++) a[i] = 6.0f * sinf((float)(t * 512 + i) * 0.05f);
         ox_limit_run(&l, a, 256, 0.94f);
         for (int i = 0; i < 512; i++) top = fmaxf(top, fabsf(a[i]));
     }
-    CHECK(top < 0.94f * 1.1f + 1e-4f);                  /* never past full scale (1.034 of it: clipped below) */
+    CHECK(top < 0.94f + 1e-4f);                         /* never over it */
     CHECK(l.gain < 0.17f);
     for (int t = 0; t < 700; t++) { memset(a, 0, sizeof a); ox_limit_run(&l, a, 256, 0.94f); }
     CHECK(l.gain == 1.0f);
+    /* a lone peak anywhere in a block: under the ceiling, and no corner in the gain (heard as a click). On a steady 0.5 the
+     * output is the gain; from one frame to the next its steepness may change by a 32nd of what the whole fall in 16 frames has */
+    for (int at = 0; at < 256; at += 5) {
+        float was = 0.5f, slope = 0.0f, bend = 0.0f;
+        ox_limit_init(&l);
+        for (int t = 0; t < 8; t++) {
+            for (int i = 0; i < 512; i++) a[i] = 0.5f;
+            if (t == 3) a[2 * at + 1] = 4.0f;           /* (the right alone: the left shows the gain) */
+            ox_limit_run(&l, a, 256, 0.94f);
+            if (!t) continue;                           /* (the silence before it) */
+            for (int i = 0; i < 256; i++) {
+                const float d = a[2 * i] - was;
+                bend = fmaxf(bend, fabsf(d - slope));
+                CHECK(fabsf(a[2 * i + 1]) < 0.94f + 1e-4f);
+                was = a[2 * i];
+                slope = d;
+            }
+        }
+        CHECK(bend < 0.5f * (1.0f - 0.94f / 4.0f) / 16.0f / 32.0f);
+    }
     if (!bad) printf("synth_test: ok (a voice %u bytes, the synth %u)\n", (unsigned)sizeof(ox_voice_t), (unsigned)sizeof y);
     return bad != 0;
 }

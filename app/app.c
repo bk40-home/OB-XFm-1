@@ -35,7 +35,7 @@ static volatile uint32_t uni_max;       /* 0: as the patch says */
 
 static ox_synth_t synth PLAT_POOL;
 static float half[2][2u * APP_BLOCK] PLAT_POOL;    /* each core's own mix */
-static ox_limit_t limiter;
+static ox_limit_t limiter PLAT_POOL;
 static uint32_t block_t0;
 static volatile uint32_t cpu_avg, cpu_peak, now_voices, now_left, now_limit;   /* the meter: 0.1 %; voices; left out; 1 limiting */
 static volatile uint32_t load_top, peak_held;    /* the dearest block since the screen took it; and since peak_reset, 0.1 % */

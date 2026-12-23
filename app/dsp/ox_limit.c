@@ -1,50 +1,70 @@
 /* SPDX-License-Identifier: GPL-3.0-only */
 /* Copyright (C) 2026 Kris Bishop (bk40-home) */
 #include "ox_limit.h"
-#include "ox_math.h"
 
-#define PARTS 16u
-#define DOWN 0.5f                       /* the most the gain falls to in 16 frames, of what it was: no click */
 #define BACK 0.0025f                    /* of the way back to 1, 16 frames */
 
-void ox_limit_init(ox_limit_t *l) { l->gain = 1.0f; }
+void ox_limit_init(ox_limit_t *l)
+{
+    uint32_t k, i;
+    for (k = 0; k < OX_LIMIT_PARTS; k++)
+        for (i = 0; i < 2u * OX_CTL; i++)
+            l->late[k][i] = 0.0f;
+    for (k = 0; k <= OX_LIMIT_PARTS; k++)
+        l->need[k] = 1.0f;
+    for (k = 0; k < 4u; k++)
+        l->a[k] = l->b[k] = 1.0f;
+    l->back = l->s1 = l->s2 = l->gain = 1.0f;
+    l->at = l->need_at = l->mean_at = 0;
+}
+
+/* a part's peak in, the next mean out. The means span 4 + 4 - 1 = 7 parts and the curve in ox_limit_run three of them, 9 in
+ * all: as many as need holds, so every value the curve is made of is at or under what the part going out asks for */
+static float mean(ox_limit_t *l, float peak, float ceiling)
+{
+    float least = 1.0f, s;
+    uint32_t k;
+    l->need[l->need_at] = peak > ceiling ? ceiling / peak : 1.0f;
+    if (++l->need_at > OX_LIMIT_PARTS) l->need_at = 0;
+    for (k = 0; k <= OX_LIMIT_PARTS; k++)
+        if (l->need[k] < least) least = l->need[k];
+    s = l->back + (1.0f - l->back) * BACK;
+    if (s > 0.9999f) s = 1.0f;
+    if (least < s) s = least;
+    l->back = s;
+    k = l->mean_at++ & 3u;
+    l->a[k] = s;
+    l->b[k] = (l->a[0] + l->a[1] + l->a[2] + l->a[3]) * 0.25f;
+    return (l->b[0] + l->b[1] + l->b[2] + l->b[3]) * 0.25f;
+}
 
 void ox_limit_run(ox_limit_t *l, float *lr, uint32_t n, float ceiling)
 {
-    float want[PARTS], g = l->gain, top = 0.0f;
-    const uint32_t parts = n / OX_CTL;
-    uint32_t k, i;
-    for (k = 0; k < parts; k++) {
-        float m = 0.0f;
+    uint32_t left, i;
+    for (left = n / OX_CTL; left; left--, lr += 2u * OX_CTL) {
+        float *late = l->late[l->at], peak = 0.0f, s0, g, d, dd;
         for (i = 0; i < 2u * OX_CTL; i++) {
-            const float a = ox_absf(lr[2u * OX_CTL * k + i]);
-            if (a > m) m = a;
+            const float a = ox_absf(lr[i]);
+            if (a > peak) peak = a;
         }
-        want[k] = m > ceiling ? ceiling / m : 1.0f;
-        if (m > top) top = m;
-    }
-    if (top <= ceiling && g == 1.0f)
-        return;
-    for (k = parts; k-- > 0u;)          /* a part ends as low as the next needs from its start */
-        if (k + 1u < parts && want[k + 1u] < want[k])
-            want[k] = want[k + 1u];
-    for (k = 0; k < parts; k++) {
-        float to = g + (1.0f - g) * BACK, d;
-        if (to > 0.9999f) to = 1.0f;
-        if (want[k] < to) to = want[k];
-        if (to < g * DOWN) to = g * DOWN;
-        d = (to - g) * (1.0f / OX_CTL);
-        for (i = 0; i < 2u * OX_CTL; i++) {
-            float x;
-            if (!(i & 1u)) g += d;
-            x = lr[2u * OX_CTL * k + i] * g;
-            if (ox_absf(x) > ceiling) { /* rounded off, up to 1 / 0.9 of the ceiling */
-                const float o = ox_absf(x) - ceiling, r = 0.1f * ceiling, y = ceiling + r * o / (o + r);
-                x = x < 0.0f ? -y : y;
-            }
-            lr[2u * OX_CTL * k + i] = x;
+        s0 = mean(l, peak, ceiling);
+        /* a parabola from half way between the last two means to half way between the last and this: it begins where the
+         * part before ended, and as steep */
+        g = (l->s2 + l->s1) * 0.5f;
+        dd = (s0 - 2.0f * l->s1 + l->s2) * (1.0f / (OX_CTL * OX_CTL));
+        d = (l->s1 - l->s2) * (1.0f / OX_CTL) + 0.5f * dd;
+        for (i = 0; i < 2u * OX_CTL; i += 2u) {
+            const float x = late[i], y = late[i + 1u];
+            late[i] = lr[i];
+            late[i + 1u] = lr[i + 1u];
+            g += d;
+            d += dd;
+            lr[i] = x * g;
+            lr[i + 1u] = y * g;
         }
-        g = to;
+        l->gain = g;
+        l->s2 = l->s1;
+        l->s1 = s0;
+        if (++l->at == OX_LIMIT_PARTS) l->at = 0;
     }
-    l->gain = g;
 }
