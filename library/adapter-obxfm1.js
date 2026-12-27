@@ -153,6 +153,14 @@
   const xdLog = (p, lo, hi, r) => f32((Math.exp(p * Math.log(r + 1)) - 1) / r * (hi - lo) + lo);
   const xfLog = (y, lo, hi, r) => { const t = r * (y - lo) / (hi - lo) + 1; return t <= 0 ? 0 : f32(clamp(Math.log(t) / Math.log(r + 1), 0, 1)); };
   const SYNC = [1, 4, 5, 7, 10, 11, 13, 15, 16];       /* its 9 synced rates among OB-Xf's 21 */
+  /* Voices. OB-Xf: with voiceCount, 1 + round(v * 31); without it (old 8-voice files) v / 4 first.
+     Not in OB-Xf: banks exported by discoDSP's OB-Xd for iOS have no voiceCount yet hold voices / 32 (0.25 = 8, 1/32 = 1).
+     Read as old files they gave 2 voices. Told apart by the value: on the 1/32 grid and off the 1/7 one (only 0 and 1 are on both). */
+  const onGrid = (v, n) => Math.abs(v * n - Math.round(v * n)) < 1e-4;
+  function xdVoices(e, v) {
+    if (e.a.voiceCount === undefined && onGrid(v, 32) && !onGrid(v, 7)) return clamp(Math.round(v * 32), 1, 32);
+    return clamp(Math.trunc(f32(halfAway(f32((e.a.voiceCount !== undefined ? v : f32(v * 0.25)) * 31)) - 0.000001)) + 1, 1, 32);
+  }
   function fromXd(e) {
     const v = defaults();
     const val = k => f32(num(e.a["Val_" + k] !== undefined ? e.a["Val_" + k] : e.a[k], 0));
@@ -164,7 +172,7 @@
     set("Volume", val(2));
     set("Tune", val(4));
     set("Transpose", clamp(transpose, 0, 4) * 0.25);
-    const voices = clamp(Math.trunc(f32(halfAway(f32((e.a.voiceCount !== undefined ? val(3) : f32(val(3) * 0.25)) * 31)) - 0.000001)) + 1, 1, 32);
+    const voices = xdVoices(e, val(3));
     set("Polyphony", (voices - 1 + 0.5) / 32);
     set("HQMode", val(47));
     set("PitchBendUp", (val(6) > 0.5 ? 12 : 2) / 48);

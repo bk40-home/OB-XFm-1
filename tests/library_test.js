@@ -96,6 +96,18 @@ async function transfers(io, who) {
   assert.equal(xd.filter(Boolean).length, 42);
   assert.deepEqual([xd[0].name, xd[2].name, xd[4].name], ['Fat "One" & <Two>', "J?mp", "A Name Much Longer Than The Thir"]);
   check(A.parseFile("obxd_one.fxp", D("obxd_one.fxp"))[0], one);
+  /* 2b. voices: banks from OB-Xd for iOS (no voiceCount, voices / 32), old 8-voice files (v / 7), 2.x files (voiceCount) */
+  const poly = P.findIndex(x => x[0] === "Polyphony"), voicesOf = p => Math.round(p.v[poly] * 32 - 0.5) + 1;
+  const fxb = text => {
+    const x = new TextEncoder().encode(text), b = new Uint8Array(160 + x.length), d = new DataView(b.buffer);
+    b.set(new TextEncoder().encode("CcnK"), 0); b.set(new TextEncoder().encode("FBCh"), 8); b.set(new TextEncoder().encode("Obxd"), 16);
+    d.setInt32(156, x.length); b.set(x, 160);
+    return b;
+  };
+  const vx = A.parseFile("v.fxb", fxb("<discoDSP><programs>" +
+    [["0.25"], ["0.03125"], ["0.0625"], ["0.1875"], ["1.0"], ["0.1428571492433548"], ["0.0"], ["0.25", ' voiceCount="32"']]
+      .map(([v, a = ""], i) => `<program programName="V${i}" Val_3="${v}"${a}/>`).join("") + "</programs></discoDSP>"));
+  assert.deepEqual(vx.map(voicesOf), [8, 1, 2, 6, 8, 1, 1, 8]);      /* (1/7 gives 1, as in OB-Xf's importer) */
   same(A.parseFile("x.fxp", A.serialise(xd[0]))[0], xd[0]);
   /* 3. what a file has and the FM-1 has not comes back in the file saved; HOME and the star too */
   const rich = Object.assign({}, xd[5], {home: [1, 255, 255, 2], fav: true, vm: [[0, "Strike", "FilterCutoff", 0.5], [3, "Press", "Osc1Vol", -0.25]], m: {author: 'Å & "B"', license: "CC0", category: "Bells", project: "<x>"}});
