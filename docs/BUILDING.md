@@ -4,7 +4,9 @@
 
 ## Build and flash
 
-`.\flash.ps1` on Windows (tests, WSL build, install). Or in WSL / Linux: `sh build.sh`, giving `app/build/obxfm1.fwsc`.
+`.\flash.ps1` on Windows opens a menu, as JT-80x0's: 1 (Enter) tests if anything changed, builds in WSL and installs; T all tests; F no tests;
+2 no install; 3 / 4 the panel's simulator (and serve); 5 everything; 6 the factory banks rebuilt from OB-Xf first; 7 serve only; I install again.
+Switches skip the menu (`Get-Help .\flash.ps1 -Detailed`). Or in WSL / Linux: `sh build.sh`, giving `app/build/obxfm1.fwsc`.
 It needs the JieLi toolchain and AC79 SDK where M-Vsynth2 has them.
 
 `.\cpu.ps1` reads the CPU figures over USB: it runs the CPU page's test with Bluetooth off, on, and with a phone connected, prints a
@@ -14,7 +16,7 @@ through `build/cpu/ask.txt` (`tools/cpu.py` lists the few words it knows). Once:
 
 ## Making a release
 
-1. `.\flash.ps1`: tested, built, played.
+1. `.\flash.ps1`, menu T: every test, built, played.
 2. If the screens changed: `sh tools/site_pictures.sh`. If `run_tests.sh` says that `docs/words` lacks this build's words, copy them as it says.
 3. Commit, push, then push a tag `vX.Y` (`v1.0`; `v1.0-rc1` is a pre-release).
 
