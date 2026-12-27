@@ -38,6 +38,70 @@ static int near_(uint32_t a, uint32_t b, uint32_t by) { return a + by >= b && a 
 static int none_held(void) { return !(held[0] | held[1] | held[2] | held[3]); }
 static void fresh(void) { ox_seq_init(&q); now = on_n = 0; memset(held, 0, sizeof held); }
 
+/* the knobs: seq/ox_motion through the sequencer */
+static uint32_t played(uint32_t id) { const uint32_t m = q.mo.moved[id]; q.mo.moved[id] = 0; return m; }
+static void motion(void)
+{
+    uint32_t i, k, seed = 1;
+    fresh();
+    q.set[OX_SEQ_LENGTH] = 1;
+    q.set[OX_SEQ_COUNT] = 0;
+    ox_seq_arm(&q, 1);
+    q.run = 1;
+    /* beats 3 and 4: a knob from 4000 down to 3000 in steps of 20; whole values, not 7 bits */
+    to(2u * BEAT);
+    OK(q.live && !q.mo.n, "%u points before a turn", q.mo.n);
+    for (i = 0; i < 50u; i++) { ox_motion_turn(&q.mo, 7, 4000u - 20u * i, 3980u - 20u * i); block(); block(); }
+    OK(!played(7), "played under the hand");
+    OK(q.mo.pt[0].tick == 0u && q.mo.pt[0].val == 4000u, "bar 1 has %u", q.mo.pt[0].val);
+    to(4u * BEAT - 2u * N);
+    ox_seq_arm(&q, 0);
+    to(4u * BEAT + 2u * N);
+    OK(played(7) && q.mo.now[7] == 4000u, "round: %u", q.mo.now[7]);
+    to(5u * BEAT);
+    OK(!played(7), "it moves in beat 2");
+    to(8u * BEAT - 2u * N);
+    OK(played(7) && q.mo.now[7] == 3000u, "its end: %u", q.mo.now[7]);
+    k = q.mo.n;
+    /* muted by a hand till bar 1; not recorded */
+    q.mo.mute[7] = 1;
+    ox_motion_turn(&q.mo, 7, 1, 2);
+    to(8u * BEAT - N);
+    OK(!played(7) && q.mo.n == k, "a hand while it plays");
+    to(8u * BEAT + 2u * N);
+    OK(played(7) && q.mo.now[7] == 4000u && !q.mo.mute[7], "not back at bar 1");
+    /* turned again, a take on top: the old points under the hand go */
+    ox_seq_arm(&q, 1);
+    to(10u * BEAT);
+    for (i = 0; i < 200u && now < 12u * BEAT - 2u * N; i++) { ox_motion_turn(&q.mo, 7, 0, 100u + (i & 1u)); block(); }
+    ox_seq_arm(&q, 0);
+    block();
+    for (i = 1; i < q.mo.n; i++) OK(q.mo.pt[i].val < 200u, "an old point is left: %u at %u", q.mo.pt[i].val, q.mo.pt[i].tick);
+    q.clear = 1;
+    block();
+    OK(!q.mo.n, "cleared, %u left", q.mo.n);
+    /* anything at all: in order, one a tick and knob, never too many */
+    fresh();
+    q.set[OX_SEQ_LENGTH] = 32;
+    q.set[OX_SEQ_COUNT] = 0;
+    ox_seq_arm(&q, 1);
+    q.run = 1;
+    for (k = 0; k < 60000u; k++) {
+        seed = seed * 1664525u + 1013904223u;
+        ox_motion_turn(&q.mo, (seed >> 9) % 12u * 9u, seed >> 20, seed >> 18 & 4095u);
+        if (!(seed >> 24)) q.set[OX_SEQ_LENGTH] = (uint8_t)(1u + (seed >> 5) % 32u);
+        if ((seed >> 14 & 1023u) == 5u) ox_seq_arm(&q, !q.arm);
+        if ((seed >> 14 & 4095u) == 9u) ox_seq_play(&q, !q.run);
+        if (!q.run && !(seed >> 12 & 15u)) { q.run = 1; q.arm = 1; }
+        block();
+        if (k % 64u) continue;
+        OK(q.mo.n <= OX_MO_N, "%u points", q.mo.n);
+        for (i = 1; i < q.mo.n; i++)
+            if (q.mo.pt[i].tick < q.mo.pt[i - 1u].tick || (q.mo.pt[i].tick == q.mo.pt[i - 1u].tick && q.mo.pt[i].id == q.mo.pt[i - 1u].id)) { OK(0, "out of order at %u", i); break; }
+    }
+    OK(q.mo.n == OX_MO_N, "never full: %u", q.mo.n);
+}
+
 int main(void)
 {
     uint32_t i, start, clicks, p;
@@ -70,6 +134,24 @@ int main(void)
     OK(on_n == 2u && on_note[0] == 48u && on_note[1] == 52u, "the loop: %u notes", on_n);
     OK(near_(on_at[0], start + 4u * BEAT, 300u) && near_(on_at[1], start + 5u * BEAT, 300u), "off the grid: %u %u", on_at[0] - start, on_at[1] - start);
     OK(q.s.t[0].n == 4u, "%u events", q.s.t[0].n);
+
+    motion();
+    fresh();
+    q.set[OX_SEQ_LENGTH] = 1;
+    ox_seq_arm(&q, 1);
+    q.run = 1;
+    to(4u * BEAT + 100u);
+    ox_seq_key(&q, 48, 90);
+    to(4u * BEAT + 2000u);
+    ox_seq_key(&q, 48, 0);
+    to(5u * BEAT + 900u);
+    ox_seq_key(&q, 52, 80);
+    to(5u * BEAT + 6000u);
+    ox_seq_key(&q, 52, 0);
+    to(8u * BEAT + 100u);
+    ox_seq_arm(&q, 0);
+    to(12u * BEAT - 3000u);
+    start = 4u * BEAT;
 
     /* TRANSPOSE: a key moves it from the next note, and does not sound; its key-up neither */
     q.set[OX_SEQ_XPOSE] = 1;

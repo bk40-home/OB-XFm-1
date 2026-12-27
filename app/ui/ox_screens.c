@@ -177,8 +177,9 @@ static void v_seq(void)
 {
     uint32_t i, key = hsh(hsh(HASH0, ui.view), (uint32_t)seq.run << 24 | (uint32_t)seq.arm << 16 | (uint32_t)seq.counting << 8 | (uint32_t)seq.live);
     roll_make();
+    lane_make();
     for (i = 0; i < OX_SEQ_N; i++) key = hsh(key, sqs.v[i]);
-    key = hsh(hsh(key, roll_ver), (uint32_t)(uint8_t)seq.s.t[0].xpose);
+    key = hsh(hsh(hsh(key, roll_ver), lane_ver), (uint32_t)(uint8_t)seq.s.t[0].xpose);
     if (seq.live) key = hsh(key, ui.view == V_CLICK ? seq.s.ticks / MV_SEQ_PPQN : (uint32_t)seq.s.t[0].tick * PW / (roll_len ? roll_len : 1u));
     head();
     band_panel(key, ui.fresh ? 0u : 60u, ui.view == V_SEQ ? p_seq : p_click);
@@ -356,10 +357,11 @@ static void list_cell(uint32_t c, const char *label, const char *val, int on)
     text(x, 3, 58, &FONT_XS, label, T.dim, 1);
     text(x, 18, 58, text_w(&FONT_B, val) <= 56 ? &FONT_B : &FONT_XS, val, !on ? T.dim : hot(c) ? T.accent : T.text, 1);
 }
+static int32_t br_top;                      /* the list's first row on the screen */
 static void v_bank(int over)
 {
     static uint32_t k_bar, k_strip;
-    const int32_t half = over ? 4 : 3, h = 22 * (2 * half + 1), at = ui.br_pos < 0 ? 0 : ui.br_pos;
+    const int32_t rows = over ? 9 : 7, h = 22 * rows, at = ui.br_pos < 0 ? 0 : ui.br_pos;
     const int user = set.br_src >= SRC_USER;
     char s[32], name[OX_NAME_LEN + 1];
     uint32_t b = set.bank, sl = set.slot, key;
@@ -367,10 +369,11 @@ static void v_bank(int over)
     if (user) num(put(s, "USER "), set.br_src - (uint32_t)SRC_USER + 1u);
     else put(s, set.br_src == SRC_FAVS ? "FAVOURITES" : set.br_cat ? cat_name() : "All patches");
     band_head("LIST", T.theme, s, 0, 0, voice_bits(), OX_VOICES);
-    for (r = -half; r <= half; r++) {
-        uint32_t *const kr = &k_row[r + half];
-        const int in = br_at(at + r, &b, &sl), full = in && ox_prog_name(&prog, b, sl, name) == 0;
-        const int cur = r == 0 && ui.br_pos >= 0, playing = in && b == set.bank && sl == set.slot, st = in && starred(b, sl);
+    br_top = clamp(at - rows / 2, 0, (int32_t)br_n > rows ? (int32_t)br_n - rows : 0);    /* the cursor in the middle, but at the ends */
+    for (r = 0; r < rows; r++) {
+        uint32_t *const kr = &k_row[r];
+        const int in = br_at(br_top + r, &b, &sl), full = in && ox_prog_name(&prog, b, sl, name) == 0;
+        const int cur = br_top + r == ui.br_pos, playing = in && b == set.bank && sl == set.slot, st = in && starred(b, sl);
         key = hsh(hsh(hsh(hstr(HASH0, full ? name : ""), b << 8 | sl), (uint32_t)in << 4 | (uint32_t)full << 3 | (uint32_t)cur << 2 | (uint32_t)playing << 1 | (uint32_t)st), br_n);
         if (key == *kr) continue;
         *kr = key;
@@ -384,8 +387,8 @@ static void v_bank(int over)
             if (full) text(x, 3, (st ? 208 : 224) - x, &FONT_B, name, T.text, 0);
             else text(x, 4, 150, &FONT_XS, cur ? "empty: the Init patch" : "empty", cur ? T.dim : T.line, 0);
             if (st) star(219, 11, T.accent);
-        } else if (!r) text(117, 4, 220, &FONT_XS, "No favourites yet: STAR a patch", T.dim, 1);
-        cv_blit(0, 25u + (uint32_t)(r + half) * 22u);
+        } else if (!br_n && r == rows / 2) text(117, 4, 220, &FONT_XS, "No favourites yet: STAR a patch", T.dim, 1);
+        cv_blit(0, 25u + (uint32_t)r * 22u);
     }
     r = br_n > 1u ? at * (h - 26) / ((int32_t)br_n - 1) : 0;
     if (ui.fresh || k_bar != (uint32_t)r) {

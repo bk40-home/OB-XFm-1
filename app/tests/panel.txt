@@ -1,0 +1,72 @@
+# The first screen; the lights of OCT and PLAY; a list from its top row (sh tests/run_tests.sh)
+splashshot splash.png
+expect splash_lit.0.239 >0
+wait 300
+expect splash 1
+shot splash_held.png
+wait 1500
+expect splash 0
+shot splash_gone.png
+# touched: it goes at once
+reboot
+wait 200
+expect splash 1
+tap SEL
+wait 50
+expect splash 0
+tap HOME
+wait 50
+# OCT: the way it is moved is lit; back in the middle neither is
+expect octled 0
+tap OCT-
+wait 50
+expect octled -1
+expect octave -1
+tap OCT+
+wait 50
+expect octled 0
+tap OCT+
+wait 50
+expect octled 1
+tap OCT-
+wait 50
+expect octled 0
+# PLAY: red while it records (the count-in too), green while it plays, off when stopped
+expect playled 0
+tap REC
+wait 300
+expect seqcount >0
+expect playled 2
+wait 1950
+expect seqrun 1
+expect playled 2
+tap REC
+wait 50
+expect seqarm 0
+wait 400
+expect playled 1
+tap PLAY
+wait 100
+expect playled 0
+# the list: ALL at patch 1 starts on the first row, and so does a category just chosen; in the middle of it the cursor is in the middle
+tap HOME
+wait 50
+expect view 35
+expect listtop 0
+shot list_all.png
+spin K2 9
+wait 50
+expect category 9
+expect listtop 0
+shot list_cat.png
+turn PRESET 1
+wait 50
+expect listtop 0
+turn PRESET 9
+wait 50
+expect listtop 6
+shot list_mid.png
+turn PRESET -10
+wait 50
+expect listtop 57
+shot list_end.png

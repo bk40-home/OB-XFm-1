@@ -9,6 +9,7 @@
  *   ox_seq_arm(&q, on)         recording, on top of what is there
  *   q.clear = 1                the track emptied
  *   q.s.t[0]                   the track, to look at (.ver says that it changed); .root may be written
+ *   q.mo                       the knobs turned meanwhile (ox_motion.h), emptied with it
  * The render, in this order:
  *   ox_seq_ext(&q, on)         a MIDI START (on) or STOP        ox_seq_pulse(&q)    a MIDI clock
  *   ox_seq_key(&q, note, vel)  a key, up or down (vel 0): recorded, or, 1, it was TRANSPOSE's: it does not sound
@@ -19,6 +20,7 @@
 #include <stdint.h>
 #include "mv_click.h"
 #include "mv_seq.h"
+#include "ox_motion.h"
 
 #define OX_SEQ_PIECE 64u                    /* 1.5 ms */
 #define OX_SEQ_EVS 160u
@@ -37,6 +39,7 @@ typedef struct {
     uint32_t nearly;
     volatile uint8_t sq[MV_SQ_N];           /* mv_seq's settings */
     mv_seq_t s;
+    ox_motion_t mo;
     mv_click_t click;
     ox_seq_ev_t ev[OX_SEQ_EVS];
 } ox_seq_t;

@@ -5,6 +5,7 @@ static const uint8_t SECTION_BTN[OX_NSECTIONS] = {B_LFO, B_EDIT, B_ENV, B_SEL, B
 static struct {
     uint32_t keys, btn;
     int32_t octave;
+    uint32_t lit;                           /* the buttons' lights, LED_PLAY_GREEN too */
     uint8_t note[NKEYS];                    /* what each held key plays (the octave may move meanwhile) */
 } in;
 
@@ -57,12 +58,13 @@ static int32_t step(int32_t v, int32_t e, int32_t lo, int32_t hi) { return clamp
 static void knob(uint32_t k, int32_t e, int fine)
 {
     const uint32_t id = ui.view == V_KNOBS ? OX_NONE : knob_id(k), rest = k == ui.col && ui.col_t ? since(ui.col_t) : 1000u;
+    const uint16_t was = id != OX_NONE ? patch.q[id] : 0u;
     char v[OX_TEXT + 4];
     ui.col = k;
     ui.col_t = plat_ms() | 1u;
     if (id != OX_NONE) {                    /* a parameter: a page's, or HOME's */
         if (!fine && ox_param[id].steps == 4000u) e *= rest < 35u ? 3 : rest < 70u ? 2 : 1;    /* (turned fast: further) */
-        if (ox_turn(&patch, id, e, fine)) edit();
+        if (ox_turn(&patch, id, e, fine)) turned(id, was);
         ox_text(v, &patch, id);
         say_knob(ox_name[id], v);
         return;
@@ -179,5 +181,7 @@ static void input(void)
         else knob(ui.view == V_SAVE ? 3u : ui.view == V_CPU ? 0u : ui.col, e, 1);
     }
     lit = s == OX_S_ARP ? 0u : s < OX_NSECTIONS ? 1u << SECTION_BTN[s] : 1u << (ui.view == V_SAVE ? B_SAVE : B_HOME);
-    plat_lights((in.btn & used) | lit | sq_lights() | (uint32_t)ars.v[MV_ARP_ON] << B_ARP, in.keys, used & ((1u << NB) - 1u), 0, 2);
+    if (in.octave) lit |= 1u << (in.octave < 0 ? B_OCTDN : B_OCTUP);      /* the octave is moved: that way */
+    in.lit = (in.btn & used) | lit | sq_lights() | (uint32_t)ars.v[MV_ARP_ON] << B_ARP;
+    plat_lights(in.lit, in.keys, used & ((1u << NB) - 1u), 0, 2);
 }

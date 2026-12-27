@@ -1,0 +1,81 @@
+# The sequencer's knobs: recorded, played back, taken over by a hand, put back at STOP; the mod wheel too (sh tests/run_tests.sh)
+wait 2000
+wav motion.wav
+tap SEL
+wait 50
+# (KNOB 1 is CUTOFF) a take of two bars: a note, then the knob down in bar 2
+spin K1 -200
+wait 100
+spin K1 60
+wait 100
+expect edited 1
+expect cutoff 2400
+tap REC
+wait 2100
+expect seqrun 1
+key 0 down 100
+wait 1800
+key 0 up
+wait 300
+spin K1 -10
+wait 60
+spin K1 -10
+wait 60
+spin K1 -10
+wait 60
+expect cutoff 400
+midi B0 01 40
+wait 60
+expect wheel 64
+expect seqevents 2
+expect seqmoves >4
+tap REC
+wait 50
+expect seqarm 0
+tap SEQ
+wait 100
+shot motion_seq.png
+tap SEL
+# round again: bar 1 as it was, then the knob moves by itself
+wait 1900
+expect cutoff 2400
+expect wheel 0
+wait 2000
+expect cutoff 400
+expect wheel 64
+# a hand on it: it stays there until the loop goes round
+spin K1 40
+wait 100
+expect cutoff 2000
+wait 3000
+expect cutoff 2400
+wait 1500
+# STOP: the patch's own again, as the hand left it; the wheel the player's
+tap PLAY
+wait 200
+expect seqrun 0
+expect cutoff 2000
+expect wheel 64
+# another patch meanwhile: its own values, moved by the same track
+tap PLAY
+wait 2600
+turn PRESET 1
+wait 100
+expect edited 0
+wait 3700
+expect cutoff 400
+expect edited 0
+# cleared: nothing moves any more
+press REC
+wait 1200
+release REC
+wait 50
+tap REC
+wait 100
+expect seqmoves 0
+expect seqevents 0
+tap PLAY
+wait 2500
+expect seqrun 0
+expect voices 0
+wavstop

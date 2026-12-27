@@ -63,6 +63,58 @@ static void sq_turn(uint32_t k, int32_t e, int32_t fast)
     say_knob(SQ_LABEL[id], v);
 }
 
+/* ---- the knobs it plays (seq/ox_motion): they move the patch in hand, so the pages and the web panel show them. What the patch had
+ * is kept, and is back when it stops, before a SAVE, and before another patch: nothing of it is an edit */
+static struct { uint16_t was[OX_NPARAM]; uint8_t have[OX_NPARAM], any; } mob;
+static void mo_keep(uint32_t id, uint16_t was)
+{
+    if (mob.have[id]) return;
+    mob.was[id] = was;
+    mob.have[id] = mob.any = 1;
+}
+static void mo_rest(void)
+{
+    uint32_t i;
+    if (!mob.any) return;
+    for (i = 0; i < OX_NPARAM; i++) if (mob.have[i]) { patch.q[i] = mob.was[i]; mob.have[i] = 0; }
+    mob.any = 0;
+    patch_send();
+}
+static void turned(uint32_t id, uint16_t was)       /* a parameter, by hand: the panel's knob or the web panel's */
+{
+    if (seq.live && seq.armed) {            /* recorded */
+        mo_keep(id, was);
+        ox_motion_turn(&seq.mo, id, was, patch.q[id]);
+        seq.mo.moved[id] = 0;
+        patch_send();
+        return;
+    }
+    if (seq.live) { seq.mo.mute[id] = 1; seq.mo.moved[id] = 0; }     /* it only plays: the hand has it until bar 1 */
+    if (mob.have[id]) mob.was[id] = patch.q[id];
+    edit();
+}
+static void mo_service(void)
+{
+    const int off = !seq.live || seq.clear || ui.test;
+    uint32_t i, sent = 0;
+    if (seq.mo.any_out) {
+        seq.mo.any_out = 0;
+        for (i = 0; i < OX_NPARAM; i++) {
+            uint16_t v;
+            if (!seq.mo.moved[i]) continue;
+            seq.mo.moved[i] = 0;
+            v = seq.mo.now[i];
+            if (off || patch.q[i] == v) continue;
+            mo_keep(i, patch.q[i]);
+            patch.q[i] = v;
+            sent = 1;
+        }
+    }
+    if (sent) patch_send();
+    if (!seq.live) mo_rest();
+}
+static int sq_empty(void) { return !seq.s.t[0].n && !seq.mo.n; }
+
 /* ---- PLAY starts and stops. REC, let go within a second: recording on (from stopped: it starts) or off; held: CLEAR, once REC says yes */
 static struct { uint32_t down, ask; } sqb;
 static void sq_buttons(uint32_t down, uint32_t up)
@@ -72,15 +124,15 @@ static void sq_buttons(uint32_t down, uint32_t up)
     if (down >> B_PLAY & 1u) {
         test_set(0);
         ox_seq_play(&seq, !seq.run);
-        app_say(seq.run ? seq.s.t[0].n ? "PLAY" : "PLAY: NOTHING RECORDED" : "STOP", 0);
+        app_say(seq.run ? !sq_empty() ? "PLAY" : "PLAY: NOTHING RECORDED" : "STOP", 0);
     }
     if (down & rec) {
-        if (sqb.ask) { seq.clear = 1; sqb.ask = sqb.down = 0; app_say("TRACK CLEARED", 0); }
+        if (sqb.ask) { seq.clear = 1; mo_rest(); sqb.ask = sqb.down = 0; app_say("TRACK CLEARED", 0); }
         else sqb.down = now | 1u;
     }
     if (sqb.down && since(sqb.down) >= 1000u) {
         sqb.down = 0;
-        if (!seq.s.t[0].n) app_say("THE TRACK IS EMPTY", 0);
+        if (sq_empty()) app_say("THE TRACK IS EMPTY", 0);
         else { sqb.ask = now | 1u; app_say("CLEAR THE TRACK? REC: YES", 0); }
     }
     if (up & rec && sqb.down) {
@@ -91,10 +143,10 @@ static void sq_buttons(uint32_t down, uint32_t up)
         if (seq.arm && !seq.run) { ox_seq_arm(&seq, 1); seq.ext = 0; seq.run = 1; }
     }
 }
-static uint32_t sq_lights(void)             /* PLAY dark for the first eighth of each beat; REC with it */
+static uint32_t sq_lights(void)             /* PLAY green, red while it records; dark for the first eighth of each beat, REC with it */
 {
     const int dark = seq.live ? seq.s.ticks % MV_SEQ_PPQN < MV_SEQ_PPQN / 8u : seq.counting && seq.count_at < seq.s.beat / 8u;
-    return dark ? 0u : (seq.run ? 1u << B_PLAY : 0u) | (seq.arm ? 1u << B_REC : 0u);
+    return dark ? 0u : (!seq.run ? 0u : seq.arm ? 1u << B_PLAY : LED_PLAY_GREEN) | (seq.arm ? 1u << B_REC : 0u);
 }
 
 /* ---- the pictures */
@@ -130,9 +182,20 @@ static void roll_make(void)
         if (note > roll_hi) roll_hi = (uint8_t)note;
     }
 }
+static uint8_t lane[PW];                    /* 1: a knob moves there */
+static uint32_t lane_ver = ~0u, lane_len;
+static void lane_make(void)
+{
+    const uint32_t len = MV_SEQ_BAR * sqs.v[OX_SEQ_LENGTH], ver = seq.mo.ver, n = seq.mo.n;
+    uint32_t i;
+    if (ver == lane_ver && len == lane_len) return;
+    lane_ver = ver; lane_len = len;         /* (written to meanwhile: ver is another, and the next pass does it again) */
+    for (i = 0; i < PW; i++) lane[i] = 0;
+    for (i = 0; i < n; i++) if (seq.mo.pt[i].tick < len) lane[(uint32_t)seq.mo.pt[i].tick * PW / len] = 1;
+}
 static void p_seq(void)
 {
-    const uint32_t bars = sqs.v[OX_SEQ_LENGTH], step = !roll_n ? bars : bars > 16u ? 4u : bars > 8u ? 2u : 1u;
+    const uint32_t bars = sqs.v[OX_SEQ_LENGTH], step = !roll_n && sq_empty() ? bars : bars > 16u ? 4u : bars > 8u ? 2u : 1u;
     const int32_t top = PY0 + 14, h = PY1 - top, x = seq.s.t[0].xpose;
     uint32_t i;
     int32_t cx = PX0 + PW;
@@ -144,10 +207,11 @@ static void p_seq(void)
             fill(PX0 + roll[i].x, PY1 - 1 - (roll[i].note - lo + 1) * (h - 2) / span, roll[i].w > 3u ? roll[i].w - 1 : roll[i].w, nh, T.theme);
         p = put(note_name(s, roll_lo), " - "); note_name(p, roll_hi);
         text(PX0, PY0 - 4, 90, &FONT_XS, s, T.dim, 0);
-    } else text(PX0 + PW / 2, top + h / 2 - 8, 200, &FONT_XS, seq.arm ? "PLAY SOMETHING" : "EMPTY: PRESS REC, THEN PLAY THE KEYS", T.dim, 1);
+    } else if (sq_empty()) text(PX0 + PW / 2, top + h / 2 - 8, 200, &FONT_XS, seq.arm ? "PLAY SOMETHING" : "EMPTY: PRESS REC, THEN PLAY THE KEYS", T.dim, 1);
+    for (i = 0; i < PW; i++) if (lane[i]) fill(PX0 + (int32_t)i, PY1 + 1, 1, 3, T.accent);
     if (seq.live) fill(PX0 + (int32_t)((uint32_t)seq.s.t[0].tick * PW / (roll_len ? roll_len : 1u)), top, 2, h, seq.armed ? T.warn : T.accent);
     if (seq.counting) cx = chip(cx, PY0 - 4, "COUNT", T.warn) - 4;
-    else if (seq.arm) cx = chip(cx, PY0 - 4, seq.s.t[0].n + 2u > MV_SEQ_NEV ? "FULL" : "REC", T.warn) - 4;
+    else if (seq.arm) cx = chip(cx, PY0 - 4, seq.s.t[0].n + 2u > MV_SEQ_NEV || seq.mo.n >= OX_MO_N ? "FULL" : "REC", T.warn) - 4;
     else if (seq.run) cx = chip(cx, PY0 - 4, seq.ext ? "PLAY, MIDI" : "PLAY", T.accent) - 4;
     if (x) { s[0] = x < 0 ? '-' : '+'; num(s + 1, (uint32_t)(x < 0 ? -x : x)); chip(cx, PY0 - 4, s, T.theme); }
 }

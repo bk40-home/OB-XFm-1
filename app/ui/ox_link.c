@@ -38,12 +38,13 @@ static void link_now(uint16_t *v)
 }
 static uint32_t link_set(uint32_t id, uint32_t v)       /* LIB_* */
 {
+    uint16_t was;
     if (id < LINK_HOME) {
         if (ox_place(id) < 0 || v > ox_param[id].steps) return LIB_REFUSED;
         test_set(0);
-        if (patch.q[id] == v) return LIB_DONE;
+        if ((was = patch.q[id]) == v) return LIB_DONE;
         patch.q[id] = (uint16_t)v;
-        edit();
+        turned(id, was);
     } else if (id < LINK_TEMPO) {
         if (v != OX_HOME_NONE && (v >= OX_NPARAM || ox_place(v) < 0)) return LIB_REFUSED;
         patch.home[id - LINK_HOME] = (uint8_t)v;

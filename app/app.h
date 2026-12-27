@@ -5,7 +5,10 @@
 #include "plat.h"
 
 #define APP_NAME "OB-X FM-1"
+#define APP_TAGLINE "OB-Xf for the M-VAVE FM-1"     /* (fm1.toml's) */
 #define APP_SPLASH_RGB RGB(64, 150, 255)
+#define APP_SPLASH                       /* the first screen (ui/ox_splash.c) */
+void app_splash(void);
 #define APP_TOUCH                        /* velocity from the keys (lib/touch.h) */
 #define APP_BLOCK 256u                  /* frames per audio block: 5.8 ms at 44.1 kHz */
 

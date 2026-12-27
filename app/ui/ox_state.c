@@ -156,10 +156,12 @@ static char *place(char *b, uint32_t bank, uint32_t slot) { b = bank_short(b, ba
 
 /* ---- the program */
 static void test_set(uint32_t t);
+static void mo_rest(void);                  /* (ox_sequencer.c: the patch as it is without the sequencer's knobs) */
 static void load(uint32_t bank, uint32_t slot)
 {
     char t[8];
     test_set(0);
+    mo_rest();
     ox_prog_get(&prog, bank, slot, &patch);
     set.bank = (uint8_t)bank;
     set.slot = (uint8_t)slot;
@@ -243,6 +245,7 @@ typedef struct { ox_patch_t p; uint8_t bank, slot, edited; } br_sound_t;
 static br_sound_t br_other PLAT_POOL;
 static void br_hear(br_sound_t *to)
 {
+    mo_rest();
     to->p = patch; to->bank = set.bank; to->slot = set.slot; to->edited = ui.edited;
 }
 static void br_keep(void)                   /* before a step loads */
@@ -295,6 +298,7 @@ static int save_write(void)
     const uint8_t flags = patch.flags;
     uint32_t i, n = OX_NAME_LEN;
     int rc;
+    mo_rest();
     while (n && ui.sv_name[n - 1u] == ' ') n--;
     for (i = 0; i <= OX_NAME_LEN; i++) { was[i] = patch.name[i]; patch.name[i] = i < n ? ui.sv_name[i] : 0; }
     if (!n) put(patch.name, "Untitled");
@@ -350,7 +354,7 @@ static void test_set(uint32_t t)
     static ox_patch_t p PLAT_POOL;
     uint32_t i;
     if (t == ui.test) return;
-    if (t) { ox_seq_play(&seq, 0); arp_off(); }
+    if (t) { ox_seq_play(&seq, 0); arp_off(); mo_rest(); }
     send(NOTES_END, 0, 0);
     ui.test = (uint8_t)t;
     peak_reset();

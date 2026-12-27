@@ -14,6 +14,7 @@ void ox_seq_init(ox_seq_t *q)
     q->run = q->arm = q->clear = q->restart = q->live = q->counting = q->ext = q->armed = q->lost = 0;
     q->pulse = q->count_at = q->at = q->n = q->nearly = 0;
     mv_seq_init(&q->s);
+    ox_motion_init(&q->mo);
     mv_click_init(&q->click, 44100u);
 }
 
@@ -64,9 +65,11 @@ int ox_seq_key(ox_seq_t *q, uint32_t note, uint32_t vel)
     return 1;
 }
 
+static uint32_t last_tick(const mv_seq_track_t *t) { return (t->tick ? t->tick : t->len ? t->len : 1u) - 1u; }     /* the one played last */
 static void piece(ox_seq_t *q, uint32_t beat, uint32_t n)
 {
     const uint32_t level = q->set[OX_SEQ_LEVEL];
+    const mv_seq_track_t *const t = &q->s.t[TRACK];
     uint32_t run = q->run, arm, t0, i;
     /* the count-in: a bar of clicks before a recording that starts from stopped, by hand */
     if (!run) q->counting = 0;
@@ -85,18 +88,21 @@ static void piece(ox_seq_t *q, uint32_t beat, uint32_t n)
     if (q->counting) run = 0;
     arm = run && q->arm;
     if (run != q->live || (run && q->restart)) {
+        if (q->armed) ox_motion_end(&q->mo, last_tick(t));
         if (q->live) mv_seq_stop(&q->s, q->sq, emit, q);
         if (run) mv_seq_start(&q->s);
         q->live = (uint8_t)run;
         q->restart = q->armed = 0;
     }
-    if (q->clear) { mv_seq_clear(&q->s, TRACK, MV_SQC_ALL, emit, q); q->clear = 0; }
-    if (q->armed && !arm) mv_seq_disarm(&q->s, TRACK);
+    if (q->clear) { mv_seq_clear(&q->s, TRACK, MV_SQC_ALL, emit, q); ox_motion_clear(&q->mo); q->clear = 0; }
+    if (q->armed && !arm) { mv_seq_disarm(&q->s, TRACK); ox_motion_end(&q->mo, last_tick(t)); }
+    ox_motion_take(&q->mo, t->tick, (int)arm);
     q->armed = (uint8_t)arm;
     /* after a MIDI START: beat 1 is its first clock, and no tick runs past a clock that has not come */
     t0 = q->s.ticks;
     if (run && !(q->ext && !q->pulse))
         mv_seq_tick(&q->s, q->sq, n, beat, q->ext ? (q->pulse - 1u) * 4u : ~0u, emit, q);
+    if (run && t->len) for (i = q->s.ticks - t0; i; i--) ox_motion_step(&q->mo, ((uint32_t)t->tick + t->len - i) % t->len);
     if (arm) for (i = 0; i < q->nearly; i++) mv_seq_key(&q->s, q->sq, TRACK, q->early[i].note, q->early[i].vel);
     if (run) q->nearly = 0;
     if (run && (q->set[OX_SEQ_CLICK] == MV_CKM_ON || (q->set[OX_SEQ_CLICK] == MV_CKM_REC && arm))) {

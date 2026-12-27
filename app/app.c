@@ -7,6 +7,7 @@
  *   ui/ox_graph.c   the pages' pictures     ui/ox_screens.c  the views drawn
  *   ui/ox_effects.c the effects' pages
  *   ui/ox_sequencer.c  the sequencer's pages, PLAY, REC
+ *   ui/ox_splash.c     the first screen
  *   ui/ox_arpeggio.c   the arpeggiator's pages and button
  *   ui/ox_library.c the library page's transfers  ui/ox_input.c  keys, buttons, knobs
  *   ui/ox_link.c    the live link with the web panel      ui/ox_remote.c   the CPU's figures by USB
@@ -112,6 +113,35 @@ static uint32_t ticks(void) { return plat_ms() * 24000u; }
 static uint32_t landed(void) { return plat_midi_in_t24(); }
 static uint32_t ticks(void) { return plat_ticks24(); }
 #endif
+/* the pedals and wheels, MIDI's: heard at once and, as the panel's knobs are, recorded; the sequencer plays them back from here */
+enum { CTL_WHEEL = OX_NPARAM, CTL_BEND, CTL_PEDAL, CTL_END };
+_Static_assert(CTL_END <= OX_MO_IDS, "the motion's ids");
+static uint16_t ctl_hand[3] = {0, 8192u, 0};    /* as the player has them */
+static uint8_t ctl_played;                      /* the sequencer moved one: back to the player's when it stops */
+static void ctl(uint32_t id, uint32_t v)
+{
+    const int32_t b = (int32_t)v - 8192;
+    if (id == CTL_WHEEL) ox_synth_wheel(&synth, (float)v * (1.0f / 127.0f));
+    else if (id == CTL_BEND) ox_synth_bend(&synth, (float)b * (b > 0 ? 1.0f / 8191.0f : 1.0f / 8192.0f));
+    else ox_synth_pedal(&synth, v != 0u);
+}
+static void ctl_in(uint32_t id, uint32_t v)
+{
+    uint16_t *const h = &ctl_hand[id - CTL_WHEEL];
+    if (seq.live && seq.armed) ox_motion_turn(&seq.mo, id, *h, v);
+    else if (seq.live) seq.mo.mute[id] = 1;
+    *h = (uint16_t)v;
+    ctl(id, v);
+}
+static void ctl_play(int back)                  /* what the sequencer has for them now; back: it stopped, or was cleared */
+{
+    uint32_t id;
+    for (id = CTL_WHEEL; id < CTL_END; id++) {
+        if (seq.mo.moved[id]) { seq.mo.moved[id] = 0; ctl(id, seq.mo.now[id]); ctl_played = 1; }
+        if (back && ctl_played) ctl(id, ctl_hand[id - CTL_WHEEL]);
+    }
+    if (back) ctl_played = 0;
+}
 static void midi_in(void)
 {
     static uint8_t bank;                    /* CC 0: 0 .. 4 the factory's, 5 .. 12 the user's */
@@ -126,13 +156,11 @@ static void midi_in(void)
         if (st == 0x90u && d2) { key(d1, d2); last_vel = d2; }
         else if (st == 0x80u || st == 0x90u) key(d1, 0);
         else if (st == 0xC0u) midi_pc = 1u << 31 | (uint32_t)bank << 8 | d1;
-        else if (st == 0xE0u) {
-            const int32_t b = (int32_t)(d2 << 7 | d1) - 8192;
-            ox_synth_bend(&synth, (float)b * (b > 0 ? 1.0f / 8191.0f : 1.0f / 8192.0f));
-        } else if (st != 0xB0u) continue;
+        else if (st == 0xE0u) ctl_in(CTL_BEND, d2 << 7 | d1);
+        else if (st != 0xB0u) continue;
         else if (d1 == 0u) bank = (uint8_t)d2;
-        else if (d1 == 1u) ox_synth_wheel(&synth, (float)d2 * (1.0f / 127.0f));
-        else if (d1 == 64u) ox_synth_pedal(&synth, d2 >= 64u);
+        else if (d1 == 1u) ctl_in(CTL_WHEEL, d2);
+        else if (d1 == 64u) ctl_in(CTL_PEDAL, d2 >= 64u);
         else if (d1 == 120u) app_panic();
         else if (d1 == 123u) keys_end();
     }
@@ -234,6 +262,7 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
     float *mix = half[0];
     const uint32_t of = two_cores ? 2u : 1u;
     uint32_t i, beat, t0, ks = 0, ka = 0, seqs, arps, voices = 0;
+    int emptied;
     block_t0 = plat_ticks24();
     if (ox_arp_switch(&arp)) ox_synth_release(&synth);
     play(arp.ev, arp.n, &ka, 0, n);
@@ -242,7 +271,9 @@ void app_render(int32_t *lr, uint32_t n, uint32_t master_q12)
     tempo_in();
     beat = (uint32_t)(44100.0f * 60.0f / bpm_now + 0.5f);
     t0 = seq.live ? seq.s.ticks : 0u;
+    emptied = seq.clear;
     seqs = ox_seq_ahead(&seq, beat, n);
+    ctl_play(!seq.live || emptied);
     if (seq.lost) ox_synth_release(&synth);
     if (seq.live && seq.s.ticks && (!t0 || seq.s.ticks < t0)) ox_arp_restart(&arp);     /* (the sequencer's bar 1: the arpeggio's too) */
     arps = ox_arp_ahead(&arp, beat, n);
@@ -290,6 +321,7 @@ static int hot_in(uint32_t a, uint32_t b);
 #include "ui/ox_arpeggio.c"
 #include "ui/ox_screens.c"
 #include "ui/ox_input.c"
+#include "ui/ox_splash.c"
 #include "ui/ox_library.c"
 #include "ui/ox_link.c"
 #include "ui/ox_remote.c"
@@ -303,6 +335,7 @@ void app_init(void)
     ox_arp_init(&arp);
     ox_clock_init(&midi_clock, 24000000u);
     ox_prog_init(&prog, &PROG_IO);
+    splash_boot = 1;
     set_load();
     fx_load();
     sq_load();
@@ -320,10 +353,11 @@ void app_ui_init(void)
 {
     touch_on(1);
     touch_curve(set.vel_curve);
+    splash_hold();
     theme_set(set.theme);
     ui.fresh = 1;
 }
-void app_input_only(void) { input(); }
+void app_input_only(void) { input(); mo_service(); }
 void app_frame(void)
 {
     static uint32_t t, n;
@@ -331,6 +365,7 @@ void app_frame(void)
     n++;
     if (now - t >= 1000u) { loops = n * 1000u / (now - t); n = 0; t = now; }
     input();
+    mo_service();
     if (ann_on() && ann_where()) view_say();
     ann_tick(now);
     set_service(now);
@@ -339,7 +374,7 @@ void app_frame(void)
     ar_service(now);
     lib_service();
     link_service(now);
-    draw();
+    if (!splash_on()) draw();
 }
 
 #ifdef PLAT_HOST
@@ -376,6 +411,12 @@ int app_expect(const char *what, int *got)
     else if (!strcmp(what, "seqarm")) *got = seq.arm;
     else if (!strcmp(what, "seqcount")) *got = seq.counting;
     else if (!strcmp(what, "seqevents")) *got = seq.s.t[0].n;
+    else if (!strcmp(what, "seqmoves")) *got = seq.mo.n;
+    else if (!strcmp(what, "splash")) *got = splash_on();
+    else if (!strcmp(what, "playled")) *got = in.lit >> B_PLAY & 1u ? 2 : in.lit & LED_PLAY_GREEN ? 1 : 0;      /* 1 green, 2 red */
+    else if (!strcmp(what, "octled")) *got = (int)(in.lit >> B_OCTUP & 1u) - (int)(in.lit >> B_OCTDN & 1u);
+    else if (!strcmp(what, "listtop")) *got = (int)br_top;
+    else if (!strcmp(what, "wheel")) *got = (int)(synth.wheel_to * 127.0f + 0.5f);
     else if (!strcmp(what, "seqtick")) *got = (int)seq.s.ticks;
     else if (!strcmp(what, "seqshift")) *got = seq.s.t[0].xpose;
     else if (!strcmp(what, "seqroot")) *got = seq.s.t[0].root;
