@@ -13,7 +13,7 @@ you install.
 - [Install](install/) it from Chrome or Edge, with the FM-1 connected by USB.
 - [Play it in the browser](panel/): OB-Xf's panel, running the same code as the FM-1. Linked to an FM-1, it edits the real one.
 - [Patch library](library.html): open OB-Xf's and OB-Xd's patch files, fill your eight banks, send them and read them back.
-- [How to play it](https://github.com/bk40-home/OB-XFm-1#playing-it): every button and page.
+- [How to play it](https://github.com/bk40-home/OB-XFm-1/blob/main/docs/PLAYING.md): every button and page.
 - [Download {{PKG}}](firmware/{{PKG}}) to use the command-line installer: `python3 base/tools/fm1_install.py {{PKG}}`.
 
 ## What is in it
