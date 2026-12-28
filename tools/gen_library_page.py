@@ -19,6 +19,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "tools/patch"))
 import gen_patches      # noqa: E402
+import gen_starters     # noqa: E402
 import ox_params as P   # noqa: E402
 
 KIT = Path(os.environ.get("FM1_KIT") or ROOT.parent / "fm1-kit")
@@ -36,9 +37,11 @@ def data():
         assert all(P.unpack(rec)[1] == r[2] for r, rec in mine)
         banks.append({"name": f"F{b + 1} {name}", "recs": base64.b64encode(b"".join(rec for _, rec in mine)).decode(),
                       "m": [[r[3], r[4], r[5]] for r, _ in mine]})        # category, author, licence
+    st = gen_starters.load()
+    starters = {"name": "U1 as it comes", "recs": base64.b64encode(b"".join(x[3] for x in st)).decode(), "m": [["", x[0], ""] for x in st]}
     return {"params": [[i, rule, n, d, P.FLOOR_K.get(i, 0)] for i, rule, n, d in P.PARAMS],
             "rec": {"size": P.REC_SIZE, "used": P.REC_USED, "version": P.REC_VERSION, "name": P.NAME_LEN, "home": P.OFF_HOME, "params": P.OFF_PARAMS},
-            "factory": banks}
+            "factory": banks, "starters": starters}
 
 
 def main(argv):

@@ -401,12 +401,14 @@
       return {filter: {label: f[0], kind: f[1], order: f[2], freq: k01(p, "FilterCutoff"), res: k01(p, "FilterResonance")},
               env: {a: k01(p, "AmpEnvAttack"), d: k01(p, "AmpEnvDecay"), s: k01(p, "AmpEnvSustain"), r: k01(p, "AmpEnvRelease")}, facts};
     },
-    factory: () => D.factory.map(b => {
+    /* the factory's banks, then what U1 holds on a new FM-1 (tools/patch/starters.tsv): with who made each */
+    factory: () => [...D.factory, D.starters].map(b => {
       const all = unb64(b.recs), slots = new Array(128).fill(null);
       b.m.forEach(([category, author, license], s) => {
         const r = new Uint8Array(R.size);
         r.set(all.subarray(s * R.used, (s + 1) * R.used));
         slots[s] = copy(unpack(r), {m: {category, author, license, project: ""}});
+        if (b === D.starters && !author.startsWith("Kris Bishop")) slots[s].xd = 1;
       });
       return {name: b.name, slots};
     }),

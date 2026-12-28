@@ -1,0 +1,41 @@
+# What's new: once, on an FM-1 that is not new; the keys play, the first touch only closes it (sh tests/run_tests.sh)
+wait 1200
+expect news 0
+# banks of its own and no settings yet: as one that had an earlier version
+tap SAVE
+wait 50
+tap SAVE
+wait 100
+reboot
+wait 100
+expect news 1
+wait 2000
+expect news 1
+shot news.png
+key 5 down 90
+wait 100
+expect voices >0
+expect news 1
+key 5 up
+# a program change is heard too
+midi C0 07
+wait 50
+expect slot 7
+expect news 1
+# a knob: read, and nothing turned
+turn K1 5
+wait 50
+expect news 0
+expect edited 0
+expect view 0
+shot news_gone.png
+wait 1000
+turn K1 5
+wait 50
+expect edited 1
+# kept: not again
+wait 6000
+expect unsaved 0
+reboot
+wait 2000
+expect news 0

@@ -38,10 +38,16 @@ static int wr(uint32_t off, const uint8_t *s, uint32_t n)
     return 0;
 }
 static int mload(ox_prog_map_t *m) { if (!have) return -1; *m = saved; return 0; }
-static int msave(const ox_prog_map_t *m) { step(); saved = *m; have = 1; step(); return 0; }
+static int map_bad;
+static int msave(const ox_prog_map_t *m) { if (map_bad) return -1; step(); saved = *m; have = 1; step(); return 0; }
 static const ox_prog_io_t IO = {at, erase, wr, mload, msave};
 
 static uint8_t want[OX_USER_BANKS][OX_SLOTS][OX_REC_SIZE];
+static void as_new(void)                    /* no map: U1's starters, the rest empty */
+{
+    memset(want, 0, sizeof want);
+    memcpy(want[0], ox_starter_rec, sizeof ox_starter_rec);
+}
 static int matches(const ox_prog_t *g)      /* every user slot is what it should be */
 {
     for (uint32_t b = 0; b < OX_USER_BANKS; b++)
@@ -62,11 +68,12 @@ int main(void)
     static int t;
     srand(5);
     for (uint32_t i = 0; i < sizeof flash; i++) flash[i] = (uint8_t)rand();     /* another firmware's */
+    as_new();
     ox_prog_init(&g, &IO);
     CHECK(matches(&g));
-    CHECK(ox_prog_get(&g, OX_FACTORY_BANKS, 0, &p) == -1 && !strcmp(p.name, "Init"));
+    CHECK(ox_prog_get(&g, OX_FACTORY_BANKS + 1u, 0, &p) == -1 && !strcmp(p.name, "Init"));
     CHECK(ox_prog_save(&g, 0, 0, &p) == OX_PROG_RANGE && ox_prog_save(&g, OX_BANKS, 0, &p) == OX_PROG_RANGE);
-    CHECK(ox_prog_free(&g, &b, &s) == 0 && b == OX_FACTORY_BANKS && s == 0);
+    CHECK(ox_prog_free(&g, &b, &s) == 0 && b == OX_FACTORY_BANKS && s == OX_STARTER_N);
 
     for (t = 0; t < 700; t++) {
         const uint32_t ub = (uint32_t)rand() % OX_USER_BANKS, us = t % 3 ? (uint32_t)rand() % OX_SLOTS : (uint32_t)rand() % 4u;
@@ -95,7 +102,7 @@ int main(void)
 
     erases = 0;                             /* a new slot of a bank in use: no erase, so the sound plays on */
     have = 0;
-    memset(want, 0, sizeof want);
+    as_new();
     ox_prog_init(&g, &IO);
     ox_factory_get(&p, 3);
     CHECK(ox_prog_save(&g, OX_FACTORY_BANKS + 1u, 5, &p) == 0 && erases == 5);
@@ -116,10 +123,38 @@ int main(void)
     CHECK(ox_prog_end(&g) == 0 && !ox_prog_rec(&g, OX_FACTORY_BANKS + 2u, 0) && !ox_prog_rec(&g, OX_FACTORY_BANKS + 2u, 127));
     CHECK(ox_prog_put(&g, 0, 0, &p) == OX_PROG_RANGE && !ox_prog_is_open(&g));
 
-    b = 0; s = 0;                           /* the walk: the 620, the two user patches, round */
+    /* U1's starters: one emptied, one replaced; the others go along. All emptied: they do not come back */
+    CHECK(ox_prog_put(&g, OX_FACTORY_BANKS, 0, 0) == 0 && ox_prog_put(&g, OX_FACTORY_BANKS, 1, &p) == 0);
+    CHECK(!memcmp(ox_prog_rec(&g, OX_FACTORY_BANKS, 0), ox_starter_rec[0], OX_REC_SIZE) && ox_prog_end(&g) == 0);
+    ox_prog_init(&g, &IO);
+    CHECK(!ox_prog_rec(&g, OX_FACTORY_BANKS, 0) && !ox_prog_name(&g, OX_FACTORY_BANKS, 1, n) && !strcmp(n, p.name));
+    for (s = 2; s < OX_STARTER_N; s++) CHECK(!memcmp(ox_prog_rec(&g, OX_FACTORY_BANKS, s), ox_starter_rec[s], OX_REC_SIZE));
+    CHECK(!ox_prog_rec(&g, OX_FACTORY_BANKS, OX_STARTER_N));
+    for (s = 0; s < OX_SLOTS; s++) CHECK(ox_prog_put(&g, OX_FACTORY_BANKS, s, 0) == 0);
+    CHECK(ox_prog_end(&g) == 0);
+    ox_prog_init(&g, &IO);
+    for (s = 0; s < OX_SLOTS; s++) CHECK(!ox_prog_rec(&g, OX_FACTORY_BANKS, s));
+    saved.place[0] = 0xFF;                  /* as new again */
+    ox_prog_init(&g, &IO);
+
+    /* as new, by choice: U1 alone, then all; the map's save failing changes nothing */
+    CHECK(ox_prog_save(&g, OX_FACTORY_BANKS, 0, &p) == 0 && ox_prog_put(&g, OX_FACTORY_BANKS + 3u, 9, &p) == 0);
+    CHECK(ox_prog_renew(&g, 1u) == 0);
+    ox_prog_init(&g, &IO);
+    CHECK(!memcmp(ox_prog_rec(&g, OX_FACTORY_BANKS, 0), ox_starter_rec[0], OX_REC_SIZE) && ox_prog_rec(&g, OX_FACTORY_BANKS + 3u, 9) && ox_prog_rec(&g, OX_FACTORY_BANKS + 1u, 5));
+    { map_bad = 1; CHECK(ox_prog_renew(&g, 0xFFu) == OX_PROG_MAP && ox_prog_rec(&g, OX_FACTORY_BANKS + 3u, 9)); map_bad = 0;
+      CHECK(ox_prog_renew(&g, 0xFFu) == 0); as_new(); CHECK(matches(&g)); ox_prog_init(&g, &IO); CHECK(matches(&g));
+      CHECK(ox_prog_save(&g, OX_FACTORY_BANKS + 2u, 1, &p) == 0 && ox_prog_rec(&g, OX_FACTORY_BANKS + 2u, 1) && !ox_prog_rec(&g, OX_FACTORY_BANKS + 2u, 2));
+      memset(want, 0, sizeof want); have = 0; ox_prog_init(&g, &IO); }
+    ox_factory_get(&p, 3);
+    CHECK(ox_prog_save(&g, OX_FACTORY_BANKS + 1u, 5, &p) == 0 && ox_prog_save(&g, OX_FACTORY_BANKS + 1u, 6, &p) == 0);
+
+    b = 0; s = 0;                           /* the walk: the 620, U1's starters, the two user patches, round */
     ox_prog_next(&g, &b, &s, 619);
     CHECK(b == 4 && s == ox_prog_slots(4) - 1u);
     ox_prog_next(&g, &b, &s, 1);
+    CHECK(b == OX_FACTORY_BANKS && s == 0);
+    ox_prog_next(&g, &b, &s, OX_STARTER_N);
     CHECK(b == OX_FACTORY_BANKS + 1u && s == 5);
     ox_prog_next(&g, &b, &s, 2);
     CHECK(b == 0 && s == 0);
@@ -128,7 +163,7 @@ int main(void)
 
     /* batches at random (puts, emptied slots, the same slot twice, another bank, a save in between), the power cut in half:
      * every bank is what it was after some end, never a mixture */
-    memset(want, 0, sizeof want);
+    as_new();
     have = 0;
     ox_prog_init(&g, &IO);
     static long bcuts;

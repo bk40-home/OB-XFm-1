@@ -16,5 +16,5 @@
     "flash": ["856014", "B36014"],
     "features": ["bluetooth-midi", "usb-audio-in", "usb-audio-out", "second-core", "velocity", "pressure", "screen-reader"]
   },
-  "credits": "Built from OB-Xf (Surge Synth Team), after OB-Xd by Vadim Filatov, on fm1-base and felucca-bsp. Effects, sequencer and arpeggiator from JT-80x0; the arpeggiator after Skiff and Felucca, the plate reverb after hexefx (Piotr Zapart)."
+  "credits": "Built from OB-Xf (Surge Synth Team), after OB-Xd by Vadim Filatov, on fm1-base and felucca-bsp. Effects, sequencer and arpeggiator from JT-80x0; the arpeggiator after Skiff and Felucca, the plate reverb after hexefx (Piotr Zapart). Starter patches in U1 by ThePresent (ThP) and Ingo Weidner, and by Kris Bishop after J3PO, Kujashi, Luke's Soundhouse and Breeze."
 }

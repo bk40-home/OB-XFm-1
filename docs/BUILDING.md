@@ -18,7 +18,9 @@ through `build/cpu/ask.txt` (`tools/cpu.py` lists the few words it knows). Once:
 
 1. `.\flash.ps1`, menu T: every test, built, played.
 2. If the screens changed: `sh tools/site_pictures.sh`. If `run_tests.sh` says that `docs/words` lacks this build's words, copy them as it says.
-3. Commit, push, then push a tag `vX.Y` (`v1.0`; `v1.0-rc1` is a pre-release).
+3. Something players should be told? Add it at the end of `NEWS` in `app/ui/ox_news.c`: an FM-1 that is updated shows it once, a new one never.
+   Never take an entry out or change their order.
+4. Commit, push, then push a tag `vX.Y` (`v1.0`; `v1.0-rc1` is a pre-release).
 
 `.github/workflows/release.yml` builds that commit on GitHub, runs the tests, signs the packages (the Firmware Hub's "Built from source") and publishes
 them: `obxfm1-X.Y.fwsc`, `obxfm1-X.Y.rfm1` for host apps such as RemoteFM1, the licences, `firmware.json`, `SHA256SUMS`. Then `pages.yml` puts up the

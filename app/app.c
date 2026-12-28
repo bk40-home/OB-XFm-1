@@ -7,7 +7,7 @@
  *   ui/ox_graph.c   the pages' pictures     ui/ox_screens.c  the views drawn
  *   ui/ox_effects.c the effects' pages
  *   ui/ox_sequencer.c  the sequencer's pages, PLAY, REC
- *   ui/ox_splash.c     the first screen
+ *   ui/ox_splash.c     the first screen     ui/ox_news.c   what's new, once after an update
  *   ui/ox_arpeggio.c   the arpeggiator's pages and button
  *   ui/ox_library.c the library page's transfers  ui/ox_input.c  keys, buttons, knobs
  *   ui/ox_link.c    the live link with the web panel      ui/ox_remote.c   the CPU's figures by USB
@@ -322,6 +322,7 @@ static int hot_in(uint32_t a, uint32_t b);
 #include "ui/ox_screens.c"
 #include "ui/ox_input.c"
 #include "ui/ox_splash.c"
+#include "ui/ox_news.c"
 #include "ui/ox_library.c"
 #include "ui/ox_link.c"
 #include "ui/ox_remote.c"
@@ -391,6 +392,8 @@ int app_expect(const char *what, int *got)
     else if (!strcmp(what, "edited")) *got = ui.edited;
     else if (!strcmp(what, "view")) *got = (int)ui.view;
     else if (!strcmp(what, "test")) *got = ui.test;
+    else if (!strcmp(what, "news")) *got = news_on() ? set.news + 1 : 0;
+    else if (!strcmp(what, "banks")) *got = ui.banks;
     else if (!strcmp(what, "unimax")) *got = (int)uni_max;
     else if (!strcmp(what, "octave")) *got = (int)in.octave;
     else if (!strcmp(what, "bpm")) *got = (int)(bpm_now + 0.5f);

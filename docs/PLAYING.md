@@ -25,7 +25,13 @@
 | ENV | FILTER ENV, AMP ENV, each with a second page (curve, velocity) |
 | SEL | FILTER, FILTER TYPE, XPANDER |
 | FX | EFFECTS (all on or off, the three levels), CHORUS (12 types: chorus, flanger, phaser; SYNC), DELAY (panned or mono, to 900 ms), DELAY SYNC, REVERB (size, damping), REVERB TONE (FREEZE too) |
-| GLO | VOICE, UNISON, PITCH BEND, MASTER, VARIATION, PAN 1-4, PAN 5-8; HOME KNOBS; GLOBAL 1 (tempo, clock, MIDI channel, UNI MAX), GLOBAL 2 (theme, Bluetooth, velocity curve), CPU |
+| GLO | VOICE, UNISON, PITCH BEND, MASTER, VARIATION, PAN 1-4, PAN 5-8; HOME KNOBS; GLOBAL 1 (tempo, clock, MIDI channel, UNI MAX), GLOBAL 2 (theme, Bluetooth, velocity curve, BANKS: below), CPU |
+
+**BANKS** (GLOBAL 2, KNOB 4) is KEEP until you turn it. NEW U1 puts the 68 patches a new FM-1 has into U1 and keeps U2 to U8; CLEAR ALL does that and empties
+U2 to U8. SAVE pressed twice within 5 seconds does it, and there is no undo: save your banks with the library page first. Any other page, or KEEP, leaves
+everything as it is. The factory banks, their stars and the settings stay.
+
+After an update the FM-1 may say **WHAT'S NEW**, once: any button or knob goes on. The keys play meanwhile.
 
 - Values read as in the plugin. A knob drawn dim does nothing as the patch's other switches are.
 - **Effects** are not saved in a patch: they stay as set when the patch changes, and over a power-off. One at level 0 costs nothing.

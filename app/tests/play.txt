@@ -25,15 +25,15 @@ expect voices 8
 key 0 up
 key 4 up
 key 7 up
-# PRESET goes on into the next bank, and back past the first (no user patch yet: the last of General MIDI)
+# PRESET goes on into the next bank, and back past the first (the last of U1's 68 starters)
 spin PRESET 119
 wait 50
 expect bank 1
 expect slot 0
 spin PRESET -121
 wait 50
-expect bank 4
-expect slot 127
+expect bank 5
+expect slot 67
 spin PRESET 1
 wait 50
 expect bank 0
@@ -42,11 +42,11 @@ expect slot 0
 tap HOME
 wait 50
 expect view 35
-spin K1 2
+spin K1 3
 wait 50
 spin PRESET 2
 wait 50
-expect bank 5
+expect bank 6
 expect slot 1
 wait 2500
 key 3 down 100

@@ -6,7 +6,7 @@ Open the **[patch library](https://bk40-home.github.io/OB-XFm-1/library.html)** 
 and sends nothing anywhere. Without an FM-1: **Sandbox**.
 
 - **Open files / Folder** takes OB-Xf's `.fxp`, OB-Xd's `.fxp` and `.fxb`, and zips of them. An OB-Xd patch is converted as OB-Xf
-  itself converts it. The 620 factory patches are built in.
+  itself converts it. The 620 factory patches are built in, and the 68 a new FM-1 has in U1 (*U1 as it comes*), with their authors.
 - Drag patches from above into U1 .. U8, then **Send**: only what changed is written, and each slot is read back and compared.
   Double-click plays a patch on the FM-1 without saving it.
 - **Save...** gives a bank as a zip of `.fxp` files that OB-Xf opens. Save your banks before trying another firmware.

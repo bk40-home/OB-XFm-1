@@ -65,7 +65,7 @@ Installing firmware is at your own risk.
 | **Effects** | Chorus, flanger and phaser (12 types), delay to 900 ms, plate reverb with FREEZE. The same for every patch |
 | **Sequencer** | One track, up to 32 bars, recorded live on top of itself: notes, knobs, mod wheel, pitch wheel, sustain. TRANSPOSE from the keys, metronome. Kept until power-off |
 | **Arpeggiator** | 14 modes, 1 to 4 octaves, gate, swing, chance, hold |
-| **Patches** | 620 from the factory in 19 categories, and 1,024 slots of your own in eight banks, with names and favourites |
+| **Patches** | 620 from the factory in 19 categories, and 1,024 slots of your own in eight banks, with names and favourites. U1 starts with 68 more |
 | **MIDI** | USB, Bluetooth and TRS in; clock, START and STOP, program change |
 | **Screen** | Six colour themes, and a screen reader for every page |
 
@@ -112,6 +112,11 @@ By Kris Bishop, GPL-3.0-only: [LICENSE](LICENSE), and [LICENSING.md](LICENSING.m
 [OB-Xf](https://github.com/surge-synthesizer/OB-Xf) (Surge Synth Team), after OB-Xd by Vadim Filatov. Built on
 [fm1-base](https://github.com/charlesvestal/fm1-base) by Charles Vestal and [felucca-bsp](https://github.com/hugelton/felucca-bsp), from Felucca by Leo Kuroshita
 (Hügelton Instruments). The arpeggiator is after [Skiff](https://github.com/illuminus5/skiff) by illuminus5, the plate reverb after hexefx's by Piotr Zapart.
+
+The 68 patches U1 starts with: 10 by **ThePresent** (ThP Synth Presets) and 7 by **Ingo Weidner** (Ingonator), from their banks for OB-Xd, and 51 by Kris,
+most of them reworked from OB-Xd patches by **J3PO** (Julian Waterfall Pollack), **Kujashi** (Schiffbauer), **Luke's Soundhouse** (Lukas Lundh) and
+**Breeze**, two from OB-Xf factory patches by Saif Sameer and Black Sided Sun. Thank you all. Which is whose:
+[docs/PATCHES.md](docs/PATCHES.md#the-starter-patches). The 620 factory patches' authors are in [ox_factory.tsv](app/patch/gen/ox_factory.tsv).
 
 "Oberheim" and "OB-X" are trademarks of their owners, as are M-VAVE and FM-1. This project is not affiliated with any of them, nor with discoDSP or
 the Surge Synth Team.

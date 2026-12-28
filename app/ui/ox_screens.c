@@ -243,13 +243,14 @@ static void setting(uint32_t k, char *v)    /* the value of the view's knob k, i
     } else if (ui.view == V_GLOBAL2) {
         if (k == 0u) put(v, THEMES[set.theme].name);
         else if (k == 1u) put(v, bt_word());
+        else if (k == 3u) put(v, ui.banks == BANKS_ALL ? "CLEAR ALL" : ui.banks ? "NEW U1" : "KEEP");
         else { if (set.vel_curve) *v++ = set.vel_curve > 0 ? '+' : '-'; num(v, (uint32_t)(set.vel_curve < 0 ? -set.vel_curve : set.vel_curve)); }
     } else put(v, ui.test == 0u ? "OFF" : ui.test == 1u ? "VOICE" : ui.test == 2u ? "+ LFOS" : "+ FX");
 }
 static const char *setting_name(uint32_t k)
 {
-    static const char *const G1[4] = {"TEMPO", "CLOCK", "MIDI CH", "UNI MAX"}, *const G2[3] = {"THEME", "BT MIDI", "VEL CURVE"};
-    return ui.view == V_GLOBAL1 ? G1[k & 3u] : ui.view == V_GLOBAL2 ? k < 3u ? G2[k] : "" : k ? "" : "TEST";
+    static const char *const G1[4] = {"TEMPO", "CLOCK", "MIDI CH", "UNI MAX"}, *const G2[4] = {"THEME", "BT MIDI", "VEL CURVE", "BANKS"};
+    return ui.view == V_GLOBAL1 ? G1[k & 3u] : ui.view == V_GLOBAL2 ? G2[k & 3u] : k ? "" : "TEST";
 }
 static void line(uint32_t i, const char *a, const char *b, uint16_t c)
 {
@@ -268,6 +269,13 @@ static void p_global(void)
         if (set.uni) put(num(s, UNI_MAX[set.uni]), " VOICES A KEY AT MOST"); else put(s, "AS THE PATCH SAYS");
         line(3, "UNISON", s, T.text);
         text(PX0 + 2, 108, PW, &FONT_XS, "TEMPO: LFOS AND EFFECTS IN SYNC", T.dim, 0);
+    } else if (ui.banks) {
+        put(num(s, OX_STARTER_N), " NEW PATCHES");
+        line(0, "U1", s, T.accent);
+        line(1, "U2 TO U8", ui.banks == BANKS_ALL ? "EMPTY" : "KEPT", ui.banks == BANKS_ALL ? T.warn : T.text);
+        line(2, "YOUR U1", "ERASED", T.warn);
+        line(3, "TO DO IT", ui.banks_t ? "SAVE AGAIN" : "SAVE, TWICE", T.text);
+        text(PX0 + 2, 108, PW, &FONT_XS, "SAVE YOUR BANKS IN THE LIBRARY PAGE FIRST", T.dim, 0);
     } else {
         line(0, "THEME", THEMES[set.theme].name, T.theme);
         line(1, "BT MIDI", set.bt_off ? "OFF" : plat_ble_connected() ? "LINKED" : plat_ble_state() == BLE_READY ? "ON, WAITING" : bt_word(), plat_ble_connected() ? T.accent : T.text);
@@ -282,6 +290,7 @@ static void v_global(void)
     const uint8_t *b = (const uint8_t *)&set;
     char v[4][12];
     for (i = 4; i < 12u; i++) key = hsh(key, b[i]);
+    key = hsh(hsh(key, ui.banks), ui.banks_t);
     key = hsh(hsh(hsh(key, (uint32_t)plat_ble_state()), (uint32_t)plat_ble_connected()), last_vel);
     head();
     band_panel(key, 0u, p_global);
@@ -295,7 +304,7 @@ static void v_global(void)
         cell_choice(0, "THEME", NTHEMES, set.theme, v[0]);
         cell_choice(1, "BT MIDI", 2, !set.bt_off, v[1]);
         cell_choice(2, "VEL CURVE", 11, (uint32_t)(set.vel_curve + 5), v[2]);
-        cell_none(3);
+        cell_choice(3, "BANKS", NBANKS, ui.banks, v[3]);
     }
     foot();
 }
@@ -459,13 +468,17 @@ static void v_save(void)
 }
 
 /* ---- everything */
+static int news_on(void);                   /* (ox_news.c) */
+static void v_news(void);
+static void news_say(void);
 static void draw(void)
 {
     static int was;
     const int over = br_over();
     if (over != was) { was = over; ui.fresh = 1; }
     if (ui.fresh) { uint32_t i; screen_new(); for (i = 0; i < 9u; i++) k_row[i] = 0; }
-    if (over || ui.view == V_BANK) v_bank(over);
+    if (news_on()) v_news();
+    else if (over || ui.view == V_BANK) v_bank(over);
     else if (ui.view == V_HOME) v_home();
     else if (ui.view >= V_ARP) v_arp();
     else if (ui.view >= V_SEQ) v_seq();
@@ -483,6 +496,7 @@ static void view_say(void)                  /* the view and its knobs, for the s
     char t[ANN_MAX], *p = t, v[OX_TEXT + 4];
     uint32_t k;
     if (!ann_on()) return;
+    if (news_on()) { news_say(); return; }
     if (section_of(ui.view) < OX_NSECTIONS) { p = put(p, SECTION[section_of(ui.view)]); p = put(p, ", "); }
     if (ui.view == V_BANK) { p = src_name(put(p, "PATCH LIST, ")); p = put(p, ", "); if (set.br_src == SRC_ALL) { p = put(p, cat_name()); p = put(p, ", "); } p = put(p, patch.name); }
     else if (ui.view == V_SAVE) p = place(put(p, "SAVE TO "), ui.sv_bank, ui.sv_slot);

@@ -20,7 +20,7 @@ you install.
 
 - The voice: OB-Xf's oscillators with sync and cross-modulation, its 2 and 4 pole filters and XPANDER, two envelopes, two LFOs, vibrato, unison and
   voice variation, checked against OB-Xf's own code patch by patch.
-- 1,024 slots of your own in eight banks, with names and favourites.
+- 1,024 slots of your own in eight banks, with names and favourites. The first starts with 68 more patches.
 - Chorus, delay and plate reverb, the same for every patch.
 - A one-track sequencer to record on, with a metronome. What you record stays until the power goes off.
 - An arpeggiator with 14 modes.
@@ -36,7 +36,8 @@ you install.
 
 By Kris Bishop, under the GPL-3.0. The sound and the panel come from OB-Xf (Surge Synth Team), after OB-Xd by Vadim Filatov. It's built on fm1-base by
 Charles Vestal and felucca-bsp, from Felucca by Leo Kuroshita, Hügelton Instruments. The arpeggiator is after Skiff by illuminus5, the plate reverb
-after hexefx's by Piotr Zapart. [Source](https://github.com/bk40-home/OB-XFm-1), [licences](licences/).
+after hexefx's by Piotr Zapart. The 68 patches U1 starts with are by ThePresent (ThP Synth Presets), Ingo Weidner
+(Ingonator), and Kris after J3PO (Julian Waterfall Pollack), Kujashi (Schiffbauer), Luke's Soundhouse (Lukas Lundh), Breeze and others. [Source](https://github.com/bk40-home/OB-XFm-1), [licences](licences/).
 
 "Oberheim" and "OB-X" are trademarks of their owners, as are M-VAVE and FM-1. This project is not affiliated with any of them, nor with discoDSP or the
 Surge Synth Team.

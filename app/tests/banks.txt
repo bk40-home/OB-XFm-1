@@ -1,0 +1,78 @@
+# GLOBAL 2's BANKS: the user banks as new, U1 alone or all, by SAVE pressed twice (sh tests/run_tests.sh)
+wait 1200
+# a patch of your own in U1 001 and in U2 001
+tap SAVE
+wait 50
+spin K2 -127
+tap SAVE
+wait 50
+expect bank 5
+expect slot 0
+tap SAVE
+wait 50
+spin K1 1
+tap SAVE
+wait 50
+expect bank 6
+expect listed 689
+# KEEP is no setting: SAVE there is SAVE
+spin ALGO 38
+turn ALGO 1
+wait 50
+expect view 33
+shot banks_keep.png
+# U1 alone: one SAVE does nothing, nor does a second after 5 s; leaving it forgets it
+turn K4 1
+wait 50
+shot banks_u1.png
+tap SAVE
+wait 50
+expect view 33
+expect banks 1
+shot banks_again.png
+wait 5200
+tap SAVE
+wait 50
+expect banks 1
+expect listed 689
+turn ALGO 1
+turn ALGO -1
+wait 50
+expect banks 0
+turn K4 1
+tap SAVE
+wait 50
+tap SAVE
+wait 50
+expect banks 0
+expect bank 6
+expect listed 689
+shot banks_done.png
+# all: U2's goes, and what played goes with it
+turn K4 1
+turn K4 1
+wait 50
+expect banks 2
+shot banks_all.png
+flash_fail 1
+tap SAVE
+wait 50
+tap SAVE
+wait 50
+expect banks 2
+expect bank 6
+flash_fail 0
+tap SAVE
+wait 50
+tap SAVE
+wait 50
+expect banks 0
+expect bank 5
+expect slot 0
+expect listed 688
+wait 4500
+reboot
+wait 1500
+expect bank 5
+expect slot 0
+expect listed 688

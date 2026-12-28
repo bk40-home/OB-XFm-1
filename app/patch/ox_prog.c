@@ -29,11 +29,12 @@ uint32_t ox_prog_slots(uint32_t bank)
     return bank < OX_BANKS ? OX_SLOTS : 0u;
 }
 
-/* a user slot's bytes, empty or not; 0: the bank is nowhere */
+/* a user slot's bytes, empty or not; 0: the bank is nowhere, and it is not one of U1's starters */
 static const uint8_t *raw(const ox_prog_t *g, uint32_t bank, uint32_t slot)
 {
     const uint32_t p = g->map.place[bank - OX_FACTORY_BANKS];
-    return p == NOWHERE ? 0 : g->io->at(p * OX_BANK_BYTES + slot * OX_REC_SIZE);
+    if (p == NOWHERE) return bank == OX_FACTORY_BANKS && slot < OX_STARTER_N ? ox_starter_rec[slot] : 0;
+    return g->io->at(p * OX_BANK_BYTES + slot * OX_REC_SIZE);
 }
 
 const uint8_t *ox_prog_rec(const ox_prog_t *g, uint32_t bank, uint32_t slot)
@@ -119,10 +120,12 @@ int ox_prog_end(ox_prog_t *g)
     was = g->map.place[g->to_bank];
     for (i = 0; i < OX_BANK_BYTES; i += sizeof page) {
         const uint32_t at = g->to * OX_BANK_BYTES + i;
-        const uint8_t *old = was == NOWHERE ? 0 : io->at(was * OX_BANK_BYTES + i), *now;
+        const uint8_t *now;
         uint32_t blank = 1u;
         for (k = 0; k < sizeof page; k++) { /* 0xFF over a slot that was put: a write leaves it as it is */
-            page[k] = old && !is_put(g, (i + k) / OX_REC_SIZE) ? old[k] : 0xFFu;
+            const uint32_t slot = (i + k) / OX_REC_SIZE;
+            const uint8_t *old = is_put(g, slot) ? 0 : raw(g, OX_FACTORY_BANKS + g->to_bank, slot);
+            page[k] = old ? old[(i + k) % OX_REC_SIZE] : 0xFFu;
             if (page[k] != 0xFFu) blank = 0;
         }
         if (!blank && io->write(at, page, sizeof page)) return OX_PROG_WRITE;
@@ -133,6 +136,20 @@ int ox_prog_end(ox_prog_t *g)
     g->map.place[g->to_bank] = g->to;
     if (io->map_save(&g->map) == 0) return 0;
     g->map.place[g->to_bank] = (uint8_t)was;
+    return OX_PROG_MAP;
+}
+
+/* only the map changes: their places are free again, and erased when they are next used */
+int ox_prog_renew(ox_prog_t *g, uint32_t banks)
+{
+    const int rc = ox_prog_end(g);
+    const ox_prog_map_t was = g->map;
+    uint32_t i;
+    if (rc) return rc;
+    for (i = 0; i < OX_USER_BANKS; i++)
+        if (banks >> i & 1u) g->map.place[i] = NOWHERE;
+    if (g->io->map_save(&g->map) == 0) return 0;
+    g->map = was;
     return OX_PROG_MAP;
 }
 
@@ -172,6 +189,8 @@ void ox_prog_next(const ox_prog_t *g, uint32_t *bank, uint32_t *slot, int32_t by
     *bank = b;
     *slot = s;
 }
+
+int ox_prog_own(const ox_prog_t *g, uint32_t b) { return g->map.place[b] != NOWHERE; }
 
 int ox_prog_free(const ox_prog_t *g, uint32_t *bank, uint32_t *slot)
 {

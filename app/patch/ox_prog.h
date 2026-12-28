@@ -3,7 +3,7 @@
 /* The banks: the factory's (read-only, ox_factory.h) and eight user banks of 128 in flash. No FM-1 code: the flash is
  * reached through ox_prog_io_t, so another board (the Teensy) brings its own.
  *
- *   ox_prog_init(&g, &io)                 the map read; without one (a new FM-1, another firmware's data) every bank is empty
+ *   ox_prog_init(&g, &io)                 the map read; without one (a new FM-1, another firmware's data) every bank is as new
  *   ox_prog_slots(bank)                   how many slots bank 0 .. OX_BANKS - 1 has
  *   ox_prog_rec(&g, bank, slot)           the record in place, 0: empty
  *   ox_prog_get(&g, bank, slot, &p)       0; -1 empty (p = Init)
@@ -11,9 +11,14 @@
  *   ox_prog_save(&g, bank, slot, &p)      a user bank's slot; 0, or OX_PROG_*
  *   ox_prog_put(&g, bank, slot, &p)       many at once (the library page): the slot laid aside, p 0: emptied; 0, or OX_PROG_*
  *   ox_prog_end(&g)                       those kept: until then the bank reads as it was; 0 (none open, too), or OX_PROG_*
+ *   ox_prog_renew(&g, banks)             user banks (bit 0: U1) as new: U1 the starters, the others empty; 0, or OX_PROG_*, all as it was
  *   ox_prog_is_open(&g)                   1: slots laid aside and not kept yet
  *   ox_prog_next(&g, &bank, &slot, by)    `by` patches on (or back), empty slots skipped, bank after bank, round
+ *   ox_prog_own(&g, b)                    1: user bank b (0: U1) has been saved into, 0: it is as new
  *   ox_prog_free(&g, &bank, &slot)        the first empty user slot; 0, -1 all full
+ *
+ * U1 is not empty before its first save: it reads as the starter patches (ox_starter.h). Nothing is written for that; the first
+ * save into U1 takes them along into its place, and from then on they are the user's to change or empty.
  *
  * A bank is five 4 KiB sectors; there is room for nine, so one place is always free. A save into a slot that holds something
  * writes the whole bank, changed, into the free place, reads it back, then saves the map (which place holds which bank):
@@ -26,6 +31,7 @@
 #include <stdint.h>
 #include "ox_factory.h"
 #include "ox_patch.h"
+#include "ox_starter.h"
 
 #define OX_USER_BANKS 8u
 #define OX_SLOTS 128u
@@ -39,7 +45,7 @@ enum { OX_PROG_RANGE = -1, OX_PROG_ERASE = -2, OX_PROG_WRITE = -3, OX_PROG_VERIF
 
 typedef struct {
     uint32_t magic;
-    uint8_t place[OX_USER_BANKS];           /* where each bank is; 0xFF: nowhere, all empty */
+    uint8_t place[OX_USER_BANKS];           /* where each bank is; 0xFF: nowhere, as new (U1 the starters, else empty) */
 } ox_prog_map_t;
 
 typedef struct {                            /* offsets from the start of the area; 0 = done */
@@ -66,6 +72,8 @@ int ox_prog_name(const ox_prog_t *g, uint32_t bank, uint32_t slot, char *name);
 int ox_prog_save(ox_prog_t *g, uint32_t bank, uint32_t slot, const ox_patch_t *p);
 int ox_prog_put(ox_prog_t *g, uint32_t bank, uint32_t slot, const ox_patch_t *p);
 int ox_prog_end(ox_prog_t *g);
+int ox_prog_renew(ox_prog_t *g, uint32_t banks);
 int ox_prog_is_open(const ox_prog_t *g);
 void ox_prog_next(const ox_prog_t *g, uint32_t *bank, uint32_t *slot, int32_t by);
+int ox_prog_own(const ox_prog_t *g, uint32_t b);
 int ox_prog_free(const ox_prog_t *g, uint32_t *bank, uint32_t *slot);

@@ -108,15 +108,17 @@ assert.deepEqual([link.values[HQ], link.values[ID.TEMPO], link.values[ID.UNI], l
 link.go(4, 127); await settle();
 assert.equal(link.state.slots, 128); assert.equal(link.state.slot, 127);
 link.step(1); await settle();
-assert.deepEqual([link.state.bank, link.state.slot], [0, 0], "past F5: the user banks are empty");
-link.step(-1); await settle();
+assert.deepEqual([link.state.bank, link.state.slot], [5, 0], "past F5: U1's starters");
+link.go(5, 67); await settle(); link.step(1); await settle();
+assert.deepEqual([link.state.bank, link.state.slot], [0, 0], "past them: the user banks are empty");
+link.go(5, 0); await settle(); link.step(-1); await settle();
 assert.deepEqual([link.state.bank, link.state.slot], [4, 127]);
 const slot = link.state.q.slice();
 link.set(at.FilterCutoff, other(at.FilterCutoff, slot[at.FilterCutoff])); await flush();
 reset(); link.go(4, 127); await settle();
 assert.equal(wholes, 1); assert.deepEqual(link.state.q, slot); assert.equal(link.state.edited, false);
-link.go(5, 9); await settle();
-assert.deepEqual([link.state.bank, link.state.slot, link.state.name], [5, 9, "Init"]);
+link.go(5, 99); await settle();
+assert.deepEqual([link.state.bank, link.state.slot, link.state.name], [5, 99, "Init"]);
 reset(); link.go(13, 0); await settle();
 assert.deepEqual(refused.map((r) => r[0]), [CMD.GO]);
 // ... the FM-1's own PRESET, and its SAVE into another place (it has another place, the same sound)
@@ -124,11 +126,11 @@ link.go(0, 5); await settle(); reset();
 fw.run("turn PRESET 1"); await settle();
 assert.equal(wholes, 1); assert.equal(link.state.slot, 6);
 // ... the patch list on its screen, from any view
-await fw.expect("source", 0); await fw.expect("listed", 620);
+await fw.expect("source", 0); await fw.expect("listed", 688);
 reset(); link.list(); await settle(); await fw.expect("view", 35); assert.equal(refused.length, 0);
 fw.run("tap HOME"); await settle(); await fw.expect("view", 0);
 reset(); fw.run("tap SAVE"); fw.run("wait 100"); fw.run("tap SAVE"); await settle(300);
-assert.ok(wholes >= 1); assert.deepEqual([link.state.bank, link.state.slot], [5, 0]);
+assert.ok(wholes >= 1); assert.deepEqual([link.state.bank, link.state.slot], [5, 68]);
 // ... a user patch's star is in flash: not while something sounds
 fw.run("key 5 down 90"); await settle(200); reset();
 link.set(ID.STAR, 1); await flush();

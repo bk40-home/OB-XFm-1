@@ -32,7 +32,8 @@ async function transfers(io, who) {
   const id = await A.device.identify(io);
   assert.match(id.product, A.product, who);
   assert.match(id.version, /^(sandbox|build [0-9a-f]{8})$/, who);
-  assert.equal((await A.device.read(io, U(1), 128)).filter(Boolean).length, 0, who + ": U1 starts empty");
+  (await A.device.read(io, U(1), 128)).forEach((p, s) => same(p, fac[5].slots[s], who + ": U1 starts with the starters, " + s));
+  assert.equal((await A.device.read(io, U(2), 128)).filter(Boolean).length, 0, who + ": U2 starts empty");
   let seen = 0;
   const f3 = await A.device.read(io, 2, fac[2].slots.filter(Boolean).length, n => { seen = n; });      /* a factory bank */
   assert.equal(seen, f3.length);
@@ -69,7 +70,7 @@ async function transfers(io, who) {
   const fac = A.factory(), all = fac.flatMap(b => b.slots).filter(Boolean);
   /* 1. the factory's records, and each patch written as .fxp and read again */
   let k = 0;
-  for (const [b, bank] of globalThis.FK_DATA.factory.entries()) {
+  for (const [b, bank] of [...globalThis.FK_DATA.factory, globalThis.FK_DATA.starters].entries()) {
     const recs = Buffer.from(bank.recs, "base64"), R = globalThis.FK_DATA.rec;
     bank.m.forEach((m, s) => {
       const p = fac[b].slots[s], [back] = A.parseFile("x.fxp", A.serialise(p));

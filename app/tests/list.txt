@@ -1,6 +1,6 @@
 # The patch list: over any view after PRESET, open by HOME; source, category, BACK; it goes along with MIDI (sh tests/run_tests.sh)
 wait 1200
-expect listed 620
+expect listed 688
 # PRESET on a page: the next patch, the list over it for 2 s, then the page again
 spin ALGO 15
 wait 50
@@ -112,7 +112,7 @@ expect bank 3
 expect slot 7
 expect source 0
 expect category 0
-expect listed 620
+expect listed 688
 expect back 0
 # SELECT steps too when the list is open; SEQ is not the list's any more
 tap HOME
@@ -149,10 +149,10 @@ wait 50
 tap SAVE
 wait 100
 expect bank 5
-expect slot 0
+expect slot 68
 expect source 0
 expect category 0
-expect listed 621
+expect listed 689
 turn PRESET 1
 wait 50
 expect bank 0
@@ -168,4 +168,4 @@ wait 50
 expect listed 128
 turn PRESET 1
 wait 50
-expect slot 1
+expect slot 69

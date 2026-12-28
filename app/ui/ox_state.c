@@ -35,19 +35,23 @@ typedef struct {
     uint8_t bank, slot;                     /* the program at power-on */
     uint8_t br_src, br_cat;                 /* the list's SOURCE and CATEGORY (0 in a record from before they were there) */
     uint8_t fav[(OX_FACTORY_N + 7) / 8];    /* the factory's favourites (a user patch keeps its own star) */
+    uint8_t news;                           /* how many of ox_news.c's it has been told (0 in a record from before it was there: that byte was spare) */
 } set_t;
+_Static_assert(__builtin_offsetof(set_t, news) == 94u && sizeof(set_t) == 96u, "the settings' record: another size, and every FM-1 loses its own");
 static set_t set;
 static uint32_t set_t0;                     /* when a setting changed last; 0: all saved */
 
 int app_bt_on(void) { return !set.bt_off; }
 static void set_touch(void) { set_t0 = plat_ms() | 1u; }
+static void news_load(void);                /* (ox_news.c) */
 static void set_load(void)
 {
     static const set_t DEF = {.magic = SET_MAGIC, .tempo = 120};
     if (plat_store_load(OBJ_SET, &set, sizeof set) != (int)sizeof set || set.magic != SET_MAGIC || set.tempo < TEMPO_LO ||
         set.tempo > TEMPO_HI || set.clock_int > 1u || set.midi_ch > 16u || set.uni >= sizeof UNI_MAX || set.bt_off > 1u ||
         set.theme >= NTHEMES || set.vel_curve < -5 || set.vel_curve > 5 || set.slot >= ox_prog_slots(set.bank))
-        set = DEF;
+        { uint32_t b, own = 0; set = DEF; for (b = 0; b < OX_USER_BANKS; b++) own |= ox_prog_own(&prog, b) ? 1u : 0u; set.news = own ? 0u : 0xFFu; }     /* (banks but no settings: not new) */
+    news_load();
     if (set.br_src >= NSRC || set.br_cat > OX_FACTORY_CATS) set.br_src = set.br_cat = 0;
 }
 static void bt_set(int on)
@@ -78,6 +82,8 @@ static struct {
     uint32_t br_over;                       /* PRESET was turned then, on another view: the list lies over it; 0 not */
     uint32_t br_t;                          /* the last step in the list */
     uint8_t br_side;                        /* KNOB 4, br_other: 0 nothing there, 1 the sound from before, 2 the one after */
+    uint8_t banks;                          /* GLOBAL 2's BANKS: BANKS_* */
+    uint32_t banks_t;                       /* SAVE was pressed there once, then; 0 not */
     uint32_t sv_bank, sv_slot, sv_pos;
     char sv_name[OX_NAME_LEN + 1];
     char msg[40];                           /* at the foot for a while */
@@ -320,6 +326,26 @@ static int save_write(void)
     return 0;
 }
 
+/* ---- GLOBAL 2's BANKS: the user banks as a new FM-1 has them, U1 alone or all eight. Chosen by the knob, done by SAVE pressed twice */
+enum { BANKS_KEEP, BANKS_U1, BANKS_ALL, NBANKS };
+static void banks_save(void)
+{
+    int rc;
+    if (!ui.banks_t || since(ui.banks_t) > 5000u) {
+        ui.banks_t = plat_ms() | 1u;
+        app_say(ui.banks == BANKS_ALL ? "SAVE AGAIN: ERASES U1 TO U8" : "SAVE AGAIN: ERASES YOUR U1", 0);
+        return;
+    }
+    ui.banks_t = 0;
+    test_set(0);
+    rc = ox_prog_renew(&prog, ui.banks == BANKS_ALL ? 0xFFu : 1u);
+    if (rc) { failed(rc); return; }
+    if (set.bank == OX_FACTORY_BANKS || (ui.banks == BANKS_ALL && set.bank > OX_FACTORY_BANKS)) load(OX_FACTORY_BANKS, 0);     /* (its place holds another now) */
+    br_follow();
+    app_say(ui.banks == BANKS_ALL ? "U1 NEW, U2 TO U8 EMPTY" : "U1 NEW, THE OTHERS KEPT", 0);
+    ui.banks = BANKS_KEEP;
+}
+
 /* ---- the CPU test: the dearest voice as a patch (every wave, sync, cross-mod, ring, noise, the 4-pole, 12 voices), lfos: and
  * both LFOs, every wave of theirs that sounds together, on pitch, cutoff, width and level; a chord of 12 notes, held. The
  * player's own patch stays in `patch` */
@@ -373,6 +399,8 @@ static void view_set(uint32_t v)
     if (v == V_SAVE) save_open();
     if (v == V_BANK) br_make();
     ui.br_over = 0;
+    ui.banks = 0;                           /* (KEEP: it is not a setting) */
+    ui.banks_t = 0;
     if (v == V_CPU) peak_reset();
     ui.view = v;
     ui.col_t = 0;

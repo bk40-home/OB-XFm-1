@@ -1,6 +1,6 @@
 /* SPDX-License-Identifier: GPL-3.0-only
  * Copyright (C) 2026 Kris Bishop (bk40-home).
- * A pretend FM-1 for the library page's Sandbox: app/ui/ox_library.c's answers. The user banks start empty; nothing is kept
+ * A pretend FM-1 for the library page's Sandbox: app/ui/ox_library.c's answers. U1 starts with the starter patches, the other user banks empty; nothing is kept
  * after the page closes. tests/library_test.js holds it and the firmware itself (in fm1-base's simulator) to the same checks. */
 (function (G) {
   "use strict";
@@ -8,7 +8,7 @@
   FK.mockDevice = function () {
     const M = FK.oxf, listeners = new Set(), F = G.FK_DATA.factory.length, NB = F + 8;
     const factory = FK.adapter.factory().map(b => b.slots.filter(Boolean).map(M.pack));
-    const banks = Array.from({length: NB}, (_, b) => factory[b] || new Array(128).fill(null));
+    const banks = Array.from({length: NB}, (_, b) => b < F ? factory[b] : Array.from({length: 128}, (_, s) => b === F && factory[F][s] || null));     /* (U1: the starters) */
     const say = (cmd, d) => setTimeout(() => listeners.forEach(f => f(Uint8Array.from(M.msg(cmd, d)))), 1);
     const dev = {
       pretend: 1,                              /* (its wire is its own: no need to wait for the panel page) */

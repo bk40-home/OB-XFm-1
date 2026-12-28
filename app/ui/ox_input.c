@@ -88,7 +88,7 @@ static void knob(uint32_t k, int32_t e, int fine)
         if (k == 0u) { set.theme = (uint8_t)step(set.theme, e, 0, NTHEMES - 1); theme_set(set.theme); ui.fresh = 1; }
         else if (k == 1u) bt_set(e > 0);
         else if (k == 2u) { set.vel_curve = (int8_t)step(set.vel_curve, e, -5, 5); touch_curve(set.vel_curve); }
-        else return;
+        else { ui.banks = (uint8_t)step(ui.banks, e > 0 ? 1 : -1, 0, NBANKS - 1); ui.banks_t = 0; ui.msg_t = 0; }
         break;
     case V_CPU:
         if (k) return;
@@ -119,7 +119,7 @@ static void knob(uint32_t k, int32_t e, int fine)
         return;
     default: return;
     }
-    if (ui.view != V_CPU) set_touch();
+    if (ui.view != V_CPU && !(ui.view == V_GLOBAL2 && k == 3u)) set_touch();
     setting(k, v);
     say_knob(setting_name(k), v);
 }
@@ -150,35 +150,41 @@ static void buttons(uint32_t btn)
     }
     if (down >> B_HOME & 1u) view_set(ui.view == V_HOME || pinned ? V_BANK : V_HOME);     /* HOME; there, or over the list, the list */
     if (down >> B_SAVE & 1u) {
-        if (ui.view != V_SAVE) { test_set(0); view_set(V_SAVE); }
+        if (ui.view == V_GLOBAL2 && ui.banks) banks_save();
+        else if (ui.view != V_SAVE) { test_set(0); view_set(V_SAVE); }
         else if (save_write() == 0) view_set(V_HOME);
     }
     for (s = 0; s < OX_NSECTIONS; s++)
         if (s != OX_S_ARP && down >> SECTION_BTN[s] & 1u) section(s);
 }
 
+static int news_in(void);                   /* (ox_news.c) */
 static void input(void)
 {
     const uint32_t used = ~(1u << B_ARP | 1u << B_PLAY | 1u << B_REC);     /* (those three show what runs) */
     const uint32_t s = section_of(ui.view), pc = midi_pc;
     int32_t e;
     uint32_t k, lit;
+    int news;
     touch_poll();
     notes(touch_keys());
-    buttons(plat_buttons());
+    news = news_in();                       /* what's new has them all until it is read */
+    if (!news) buttons(plat_buttons());
     if (pc) {                               /* MIDI: bank select (CC 0) and program change */
         midi_pc = 0;
         if (ox_prog_rec(&prog, pc >> 8 & 0xFFu, pc & 0x7Fu)) { load(pc >> 8 & 0xFFu, pc & 0x7Fu); br_follow(); }
     }
-    if ((e = plat_enc(EN_PRESET)) != 0 && ui.view != V_SAVE) program(e);
-    if ((e = plat_enc(EN_ALGO)) != 0)       /* (a knob is the view's own: the list over it goes) */
-        view_set(ui.view == V_BANK || ui.view == V_SAVE ? V_HOME : walk(ui.view, e));
-    for (k = 0; k < 4u; k++)
-        if ((e = plat_enc(EN_K1 + (int)k)) != 0) { ui.br_over = 0; knob(k, e, 0); }
-    if ((e = plat_enc(EN_SELECT)) != 0) {   /* the knob touched last, by its smallest step */
-        ui.br_over = 0;
-        if (ui.view == V_BANK) browse(e, 0);
-        else knob(ui.view == V_SAVE ? 3u : ui.view == V_CPU ? 0u : ui.col, e, 1);
+    if (!news) {
+        if ((e = plat_enc(EN_PRESET)) != 0 && ui.view != V_SAVE) program(e);
+        if ((e = plat_enc(EN_ALGO)) != 0)       /* (a knob is the view's own: the list over it goes) */
+            view_set(ui.view == V_BANK || ui.view == V_SAVE ? V_HOME : walk(ui.view, e));
+        for (k = 0; k < 4u; k++)
+            if ((e = plat_enc(EN_K1 + (int)k)) != 0) { ui.br_over = 0; knob(k, e, 0); }
+        if ((e = plat_enc(EN_SELECT)) != 0) {   /* the knob touched last, by its smallest step */
+            ui.br_over = 0;
+            if (ui.view == V_BANK) browse(e, 0);
+            else knob(ui.view == V_SAVE ? 3u : ui.view == V_CPU ? 0u : ui.col, e, 1);
+        }
     }
     lit = s == OX_S_ARP ? 0u : s < OX_NSECTIONS ? 1u << SECTION_BTN[s] : 1u << (ui.view == V_SAVE ? B_SAVE : B_HOME);
     if (in.octave) lit |= 1u << (in.octave < 0 ? B_OCTDN : B_OCTUP);      /* the octave is moved: that way */
