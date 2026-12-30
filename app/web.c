@@ -22,3 +22,6 @@ __attribute__((used, visibility("default"))) uint32_t web_ox_voices(void)
     for (i = 0; i < OX_VOICES; i++) m |= (synth.voice[i].sounding ? 1u : 0u) << i;
     return m;
 }
+/* the page on the screen (app/tests: expect view), and whether the port is a controller's (never here: ui/ox_usb.c). For tests/sim_test.mjs */
+__attribute__((used, visibility("default"))) int web_ox_view(void) { int v = -1; return app_expect("view", &v) ? v : -1; }
+__attribute__((used, visibility("default"))) int web_ox_host(void) { return usb_host; }

@@ -8,7 +8,7 @@ static uint8_t usb_host;                    /* 1: HOST is chosen */
 static void usb_set(int on)
 {
     if (on == usb_host) return;
-#ifdef __EMSCRIPTEN__                       /* the simulator in the browser: no port, and as a host it would not hear the page */
+#ifdef __wasm__                             /* the simulator in the browser: no port, and as a host it would not hear the page */
     app_say("USB HOST: ON THE FM-1 ONLY", 0);
 #else
     usb_host = (uint8_t)on;

@@ -50,4 +50,10 @@ emu.send({ type: "keys", mask: 0 });
 emu.send({ type: "enc", role: 3, n: was ? -1 : 1 });
 run(100);
 assert.notEqual(link.values[at.FilterCutoff], was);
-console.log(`sim_test: words, sound, voices, the link both ways in ${emu.ex.memory.buffer.byteLength >> 20} MB: ok`);
+// ... GLOBAL 3's USB stays the computer's: a browser has no port, and as a host the simulator would not hear the page
+for (let i = 0; i < 80 && emu.ex.web_ox_view() !== 34; i++) { emu.send({ type: "enc", role: 1, n: 1 }); run(60); }       // (ALGO, to the page)
+assert.equal(emu.ex.web_ox_view(), 34, "GLOBAL 3 not reached");
+emu.send({ type: "enc", role: 3, n: 1 });
+run(400);
+assert.equal(emu.ex.web_ox_host(), 0, "a USB host in the browser");
+console.log(`sim_test: words, sound, voices, the link both ways, no USB host in ${emu.ex.memory.buffer.byteLength >> 20} MB: ok`);

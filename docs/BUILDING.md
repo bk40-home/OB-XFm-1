@@ -7,7 +7,9 @@
 `.\flash.ps1` on Windows opens a menu, as JT-80x0's: 1 (Enter) tests if anything changed, builds in WSL and installs; T all tests; F no tests;
 2 no install; 3 / 4 the panel's simulator (and serve); 5 everything; 6 the factory banks rebuilt from OB-Xf first; 7 serve only; I install again.
 Switches skip the menu (`Get-Help .\flash.ps1 -Detailed`). Or in WSL / Linux: `sh build.sh`, giving `app/build/obxfm1.fwsc`.
-It needs the JieLi toolchain and AC79 SDK where M-Vsynth2 has them.
+It needs the AC79 SDK where M-Vsynth2 has it, and fetches its compiler once:
+[pi32v2-llvm](https://github.com/tidelands/pi32v2-llvm), open source, into `~/.pi32v2-llvm`. `.\flash.ps1 -Jieli` (`FM1B_TOOLCHAIN=jieli sh build.sh`)
+builds the same with JieLi's compiler, to compare.
 
 `.\cpu.ps1` reads the CPU figures over USB: it runs the CPU page's test with Bluetooth off, on, and with a phone connected, prints a
 table beside the build before's and keeps it in `build/cpu`. `-Linked`: what the web panel's link costs (close the panel's page first).

@@ -25,7 +25,7 @@ firmware, which runs in the page. Click, then play with the keys below or the co
   show on the page. Theme, Bluetooth, clock, velocity curve and MIDI channel are not linked: set them on the FM-1.
 - Unlink, close the page or pull the cable: the FM-1 keeps what it has, and the page plays by itself again.
 
-`docs/panel/sim/` is built from `app/`: `.\flash.ps1 -Sim` (or `sh tools/build_sim.sh`; it needs Emscripten) after a change there. The tests
+`docs/panel/sim/` is built from `app/`: `.\flash.ps1 -Sim` (or `sh tools/build_sim.sh`; it fetches Zig, once) after a change there. The tests
 say when it is behind. The link's messages: `app/ui/ox_link.c`.
 
 The layout and the art come from OB-Xf's own theme: `python3 tools/gen_panel.py` (it needs [OB-Xf](https://github.com/surge-synthesizer/OB-Xf)

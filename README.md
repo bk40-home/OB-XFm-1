@@ -110,7 +110,7 @@ each other, knob for knob. **[More about it](docs/PANEL.md)**
 
 By Kris Bishop, GPL-3.0-only: [LICENSE](LICENSE), and [LICENSING.md](LICENSING.md) for who made what. The sound and the panel come from
 [OB-Xf](https://github.com/surge-synthesizer/OB-Xf) (Surge Synth Team), after OB-Xd by Vadim Filatov. Built on
-[fm1-base](https://github.com/charlesvestal/fm1-base) by Charles Vestal and [felucca-bsp](https://github.com/hugelton/felucca-bsp), from Felucca by Leo Kuroshita
+[fm1-base](https://github.com/tidelands/fm1-base) by Charles Vestal and [felucca-bsp](https://github.com/hugelton/felucca-bsp), from Felucca by Leo Kuroshita
 (Hügelton Instruments). The arpeggiator is after [Skiff](https://github.com/illuminus5/skiff) by illuminus5, the plate reverb after hexefx's by Piotr Zapart.
 
 The 68 patches U1 starts with: 10 by **ThePresent** (ThP Synth Presets) and 7 by **Ingo Weidner** (Ingonator), from their banks for OB-Xd, and 51 by Kris,

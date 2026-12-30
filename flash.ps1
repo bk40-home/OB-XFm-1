@@ -9,7 +9,7 @@
   Run  .\flash.ps1  with no arguments and pick from a menu. Or drive it directly:
     -Build firmware (default)  WSL tests (only when something changed since they last passed: tests/run_tests.sh),
                                WSL `sh build.sh` -> app\build\obxfm1.fwsc, install over USB-MIDI.
-    -Build sim                 WSL `sh tools/build_sim.sh` -> docs\panel\sim (WebAssembly). Needs Emscripten in WSL.
+    -Build sim                 WSL `sh tools/build_sim.sh` -> docs\panel\sim (WebAssembly). Fetches Zig once.
     -Build all                 the firmware flow, then the simulator.
     -Serve                     after the builds (or on its own), serve docs\ on http://localhost:8002 (panel, library).
     -Sim                       as before: the simulator, then serve (= -Build sim -Serve).
@@ -17,6 +17,7 @@
                                tools/patch/check.sh); needs OB-Xf beside this repo (..\OB-Xf).
     -SkipTests / -NoInstall    as before.
     -ForceTests                run every test even when nothing changed since they last passed (menu T).
+    -Jieli                     the same firmware with JieLi's compiler, to compare (default: the open one, fetched once).
     -InstallOnly               install the package already built (finishes an interrupted install; menu I).
     -Port "FM-1"               a MIDI port by (part of) its name.
 
@@ -39,6 +40,7 @@ param(
     [switch]$ForceTests,
     [switch]$NoInstall,
     [switch]$InstallOnly,
+    [switch]$Jieli,
     [switch]$Factory,
     [switch]$Serve,
     [switch]$Sim,
@@ -140,7 +142,7 @@ if ($doTests) {
 # ---- 2. firmware build
 if ($doFirmware) {
     $before = if (Test-Path $pkg) { (Get-Item $pkg).LastWriteTime } else { [datetime]::MinValue }
-    $rc = Invoke-Wsl "build" "sh build.sh"
+    $rc = Invoke-Wsl "build" $(if ($Jieli) { "FM1B_TOOLCHAIN=jieli sh build.sh" } else { "sh build.sh" })
     if ($rc -ne 0) { Finish $rc "Build FAILED (exit $rc): nothing installed." }
     if (-not (Test-Path $pkg) -or (Get-Item $pkg).LastWriteTime -le $before) {
         Finish 1 "The build reported success but $pkg was not rewritten: not installing an old package."
