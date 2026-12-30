@@ -13,6 +13,7 @@ cpu2 = true                    # half the voices on the second core
 cpu2_fallback = true           # one core after a failure, until power-off, instead of a restart
 ble = true                     # Bluetooth MIDI, from a computer or a phone (tools/build.py --no-ble leaves it out)
 ble_stack = "own"              # fm1-base's own stack: nothing of JieLi's linked, as GPL-3.0 asks
+usb_host = true                # GLOBAL 3: a USB-MIDI controller on the port, with power of its own; every boot is a device
 midi_stamp = true              # a MIDI clock timed where it lands, for the tempo
 font_full = ["M"]              # lower case in the middle face: patch names
 font_trim = true               # the fonts' lit boxes only: the same pixels, half the flash

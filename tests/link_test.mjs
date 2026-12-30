@@ -79,7 +79,7 @@ assert.equal(got.length, 0);
 link.play({ name: "Init", q: P.map((p) => p.init) }); await settle(); await settle(); reset();
 assert.equal(link.state.name, "Init");
 const seen = new Set();
-for (let view = 1; view <= 36; view++) {                         // the pages, by ALGORITHM (from HOME); 6 are the effects'
+for (let view = 1; view <= 37; view++) {                         // the pages, by ALGORITHM (from HOME); 6 are the effects'
   if (view === 1) await fw.expect("view", 0);
   fw.run("turn ALGO 1");
   link.ask();                                                    // (the simulator's 30 s go by faster than this page's)
@@ -127,7 +127,7 @@ fw.run("turn PRESET 1"); await settle();
 assert.equal(wholes, 1); assert.equal(link.state.slot, 6);
 // ... the patch list on its screen, from any view
 await fw.expect("source", 0); await fw.expect("listed", 688);
-reset(); link.list(); await settle(); await fw.expect("view", 35); assert.equal(refused.length, 0);
+reset(); link.list(); await settle(); await fw.expect("view", 36); assert.equal(refused.length, 0);
 fw.run("tap HOME"); await settle(); await fw.expect("view", 0);
 reset(); fw.run("tap SAVE"); fw.run("wait 100"); fw.run("tap SAVE"); await settle(300);
 assert.ok(wholes >= 1); assert.deepEqual([link.state.bank, link.state.slot], [5, 68]);

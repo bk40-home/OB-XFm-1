@@ -7,7 +7,7 @@ wav fx.wav
 # FX: the levels. Up from 0 it is there; the tail rings on after the voices, and nothing is written meanwhile
 tap FX
 wait 50
-expect view 37
+expect view 38
 key 7 down 100
 wait 200
 turn K4 60
@@ -37,20 +37,20 @@ expect fx 1
 # the pages, round
 tap FX
 wait 50
-expect view 38
+expect view 39
 shot fx_chorus.png
 spin K1 4
 wait 50
 shot fx_flanger.png
 tap FX
 wait 50
-expect view 39
+expect view 40
 expect delayms 374
 shot fx_delay.png
 turn K3 60
 tap FX
 wait 50
-expect view 40
+expect view 41
 # SYNC: a quarter at 120 is 500 ms; an eighth 250; a half held at 900
 spin K1 7
 wait 50
@@ -66,11 +66,11 @@ shot fx_held.png
 spin K1 -6
 tap FX
 wait 50
-expect view 41
+expect view 42
 shot fx_reverb.png
 tap FX
 wait 50
-expect view 42
+expect view 43
 turn K3 1
 wait 50
 expect freeze 1
@@ -79,7 +79,7 @@ turn K3 -1
 wait 50
 tap FX
 wait 50
-expect view 37
+expect view 38
 # the tempo moves a synced delay
 tap HOME
 wait 50

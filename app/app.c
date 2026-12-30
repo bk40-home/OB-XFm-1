@@ -142,6 +142,13 @@ static void ctl_play(int back)                  /* what the sequencer has for th
     }
     if (back) ctl_played = 0;
 }
+static void usb_gone(void)                  /* the USB session ended (a controller unplugged, GLOBAL 3): nothing it held stays */
+{
+    if (ctl_hand[CTL_BEND - CTL_WHEEL] != 8192u) ctl_in(CTL_BEND, 8192u);
+    if (ctl_hand[0]) ctl_in(CTL_WHEEL, 0);
+    if (ctl_hand[CTL_PEDAL - CTL_WHEEL]) ctl_in(CTL_PEDAL, 0);
+    keys_end();
+}
 static void midi_in(void)
 {
     static uint8_t bank;                    /* CC 0: 0 .. 4 the factory's, 5 .. 12 the user's */
@@ -164,6 +171,7 @@ static void midi_in(void)
         else if (d1 == 120u) app_panic();
         else if (d1 == 123u) keys_end();
     }
+    if (plat_usb_lost()) usb_gone();        /* (after its last messages) */
 }
 static void tempo_in(void)
 {
@@ -316,6 +324,7 @@ static float lfo_phase(uint32_t two)        /* 0 .. 1, for the screen: LFO 1; LF
 static int hot_in(uint32_t a, uint32_t b);
 #include "ui/ox_graph.c"
 #include "ui/ox_state.c"
+#include "ui/ox_usb.c"
 #include "ui/ox_effects.c"
 #include "ui/ox_sequencer.c"
 #include "ui/ox_arpeggio.c"
@@ -366,6 +375,7 @@ void app_frame(void)
     n++;
     if (now - t >= 1000u) { loops = n * 1000u / (now - t); n = 0; t = now; }
     input();
+    usb_service();
     mo_service();
     if (ann_on() && ann_where()) view_say();
     ann_tick(now);
@@ -419,6 +429,8 @@ int app_expect(const char *what, int *got)
     else if (!strcmp(what, "playled")) *got = in.lit >> B_PLAY & 1u ? 2 : in.lit & LED_PLAY_GREEN ? 1 : 0;      /* 1 green, 2 red */
     else if (!strcmp(what, "octled")) *got = (int)(in.lit >> B_OCTUP & 1u) - (int)(in.lit >> B_OCTDN & 1u);
     else if (!strcmp(what, "listtop")) *got = (int)br_top;
+    else if (!strcmp(what, "bend")) *got = (int)ctl_hand[CTL_BEND - CTL_WHEEL];
+    else if (!strcmp(what, "pedal")) *got = (int)ctl_hand[CTL_PEDAL - CTL_WHEEL];
     else if (!strcmp(what, "wheel")) *got = (int)(synth.wheel_to * 127.0f + 0.5f);
     else if (!strcmp(what, "seqtick")) *got = (int)seq.s.ticks;
     else if (!strcmp(what, "seqshift")) *got = seq.s.t[0].xpose;

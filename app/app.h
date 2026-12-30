@@ -15,6 +15,9 @@ void app_splash(void);
 #define APP_BLE_AT_BOOT app_bt_on()     /* Bluetooth at power-on: as GLOBAL 2 has it */
 int app_bt_on(void);
 
+#define APP_USB_HOST_NAME               /* the USB controller's own name (ui/ox_usb.c) */
+#define APP_USB_HOST_NO_RAW             /* its packets as MIDI only: 256 B of RAM saved */
+
 /* the store: the panel's calibration (the platform's), Bluetooth's address, the settings, which place holds which user bank,
  * the effects' settings (ui/ox_effects.c), the sequencer's (ui/ox_sequencer.c), the arpeggiator's (ui/ox_arpeggio.c)
  * (ui/ox_state.c, patch/ox_prog.h). The banks themselves are below, from 0x97000 */

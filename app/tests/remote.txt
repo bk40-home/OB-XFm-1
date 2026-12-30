@@ -5,7 +5,7 @@ sysex F0 7D 4F 58 01 F7
 sysex_out
 sysex F0 7D 4F 58 02 02 F7
 wait 2500
-expect view 34
+expect view 35
 expect test 2
 expect voices 12
 sysex F0 7D 4F 58 04 F7

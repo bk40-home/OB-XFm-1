@@ -63,7 +63,7 @@ expect edited 1
 # the list (HOME on HOME): a star on a user patch and on a factory one, the list of them
 tap HOME
 wait 50
-expect view 35
+expect view 36
 expect source 0
 expect listed 690
 turn K3 1
@@ -128,7 +128,7 @@ wait 50
 tap SAVE
 wait 50
 shot failed.png
-expect view 36
+expect view 37
 flash_fail 0
 tap SAVE
 wait 50

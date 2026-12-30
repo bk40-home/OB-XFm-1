@@ -51,7 +51,7 @@ expect playled 0
 # the list: ALL at patch 1 starts on the first row, and so does a category just chosen; in the middle of it the cursor is in the middle
 tap HOME
 wait 50
-expect view 35
+expect view 36
 expect listtop 0
 shot list_all.png
 spin K2 9

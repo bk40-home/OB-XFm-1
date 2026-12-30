@@ -23,7 +23,7 @@ static const char *view_title(void)
     if (ui.view >= V_ARP) return AR_TITLE[ui.view - V_ARP];
     if (ui.view >= V_SEQ) return SQ_TITLE[ui.view - V_SEQ];
     if (ui.view >= V_FX) return FX_PAGE[ui.view - V_FX].title;
-    return ui.view == V_KNOBS ? "HOME KNOBS" : ui.view == V_GLOBAL1 ? "GLOBAL 1" : ui.view == V_GLOBAL2 ? "GLOBAL 2" : ui.view == V_CPU ? "CPU" : APP_NAME;
+    return ui.view == V_KNOBS ? "HOME KNOBS" : ui.view == V_GLOBAL1 ? "GLOBAL 1" : ui.view == V_GLOBAL2 ? "GLOBAL 2" : ui.view == V_GLOBAL3 ? "GLOBAL 3" : ui.view == V_CPU ? "CPU" : APP_NAME;
 }
 static void head(void)
 {
@@ -38,6 +38,7 @@ static void foot(void)
     char r[24], *p = r;
     if (ui.msg_t && since(ui.msg_t) < 2500u) { band_foot(ui.msg, T.accent, "", T.dim); return; }
     ui.msg_t = 0;
+    if (usb_linked()) p = put(p, "USB ");
     if (plat_ble_connected()) p = put(p, "BT  ");
     if (ox_fx_on() && (ui.view < V_FX || ui.view >= V_SEQ)) p = put(p, "FX  ");
     if (clock_on) p = put(p, "EXT ");
@@ -245,12 +246,13 @@ static void setting(uint32_t k, char *v)    /* the value of the view's knob k, i
         else if (k == 1u) put(v, bt_word());
         else if (k == 3u) put(v, ui.banks == BANKS_ALL ? "CLEAR ALL" : ui.banks ? "NEW U1" : "KEEP");
         else { if (set.vel_curve) *v++ = set.vel_curve > 0 ? '+' : '-'; num(v, (uint32_t)(set.vel_curve < 0 ? -set.vel_curve : set.vel_curve)); }
-    } else put(v, ui.test == 0u ? "OFF" : ui.test == 1u ? "VOICE" : ui.test == 2u ? "+ LFOS" : "+ FX");
+    } else if (ui.view == V_GLOBAL3) put(v, usb_word());
+    else put(v, ui.test == 0u ? "OFF" : ui.test == 1u ? "VOICE" : ui.test == 2u ? "+ LFOS" : "+ FX");
 }
 static const char *setting_name(uint32_t k)
 {
     static const char *const G1[4] = {"TEMPO", "CLOCK", "MIDI CH", "UNI MAX"}, *const G2[4] = {"THEME", "BT MIDI", "VEL CURVE", "BANKS"};
-    return ui.view == V_GLOBAL1 ? G1[k & 3u] : ui.view == V_GLOBAL2 ? G2[k & 3u] : k ? "" : "TEST";
+    return ui.view == V_GLOBAL1 ? G1[k & 3u] : ui.view == V_GLOBAL2 ? G2[k & 3u] : k ? "" : ui.view == V_GLOBAL3 ? "USB" : "TEST";
 }
 static void line(uint32_t i, const char *a, const char *b, uint16_t c)
 {
@@ -269,6 +271,14 @@ static void p_global(void)
         if (set.uni) put(num(s, UNI_MAX[set.uni]), " VOICES A KEY AT MOST"); else put(s, "AS THE PATCH SAYS");
         line(3, "UNISON", s, T.text);
         text(PX0 + 2, 108, PW, &FONT_XS, "TEMPO: LFOS AND EFFECTS IN SYNC", T.dim, 0);
+    } else if (ui.view == V_GLOBAL3) {
+        line(0, "USB IS FOR", usb_host ? "A CONTROLLER" : "THE COMPUTER", T.text);
+        if (usb_host) {
+            line(1, "DEVICE", usb_device(), usb_linked() ? T.accent : T.dim);
+            text(PX0 + 2, 70, PW, &FONT_XS, "THE CONTROLLER NEEDS ITS OWN POWER:", T.text, 0);
+            text(PX0 + 2, 83, PW, &FONT_XS, "A POWERED USB HUB OR ADAPTER", T.text, 0);
+        } else text(PX0 + 2, 57, PW, &FONT_XS, "MIDI, USB AUDIO, WEB PAGES, UPDATES", T.text, 0);
+        text(PX0 + 2, 108, PW, &FONT_XS, "BACK TO COMPUTER AT EVERY POWER-ON", T.dim, 0);
     } else if (ui.banks) {
         put(num(s, OX_STARTER_N), " NEW PATCHES");
         line(0, "U1", s, T.accent);
@@ -292,6 +302,7 @@ static void v_global(void)
     for (i = 4; i < 12u; i++) key = hsh(key, b[i]);
     key = hsh(hsh(key, ui.banks), ui.banks_t);
     key = hsh(hsh(hsh(key, (uint32_t)plat_ble_state()), (uint32_t)plat_ble_connected()), last_vel);
+    if (ui.view == V_GLOBAL3) key = hsh(hstr(key, usb_device()), usb_host);
     head();
     band_panel(key, 0u, p_global);
     for (k = 0; k < 4u; k++) { v[k][0] = 0; if (setting_name(k)[0]) setting(k, v[k]); }
@@ -300,6 +311,9 @@ static void v_global(void)
         cell_choice(1, "CLOCK", 2, set.clock_int, v[1]);
         cell_choice(2, "MIDI CH", 17, set.midi_ch, v[2]);
         cell_choice(3, "UNI MAX", sizeof UNI_MAX, set.uni, v[3]);
+    } else if (ui.view == V_GLOBAL3) {
+        cell_choice(0, "USB", 2, usb_host, v[0]);
+        for (k = 1; k < 4u; k++) cell_param(k, OX_NONE);
     } else {
         cell_choice(0, "THEME", NTHEMES, set.theme, v[0]);
         cell_choice(1, "BT MIDI", 2, !set.bt_off, v[1]);

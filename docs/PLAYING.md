@@ -25,11 +25,20 @@
 | ENV | FILTER ENV, AMP ENV, each with a second page (curve, velocity) |
 | SEL | FILTER, FILTER TYPE, XPANDER |
 | FX | EFFECTS (all on or off, the three levels), CHORUS (12 types: chorus, flanger, phaser; SYNC), DELAY (panned or mono, to 900 ms), DELAY SYNC, REVERB (size, damping), REVERB TONE (FREEZE too) |
-| GLO | VOICE, UNISON, PITCH BEND, MASTER, VARIATION, PAN 1-4, PAN 5-8; HOME KNOBS; GLOBAL 1 (tempo, clock, MIDI channel, UNI MAX), GLOBAL 2 (theme, Bluetooth, velocity curve, BANKS: below), CPU |
+| GLO | VOICE, UNISON, PITCH BEND, MASTER, VARIATION, PAN 1-4, PAN 5-8; HOME KNOBS; GLOBAL 1 (tempo, clock, MIDI channel, UNI MAX), GLOBAL 2 (theme, Bluetooth, velocity curve, BANKS: below), GLOBAL 3 (USB: below), CPU |
 
 **BANKS** (GLOBAL 2, KNOB 4) is KEEP until you turn it. NEW U1 puts the 68 patches a new FM-1 has into U1 and keeps U2 to U8; CLEAR ALL does that and empties
 U2 to U8. SAVE pressed twice within 5 seconds does it, and there is no undo: save your banks with the library page first. Any other page, or KEEP, leaves
 everything as it is. The factory banks, their stars and the settings stay.
+
+**USB** (GLOBAL 3, KNOB 1) is COMPUTER at every power-on. HOST lets a USB-MIDI controller play the FM-1, plugged straight in or through a hub.
+
+- **The FM-1 gives it no power:** use a powered USB hub, or an OTG adapter with a power input.
+- The page and the foot say what was found. It has to be a class-compliant USB-MIDI device; behind a hub, the first one is used.
+- While on HOST there is no computer: no DAW, USB audio, web pages or updates. Turn KNOB 1 back, or switch the FM-1 off and on.
+- Looking for a device can hold the screen and the FM-1's own keys for a moment, longer with a hub. What already sounds plays on.
+- Unplugging the controller, or changing the setting, lets go of every note and puts the wheels and the pedal back.
+- What the FM-1's keys play goes out to the device, if it takes MIDI. Its SysEx is ignored.
 
 After an update the FM-1 may say **WHAT'S NEW**, once: any button or knob goes on. The keys play meanwhile.
 

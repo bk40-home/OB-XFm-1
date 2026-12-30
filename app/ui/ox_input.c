@@ -90,6 +90,10 @@ static void knob(uint32_t k, int32_t e, int fine)
         else if (k == 2u) { set.vel_curve = (int8_t)step(set.vel_curve, e, -5, 5); touch_curve(set.vel_curve); }
         else { ui.banks = (uint8_t)step(ui.banks, e > 0 ? 1 : -1, 0, NBANKS - 1); ui.banks_t = 0; ui.msg_t = 0; }
         break;
+    case V_GLOBAL3:                         /* (not a setting: never saved) */
+        if (k) return;
+        usb_set(e > 0);
+        break;
     case V_CPU:
         if (k) return;
         test_set((uint32_t)step(ui.test, e > 0 ? 1 : -1, 0, 3));
@@ -119,7 +123,7 @@ static void knob(uint32_t k, int32_t e, int fine)
         return;
     default: return;
     }
-    if (ui.view != V_CPU && !(ui.view == V_GLOBAL2 && k == 3u)) set_touch();
+    if (ui.view != V_CPU && ui.view != V_GLOBAL3 && !(ui.view == V_GLOBAL2 && k == 3u)) set_touch();
     setting(k, v);
     say_knob(setting_name(k), v);
 }

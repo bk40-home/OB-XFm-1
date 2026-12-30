@@ -5,15 +5,15 @@ wav seq.wav
 # an Init-like patch would do; the first factory bass is here. SEQ: the pages, round
 tap SEQ
 wait 100
-expect view 43
+expect view 44
 shot seq_empty.png
 tap SEQ
 wait 100
-expect view 44
+expect view 45
 shot seq_click.png
 tap SEQ
 wait 50
-expect view 43
+expect view 44
 # REC from stopped: a bar's count (2 s at 120), then it runs. Three keys
 tap REC
 wait 200

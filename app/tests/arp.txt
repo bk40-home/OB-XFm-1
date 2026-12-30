@@ -7,25 +7,25 @@ press ARP
 wait 600
 release ARP
 wait 100
-expect view 45
+expect view 46
 expect arp 0
 shot arp_off.png
 press ARP
 wait 600
 release ARP
 wait 50
-expect view 46
+expect view 47
 shot arp_hold.png
 press ARP
 wait 600
 release ARP
 wait 50
-expect view 45
+expect view 46
 # a tap: on. Three keys, one voice at a time; the first at once
 tap ARP
 wait 100
 expect arp 1
-expect view 45
+expect view 46
 key 0 down 100
 wait 30
 expect arpnote 53
@@ -60,7 +60,7 @@ press ARP
 wait 600
 release ARP
 wait 50
-expect view 46
+expect view 47
 turn K1 1
 wait 50
 expect arphold 1

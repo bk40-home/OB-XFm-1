@@ -1,0 +1,79 @@
+# GLOBAL 3's USB: the port for a controller; what it held when it goes is let go of; every power-on is the computer's (sh tests/run_tests.sh)
+wait 1200
+spin ALGO 38
+turn ALGO 1
+turn ALGO 1
+wait 50
+expect view 34
+expect usbh 0
+shot usb_computer.png
+wait 5000
+expect unsaved 0
+# the host, nothing plugged in
+turn K1 1
+wait 100
+expect usbh 1
+expect unsaved 0
+wait 3000
+shot usb_looking.png
+# no MIDI in it
+usbh plug Stick nomidi
+wait 300
+expect usbh 1
+shot usb_not.png
+usbh unplug
+wait 50
+# a controller: its name, its notes; a note, the wheels and the pedal held as it is unplugged
+usbh plug Test_Keys_25
+wait 300
+expect usbh 2
+wait 3000
+shot usb_linked.png
+usbh midi E0 00 60
+usbh midi B0 01 50
+usbh midi B0 40 7F
+usbh midi 90 40 64
+wait 4000
+expect usbh_in 4
+expect voices 12
+expect wheel 80
+expect bend 12288
+expect pedal 1
+usbh unplug
+wait 50
+shot usb_unplugged.png
+wait 5000
+expect usbh 1
+expect voices 0
+expect wheel 0
+expect bend 8192
+expect pedal 0
+# in again: a note ends as it should, so the pedal is up
+usbh plug Test_Keys_25
+wait 300
+usbh midi 90 40 64
+wait 100
+expect voices 12
+usbh midi 80 40 00
+wait 5000
+expect voices 0
+# back to the computer with a note held
+usbh midi 90 40 64
+wait 100
+turn K1 -1
+wait 5000
+expect usbh 0
+expect voices 0
+midi 90 40 64
+wait 100
+expect voices 12
+midi 80 40 00
+wait 5000
+expect voices 0
+# not kept over a power-off (the controller is still plugged in)
+turn K1 1
+wait 300
+expect usbh 2
+reboot
+wait 1500
+expect usbh 0

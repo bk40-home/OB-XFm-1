@@ -31,7 +31,7 @@ expect slot 3
 expect back 1
 tap HOME
 wait 50
-expect view 35
+expect view 36
 turn K4 -1
 wait 50
 expect slot 2
@@ -83,7 +83,7 @@ wait 2100
 # General MIDI, the last: all 128
 tap HOME
 wait 50
-expect view 35
+expect view 36
 spin K2 30
 wait 50
 expect category 19
@@ -124,7 +124,7 @@ tap HOME
 wait 50
 tap SEQ
 wait 50
-expect view 43
+expect view 44
 tap HOME
 wait 50
 expect view 0

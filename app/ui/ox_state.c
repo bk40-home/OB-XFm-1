@@ -70,7 +70,7 @@ static void set_service(uint32_t now)
 /* ---- the views, in ALGORITHM's order: HOME, the patch's pages, GLO's own; then the two that are not in the walk; and the effects',
  * the sequencer's and the arpeggiator's, which ALGORITHM has by the buttons' places: walk() */
 #define NFX 6u
-enum { V_HOME, V_PAGE, V_KNOBS = V_PAGE + OX_NPAGES, V_GLOBAL1, V_GLOBAL2, V_CPU, V_BANK, V_SAVE, V_FX, V_SEQ = V_FX + NFX, V_CLICK, V_ARP, V_END = V_ARP + 2 };
+enum { V_HOME, V_PAGE, V_KNOBS = V_PAGE + OX_NPAGES, V_GLOBAL1, V_GLOBAL2, V_GLOBAL3, V_CPU, V_BANK, V_SAVE, V_FX, V_SEQ = V_FX + NFX, V_CLICK, V_ARP, V_END = V_ARP + 2 };
 static struct {
     uint32_t view;
     uint32_t last[OX_NSECTIONS];            /* the view a section showed last */

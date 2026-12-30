@@ -41,7 +41,7 @@ expect slot 0
 # an empty user slot is the Init patch: one voice a key. OCT moved while a key is held: its note still ends
 tap HOME
 wait 50
-expect view 35
+expect view 36
 spin K1 3
 wait 50
 spin PRESET 2
@@ -144,9 +144,9 @@ spin K4 -9
 wait 50
 expect unimax 0
 # the CPU test: the dearest voice, 12 of them, all in time; with both LFOs; off when the page is left
-spin ALGO 2
+spin ALGO 3
 wait 50
-expect view 34
+expect view 35
 peakreset
 turn K1 1
 wait 2500

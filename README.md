@@ -66,7 +66,7 @@ Installing firmware is at your own risk.
 | **Sequencer** | One track, up to 32 bars, recorded live on top of itself: notes, knobs, mod wheel, pitch wheel, sustain. TRANSPOSE from the keys, metronome. Kept until power-off |
 | **Arpeggiator** | 14 modes, 1 to 4 octaves, gate, swing, chance, hold |
 | **Patches** | 620 from the factory in 19 categories, and 1,024 slots of your own in eight banks, with names and favourites. U1 starts with 68 more |
-| **MIDI** | USB, Bluetooth and TRS in; clock, START and STOP, program change |
+| **MIDI** | USB, Bluetooth and TRS in; clock, START and STOP, program change; USB host for a controller with its own power |
 | **Screen** | Six colour themes, and a screen reader for every page |
 
 ## The panel, in the browser
